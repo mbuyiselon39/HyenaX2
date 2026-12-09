@@ -29,7 +29,7 @@ const TeamCrest: React.FC<{ logo?: string; name: string }> = ({ logo, name }) =>
     );
   }
   return (
-    <div className="w-9 h-9 rounded-full bg-slate-800 border border-[#222E46] flex items-center justify-center font-bold text-xs text-slate-200 shrink-0">
+    <div className="w-9 h-9 rounded-full bg-[var(--surface-alt)] border border-[var(--border)] flex items-center justify-center font-bold text-xs text-[var(--text)] shrink-0">
       {name.substring(0, 2).toUpperCase()}
     </div>
   );
@@ -55,7 +55,6 @@ export const MatchDrawer: React.FC = () => {
 
   const [marketSubFilter, setMarketSubFilter] = useState<'ALL' | 'CORE' | 'GOALS_COMBOS' | 'HALVES_TIMING' | 'BOOKINGS_SCORERS' | 'CORNERS'>('ALL');
 
-  // Reset per-match state whenever user switches match
   useEffect(() => {
     setActiveTab('ensemble');
     setMarketSubFilter('ALL');
@@ -65,7 +64,6 @@ export const MatchDrawer: React.FC = () => {
     setFetchedEnsemble([]);
   }, [selectedMatchId]);
 
-  // Escape key dismissal
   useEffect(() => {
     if (!drawerOpen) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -75,7 +73,6 @@ export const MatchDrawer: React.FC = () => {
     return () => document.removeEventListener('keydown', handleKey);
   }, [drawerOpen, setDrawerOpen]);
 
-  // Fetch live multi-model breakdown from backend or evaluate locally with 27-Model Human+Systems+AI Stack if static edge
   useEffect(() => {
     if (!drawerOpen || !selectedMatch) return;
     const embedded = selectedMatch.beastMeta?.ensemble?.breakdown || [];
@@ -144,7 +141,8 @@ export const MatchDrawer: React.FC = () => {
   if (!drawerOpen || !selectedMatch) return null;
 
   const m = selectedMatch;
-  const top = m.topPick || (m.predictions && m.predictions[0]);
+  const highProbPreds = (m.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 72.0);
+  const top = (m.topPick && Number(m.topPick.probability) >= 72.0) ? m.topPick : highProbPreds[0];
   const bMeta: any = m.beastMeta || {};
   const ens = bMeta.ensemble || {};
   const models = (ens.breakdown && ens.breakdown.length > 0) ? ens.breakdown : fetchedEnsemble;
@@ -179,7 +177,7 @@ export const MatchDrawer: React.FC = () => {
           away: m.away.name,
           league: m.league.name,
           probability: top?.probability || 78,
-          market: top?.market || '1X2',
+          market: top?.market || 'Double Chance',
           odds: topOdds,
           layer18: layer18Payload
         })
@@ -202,8 +200,10 @@ export const MatchDrawer: React.FC = () => {
         const physStr = physicsSnapshot ? `Atmospheric Density: ${physicsSnapshot.airDensityKgM3} kg/m³ · Drag Delta: ${physicsSnapshot.dragSpeedupPct}% · Altitude Hypoxia Factor: ${physicsSnapshot.altitudeHypoxiaFactor}` : '';
         setAiReport(
           `[QUANTITATIVE ENGINE BRIEFING — ${m.home.name} vs ${m.away.name}]\n\n` +
-          `• Top Consensus Market: ${top?.selection} (${top?.market}) at ${top?.probability}% calibrated probability (@${topOdds.toFixed(2)}).\n` +
-          `• ${models.length || ens.totalModelsActive || 27}-Model Human+Systems+AI Agreement: ${ens.modelAgreementScore ?? 88}% | Bayesian Elo: ${bayesian.posteriorElo ?? m.home.rating}${goalDdStr}.\n` +
+          `• Top Consensus Market (>= 72% Gate): ${top?.selection || 'High-Prob Filtered'} (${top?.market || 'Vetted'}) at ${top?.probability ?? '—'}% calibrated probability (@${topOdds.toFixed(2)}).\n` +
+          `• ${models.length || ens.totalModelsActive || 32}-Model Human+Systems+AI Agreement: ${ens.modelAgreementScore ?? 88}% across 27 Feeds (incl. 5DollarFootballAPI & OpenLigaDB) | Bayesian Elo: ${bayesian.posteriorElo ?? m.home.rating}${goalDdStr}.\n` +
+          (verifier.sixPassAudit ? `• 6-Pass Verification Audit: ${verifier.sixPassAudit.passedCount}/${verifier.sixPassAudit.passesCompleted} Passes Cleared (Stability ${verifier.sixPassAudit.stabilityScore}%).\n` : '') +
+          (m.playerGranular?.summary ? `• Granular Player Metrics: ${m.playerGranular.summary}.\n` : '') +
           `• Time Segments: ${f10Str}${f15Str}.\n` +
           `• Shooting Volume: ${shotsStr}.\n` +
           `• Corner Governance: ${cornStr}.\n` +
@@ -224,23 +224,23 @@ export const MatchDrawer: React.FC = () => {
   return (
     <div
       onClick={() => setDrawerOpen(false)}
-      className="fixed inset-0 z-50 overflow-hidden bg-black/75 backdrop-blur-sm flex justify-end"
+      className="fixed inset-0 z-50 overflow-hidden bg-black/50 backdrop-blur-[2px] flex justify-end"
     >
       <div
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label={`${m.home.name} vs ${m.away.name} match analysis`}
-        className="w-full max-w-2xl bg-[#080A0F] border-l border-[#222E46] h-full overflow-y-auto flex flex-col shadow-2xl animate-in slide-in-from-right duration-300"
+        className="w-full max-w-2xl bg-[var(--surface)] border-l border-[var(--border)] h-full overflow-y-auto flex flex-col shadow-xl animate-in slide-in-from-right"
       >
         {/* Drawer Header */}
-        <div className="sticky top-0 z-20 bg-[#080A0F]/95 backdrop-blur-md p-5 border-b border-[#222E46] flex items-center justify-between">
+        <div className="sticky top-0 z-20 bg-[var(--surface)] p-5 border-b border-[var(--border)] flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-lg shrink-0">{m.league.flag}</span>
-            <span className="font-display font-bold text-sm text-white truncate">
+            <span className="font-bold text-sm text-[var(--text)] truncate">
               {m.league.name}
             </span>
-            <span className="px-2 py-0.5 rounded text-[10px] font-num bg-slate-800 text-slate-300 whitespace-nowrap shrink-0">
+            <span className="badge badge-primary font-num whitespace-nowrap shrink-0">
               {m.kickoffRsa || m.kickoffTime || '15:30 SAST'}
             </span>
           </div>
@@ -248,45 +248,42 @@ export const MatchDrawer: React.FC = () => {
           <button
             onClick={() => setDrawerOpen(false)}
             aria-label="Close match drawer"
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-alt)] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Match Title Section */}
-        <div className="p-5 border-b border-[#222E46] bg-[#0E131F]/50 space-y-4">
+        {/* Match Header Box */}
+        <div className="p-5 border-b border-[var(--border)] bg-[var(--surface-alt)] space-y-4">
           <div className="flex items-center justify-between gap-4">
-            {/* Home Team */}
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <TeamCrest logo={m.home.logo} name={m.home.name} />
               <div className="min-w-0">
-                <div className="font-display font-black text-base text-white truncate">{m.home.name}</div>
-                <div className="text-[10px] text-slate-400 font-num">Rating: {m.home.rating || 80}</div>
+                <div className="font-bold text-base text-[var(--text)] truncate">{m.home.name}</div>
+                <div className="text-xs text-[var(--text-muted)] font-num">Rating: {m.home.rating || 80}</div>
               </div>
             </div>
 
-            <span className="font-display font-extrabold text-sm text-[#00E5FF] shrink-0">VS</span>
+            <span className="font-bold text-xs text-[var(--primary)] shrink-0">VS</span>
 
-            {/* Away Team */}
             <div className="flex items-center gap-3 flex-1 justify-end text-right min-w-0">
               <div className="min-w-0">
-                <div className="font-display font-black text-base text-white truncate">{m.away.name}</div>
-                <div className="text-[10px] text-slate-400 font-num">Rating: {m.away.rating || 76}</div>
+                <div className="font-bold text-base text-[var(--text)] truncate">{m.away.name}</div>
+                <div className="text-xs text-[var(--text-muted)] font-num">Rating: {m.away.rating || 76}</div>
               </div>
               <TeamCrest logo={m.away.logo} name={m.away.name} />
             </div>
           </div>
 
-          {/* Primary Top Pick Box */}
           {top && (
-            <div className="p-3.5 rounded-xl border border-[#00E5FF]/30 bg-[#00E5FF]/5 flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[10px] uppercase font-bold text-[#00E5FF]">Consensus Top Pick</div>
-                <div className="font-display font-extrabold text-sm text-white truncate">
+                <div className="fb-label text-[var(--primary)]">Consensus Top Pick (&ge; 72% Gate)</div>
+                <div className="font-bold text-sm text-[var(--text)] truncate">
                   {top.selection} ({top.market})
                 </div>
-                <div className="text-[11px] text-emerald-400 font-num font-bold">
+                <div className="text-xs text-[var(--success)] font-num font-bold">
                   {top.probability}% True Win Expectation · @{topOdds.toFixed(2)}
                 </div>
               </div>
@@ -306,10 +303,10 @@ export const MatchDrawer: React.FC = () => {
                     });
                   }
                 }}
-                className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0 ${
+                className={`px-3 py-2 rounded-[var(--radius-sm)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 border ${
                   isAccaAdded
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                    : 'bg-[#00E5FF] hover:bg-[#33ECFF] text-[#041118] font-bold'
+                    ? 'bg-[var(--surface-alt)] text-[var(--success)] border-[var(--success)]/40'
+                    : 'bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] border-transparent'
                 }`}
               >
                 {isAccaAdded ? <CheckCircle2 className="w-4 h-4" /> : <PlusCircle className="w-4 h-4" />}
@@ -320,12 +317,12 @@ export const MatchDrawer: React.FC = () => {
         </div>
 
         {/* Drawer Tabs */}
-        <div className="flex items-center gap-2 px-5 py-2.5 border-b border-[#222E46] overflow-x-auto no-scrollbar bg-[#0A0E17]">
+        <div className="flex items-center gap-2 px-5 py-2.5 border-b border-[var(--border)] overflow-x-auto no-scrollbar bg-[var(--surface)]">
           {[
-            { id: 'ensemble', label: `${models.length || ens.totalModelsActive || 27}-Model Consensus` },
-            { id: 'layer18', label: 'Layer 18 & Physics' },
+            { id: 'ensemble', label: `${models.length || ens.totalModelsActive || 32}-Model Consensus` },
+            { id: 'layer18', label: '6-Pass, Players & Physics' },
             { id: 'h2h', label: 'H2H & Form' },
-            { id: 'predictions', label: `Markets (${m.predictions?.length || 0})` },
+            { id: 'predictions', label: `High-Prob Markets (${highProbPreds.length})` },
             { id: 'syndicate', label: `Syndicate (${syndicatePredictions.length || 12})` },
             { id: 'ai', label: 'AI Scout' },
           ].map(tab => (
@@ -335,10 +332,8 @@ export const MatchDrawer: React.FC = () => {
                 setActiveTab(tab.id as any);
                 if (tab.id === 'ai') fetchAiReport();
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-display font-bold transition-all shrink-0 whitespace-nowrap cursor-pointer ${
-                activeTab === tab.id
-                  ? 'bg-[#00E5FF]/15 text-[#00E5FF] border border-[#00E5FF]/50'
-                  : 'text-slate-400 hover:text-white'
+              className={`chip px-3 py-1.5 text-xs font-semibold shrink-0 whitespace-nowrap cursor-pointer ${
+                activeTab === tab.id ? 'active' : ''
               }`}
             >
               {tab.label}
@@ -346,43 +341,42 @@ export const MatchDrawer: React.FC = () => {
           ))}
         </div>
 
-        {/* Drawer Body Content */}
+        {/* Drawer Body */}
         <div className="p-5 flex-1 space-y-4">
-          {/* 1. Ensemble Breakdown */}
           {activeTab === 'ensemble' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">17-Model Unified Consensus Score</span>
-                <span className="text-emerald-400 font-bold font-num text-sm">
+                <span className="text-[var(--text-muted)] font-semibold">32-Model Human+Systems+AI Consensus Score</span>
+                <span className="text-[var(--success)] font-bold font-num text-sm">
                   {ens.consensusProbability ?? bMeta.calibratedProbability ?? top?.probability ?? 0}%
                 </span>
               </div>
 
               <div className="space-y-2">
                 {ensembleLoading && models.length === 0 ? (
-                  <div className="p-6 text-center rounded-xl border border-[#222E46] bg-[#0E131F] text-xs text-slate-400">
-                    Evaluating 17-Model Consensus breakdown from Beast Engine...
+                  <div className="p-6 text-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-sm text-[var(--text-muted)]">
+                    Evaluating 32-Model Consensus breakdown...
                   </div>
                 ) : models.length > 0 ? (
                   models.map((mod: any, idx: number) => (
                     <div
                       key={idx}
-                      className="p-2.5 rounded-xl border border-[#222E46] bg-[#0E131F] flex items-center justify-between text-xs"
+                      className="p-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between text-xs"
                     >
                       <div>
-                        <div className="font-bold text-white">{mod.name}</div>
-                        <div className="text-[10px] text-slate-400">{mod.category || 'Ensemble'}{mod.signal ? ` · ${mod.signal}` : ''}</div>
+                        <div className="font-bold text-sm text-[var(--text)]">{mod.name}</div>
+                        <div className="text-xs text-[var(--text-muted)]">{mod.category || 'Ensemble'}{mod.signal ? ` · ${mod.signal}` : ''}</div>
                       </div>
                       <div className="text-right font-num">
-                        <div className="font-bold text-[#00E5FF]">{mod.prob}%</div>
+                        <div className="font-bold text-[var(--primary)]">{mod.prob}%</div>
                         {mod.weight !== undefined && (
-                          <div className="text-[9px] text-slate-500">Weight: {(Number(mod.weight) * 100).toFixed(0)}%</div>
+                          <div className="text-[11px] text-[var(--text-muted)]">Weight: {(Number(mod.weight) * 100).toFixed(0)}%</div>
                         )}
                       </div>
                     </div>
                   ))
                 ) : (
-                  <div className="p-6 text-center rounded-xl border border-[#222E46] bg-[#0E131F] text-xs text-slate-400">
+                  <div className="p-6 text-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-sm text-[var(--text-muted)]">
                     Detailed per-model breakdown is not available for this fixture.
                   </div>
                 )}
@@ -390,133 +384,148 @@ export const MatchDrawer: React.FC = () => {
             </div>
           )}
 
-          {/* 2. Layer 18 Fatigue, Atmospheric Physics & Micro-Models */}
           {activeTab === 'layer18' && (
             <div className="space-y-3 text-xs leading-relaxed">
-              <div className="p-4 rounded-xl border border-[#00E5FF]/30 bg-[#0E131F] space-y-3">
+              <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="font-bold text-[#00E5FF]">Layer 18 Look-Ahead, Physics &amp; Micro-Models</div>
+                  <div className="font-bold text-sm text-[var(--primary)]">Layer 18, 6-Pass Audit &amp; Granular Player Micro-Models</div>
                   {(verifier.verificationBadge || verifier.badge) && (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                    <span className="badge badge-paid">
                       {verifier.verificationBadge || verifier.badge}
                     </span>
                   )}
                 </div>
-                <p className="text-slate-300">
-                  Evaluates rest intervals, travel load, aerodynamic drag &amp; pitch friction, hypoxic altitude load, Weibull first-10m hazards &amp; goal intervals, league-gated Negative Binomial corners, Bookings Unders discipline, and Shannon entropy before publishing any conviction pick.
+                <p className="text-sm text-[var(--text-muted)]">
+                  Evaluates rest intervals, aerodynamic drag, hypoxic altitude, Markov/Copula transitions, Kalman form states, granular player metrics (npxG/90, xA/90, GK PSxG-GA), and 6-pass sequential verification before publishing.
                 </p>
-                <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] font-num">
-                  <div className="p-2.5 rounded bg-[#0A0E17] border border-[#222E46]">
-                    <span className="text-slate-400 block">Home Rest Period:</span>
-                    <strong className="text-white">
-                      {travel.restHoursHome ?? 96} Hours
-                    </strong>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs font-num">
+                  <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                    <span className="text-[var(--text-muted)] block">Home Rest Period:</span>
+                    <strong className="text-[var(--text)]">{travel.restHoursHome ?? 96} Hours</strong>
                   </div>
-                  <div className="p-2.5 rounded bg-[#0A0E17] border border-[#222E46]">
-                    <span className="text-slate-400 block">Away Rest Period:</span>
-                    <strong className="text-white">
-                      {travel.restHoursAway ?? 96} Hours
-                    </strong>
+                  <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                    <span className="text-[var(--text-muted)] block">Away Rest Period:</span>
+                    <strong className="text-[var(--text)]">{travel.restHoursAway ?? 96} Hours</strong>
                   </div>
-                  <div className="p-2.5 rounded bg-[#0A0E17] border border-[#222E46]">
-                    <span className="text-slate-400 block">Away Travel Distance:</span>
-                    <strong className="text-white">
+                  <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                    <span className="text-[var(--text-muted)] block">Away Travel Distance:</span>
+                    <strong className="text-[var(--text)]">
                       {travel.travelDistanceKm ?? 120} km
                       {travel.fatiguePenaltyPct !== undefined ? ` (${Number(travel.fatiguePenaltyPct) > 0 ? '-' : ''}${travel.fatiguePenaltyPct}% load)` : ''}
                     </strong>
                   </div>
-                  <div className="p-2.5 rounded bg-[#0A0E17] border border-[#222E46]">
-                    <span className="text-slate-400 block">Venue Altitude &amp; Weather:</span>
-                    <strong className="text-white">
+                  <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                    <span className="text-[var(--text-muted)] block">Venue Altitude &amp; Weather:</span>
+                    <strong className="text-[var(--text)]">
                       {travel.altitudeMeters ?? 300}m · {weather.impactSummary || weather.condition || 'Optimal playing conditions'}
                     </strong>
                   </div>
                   {physicsSnapshot && (
-                    <div className="p-2.5 rounded bg-[#0A0E17] border border-[#222E46]">
-                      <span className="text-slate-400 block">Air Density &amp; Ball Drag:</span>
-                      <strong className="text-[#00E5FF]">
+                    <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                      <span className="text-[var(--text-muted)] block">Air Density &amp; Ball Drag:</span>
+                      <strong className="text-[var(--primary)]">
                         {physicsSnapshot.airDensityKgM3} kg/m³ ({physicsSnapshot.dragSpeedupPct > 0 ? `+${physicsSnapshot.dragSpeedupPct}%` : `${physicsSnapshot.dragSpeedupPct}%`} pace)
                       </strong>
                     </div>
                   )}
                   {entropySnapshot && (
-                    <div className="p-2.5 rounded bg-[#0A0E17] border border-[#222E46]">
-                      <span className="text-slate-400 block">Shannon Entropy &amp; Skellam:</span>
-                      <strong className="text-emerald-400">
+                    <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                      <span className="text-[var(--text-muted)] block">Shannon Entropy &amp; Skellam:</span>
+                      <strong className="text-[var(--success)]">
                         {entropySnapshot.entropyBits} bits · Margin {entropySnapshot.dominantMargin > 0 ? `+${entropySnapshot.dominantMargin}` : entropySnapshot.dominantMargin}
                       </strong>
                     </div>
                   )}
                   {first10Proj && (
-                    <div className="p-2.5 rounded bg-[#0A0E17] border border-[#222E46]">
-                      <span className="text-slate-400 block">Weibull First 10 Min Result:</span>
-                      <strong className="text-amber-300">
+                    <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                      <span className="text-[var(--text-muted)] block">Weibull First 10 Min Result:</span>
+                      <strong className="text-[var(--text)]">
                         {first10Proj.drawProbPct}% Draw · {first10Proj.noGoalProbPct}% 0-0 (0-10&apos;)
                       </strong>
                     </div>
                   )}
                   {first15Proj && (
-                    <div className="p-2.5 rounded bg-[#0A0E17] border border-[#222E46]">
-                      <span className="text-slate-400 block">Weibull First 15 Min Draw:</span>
-                      <strong className="text-sky-300">
+                    <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                      <span className="text-[var(--text-muted)] block">Weibull First 15 Min Draw:</span>
+                      <strong className="text-[var(--text)]">
                         {first15Proj.drawProbPct}% Draw · {first15Proj.noGoalProbPct}% 0-0 (0-15&apos;)
                       </strong>
                     </div>
                   )}
                   {shotsProj && (
-                    <div className="p-2.5 rounded bg-[#0A0E17] border border-[#222E46] col-span-2">
-                      <span className="text-slate-400 block">Negative Binomial Match Total Shots:</span>
-                      <strong className="text-violet-300">
+                    <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] sm:col-span-2">
+                      <span className="text-[var(--text-muted)] block">Negative Binomial Match Total Shots:</span>
+                      <strong className="text-[var(--text)]">
                         Exp {shotsProj.expectedTotalShots} Shots · O19.5 {shotsProj.over195Pct}% · O21.5 {shotsProj.over215Pct}% · U27.5 {shotsProj.under275Pct}%
                       </strong>
                     </div>
                   )}
                   {cornerProj && (
-                    <div className="p-2.5 rounded bg-[#0A0E17] border border-[#222E46] col-span-2 space-y-1">
-                      <span className="text-slate-400 block">9-Market NegBin Corners Suite (H / A / 1H / 2H / Ranges):</span>
-                      <strong className="text-cyan-300 block">
-                        {cornerProj.homeExp} vs {cornerProj.awayExp} (1H λ={cornerProj.firstHalfExp ?? (cornerProj.totalExp * 0.45).toFixed(2)} · 2H λ={cornerProj.secondHalfExp ?? (cornerProj.totalExp * 0.55).toFixed(2)} · Total {cornerProj.totalExp})
+                    <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] sm:col-span-2 space-y-1">
+                      <span className="text-[var(--text-muted)] block">Full-Match &amp; 1st-Half Corner Suite (Strict Exclusion: No 2H / No Team O/U):</span>
+                      <strong className="text-[var(--primary)] block">
+                        {cornerProj.homeExp} vs {cornerProj.awayExp} (1H λ={cornerProj.firstHalfExp ?? (cornerProj.totalExp * 0.45).toFixed(2)} · Full Match Total {cornerProj.totalExp})
                       </strong>
-                      {cornerProj.homeOver55Pct !== undefined && (
-                        <div className="text-[10px] text-slate-300 flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5">
-                          <span>H O5.5/U5.5: <strong className="text-emerald-400">{cornerProj.homeOver55Pct}% / {cornerProj.homeUnder55Pct}%</strong></span>
-                          <span>A O5.5/U5.5: <strong className="text-cyan-400">{cornerProj.awayOver55Pct}% / {cornerProj.awayUnder55Pct}%</strong></span>
-                          <span>1H O3.5/U4.5: <strong className="text-[#00E5FF]">{cornerProj.firstHalf35OverPct}% / {cornerProj.firstHalf45UnderPct}%</strong></span>
-                          {cornerProj.secondHalf35OverPct !== undefined && (
-                            <span>2H O3.5/U5.5: <strong className="text-sky-300">{cornerProj.secondHalf35OverPct}% / {cornerProj.secondHalf55UnderPct}%</strong></span>
-                          )}
-                          {cornerProj.winner && (
-                            <span>Corner Winner (H/A): <strong className="text-emerald-300">{cornerProj.winner.homeMostPct}% / {cornerProj.winner.awayMostPct}%</strong></span>
-                          )}
-                          {cornerProj.handicap && (
-                            <span>Handicap (-1.5H/+1.5A): <strong className="text-amber-300">{cornerProj.handicap.homeMinus15Pct}% / {cornerProj.handicap.awayPlus15Pct}%</strong></span>
-                          )}
-                          {cornerProj.matchRange && (
-                            <span>Match Range (0-8 / 9-11 / 12+): <strong className="text-violet-300">{cornerProj.matchRange.zeroTo8Pct}% / {cornerProj.matchRange.nineTo11Pct}% / {cornerProj.matchRange.twelvePlusPct}%</strong></span>
-                          )}
-                        </div>
-                      )}
+                      <div className="text-xs text-[var(--text-muted)] flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5">
+                        {cornerProj.firstHalf35OverPct !== undefined && (
+                          <span>1H O3.5 / U4.5: <strong className="text-[var(--text)]">{cornerProj.firstHalf35OverPct}% / {cornerProj.firstHalf45UnderPct}%</strong></span>
+                        )}
+                        {cornerProj.winner && (
+                          <span>Corner Winner (H/A): <strong className="text-[var(--text)]">{cornerProj.winner.homeMostPct}% / {cornerProj.winner.awayMostPct}%</strong></span>
+                        )}
+                        {cornerProj.matchRange && (
+                          <span>Match Range (0-8 / 9-11): <strong className="text-[var(--text)]">{cornerProj.matchRange.zeroTo8Pct}% / {cornerProj.matchRange.nineTo11Pct}%</strong></span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {m.playerGranular && (
+                    <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] sm:col-span-2 space-y-1">
+                      <span className="text-[var(--text-muted)] block">Granular Player Performance Micro-Matrix:</span>
+                      <strong className="text-[var(--success)] block">{m.playerGranular.summary}</strong>
+                      <div className="text-xs text-[var(--text-muted)] flex flex-wrap gap-x-3">
+                        <span>Spine Integrity: <strong className="text-[var(--text)]">{m.playerGranular.home?.spineAvailabilityPct}% / {m.playerGranular.away?.spineAvailabilityPct}%</strong></span>
+                        <span>Shot Conv: <strong className="text-[var(--text)]">{m.playerGranular.home?.shotConversionPct}% / {m.playerGranular.away?.shotConversionPct}%</strong></span>
+                        <span>Player Edge: <strong className="text-[var(--primary)]">{m.playerGranular.playerMicroEdgeHomePct}% Home</strong></span>
+                      </div>
+                    </div>
+                  )}
+                  {verifier.sixPassAudit && Array.isArray(verifier.sixPassAudit.passes) && (
+                    <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] sm:col-span-2 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--text-muted)]">6-Pass Sequential Verification Gate:</span>
+                        <strong className="text-[var(--success)]">
+                          {verifier.sixPassAudit.passedCount}/{verifier.sixPassAudit.passesCompleted} Passed · Stability {verifier.sixPassAudit.stabilityScore}%
+                        </strong>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs">
+                        {verifier.sixPassAudit.passes.map((p: any) => (
+                          <div key={p.pass} className={`px-2 py-1 rounded-[var(--radius-sm)] border ${p.passed ? 'border-[var(--success)]/40 text-[var(--success)]' : 'border-[var(--warning)]/40 text-[var(--warning)]'}`}>
+                            P{p.pass}: {p.name}
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
                   {(m.situationalFactors as any)?.goalDueDiligence && (
-                    <div className="p-2.5 rounded bg-[#0A0E17] border border-[#222E46] col-span-2 space-y-1">
-                      <span className="text-slate-400 block">0-0 Stalemate &amp; Goal-Over Due Diligence Guard:</span>
-                      <strong className={`block ${(m.situationalFactors as any).goalDueDiligence.deadlockRisk ? 'text-amber-300' : 'text-emerald-400'}`}>
-                        {(m.situationalFactors as any).goalDueDiligence.verdict} · P(0-0)={(m.situationalFactors as any).goalDueDiligence.pZeroZeroPct}% · P(Over 1.5)={(m.situationalFactors as any).goalDueDiligence.pOver15Pct}%
+                    <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] sm:col-span-2 space-y-1">
+                      <span className="text-[var(--text-muted)] block">0-0 Stalemate &amp; Team Goal-Over Due Diligence Guard:</span>
+                      <strong className={`block ${(m.situationalFactors as any).goalDueDiligence.deadlockRisk ? 'text-[var(--warning)]' : 'text-[var(--success)]'}`}>
+                        {(m.situationalFactors as any).goalDueDiligence.verdict} · P(0-0)={(m.situationalFactors as any).goalDueDiligence.pZeroZeroPct}% · P(Away O0.5)={(m.situationalFactors as any).goalDueDiligence.pAwayOver05Pct ?? '—'}%
                       </strong>
-                      <div className="text-[10px] text-slate-400">{(m.situationalFactors as any).goalDueDiligence.verdictReason}</div>
+                      <div className="text-xs text-[var(--text-muted)]">{(m.situationalFactors as any).goalDueDiligence.verdictReason}</div>
                     </div>
                   )}
                 </div>
 
                 {bayesian.posteriorElo !== undefined && (
-                  <div className="p-2.5 rounded bg-[#0A0E17] border border-[#222E46] text-[11px] text-slate-300 font-num flex flex-wrap items-center justify-between gap-2">
+                  <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)] font-num flex flex-wrap items-center justify-between gap-2">
                     <span>Bayesian Elo Prior → Posterior:</span>
-                    <strong className="text-emerald-400">
+                    <strong className="text-[var(--success)]">
                       {bayesian.priorElo} → {bayesian.posteriorElo} ({Number(bayesian.eloAdjustmentDelta) >= 0 ? `+${bayesian.eloAdjustmentDelta}` : bayesian.eloAdjustmentDelta})
                     </strong>
                     {bayesian.shieldVerdict && (
-                      <span className="w-full text-[10px] text-slate-400 font-sans">{bayesian.shieldVerdict}</span>
+                      <span className="w-full text-xs text-[var(--text-muted)] font-sans">{bayesian.shieldVerdict}</span>
                     )}
                   </div>
                 )}
@@ -524,45 +533,43 @@ export const MatchDrawer: React.FC = () => {
             </div>
           )}
 
-          {/* 3. H2H & Form */}
           {activeTab === 'h2h' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-3 gap-2 text-center text-xs p-3 rounded-xl bg-[#0E131F] border border-[#222E46]">
+              <div className="grid grid-cols-3 gap-2 text-center text-xs p-3.5 rounded-[var(--radius-sm)] bg-[var(--surface-alt)] border border-[var(--border)]">
                 <div>
-                  <div className="text-slate-400 truncate">{m.home.name}</div>
-                  <div className="text-lg font-bold font-num text-emerald-400">{h2h.homeWins ?? 0} Wins</div>
+                  <div className="text-[var(--text-muted)] truncate">{m.home.name}</div>
+                  <div className="text-lg font-bold font-num text-[var(--success)]">{h2h.homeWins ?? 0} Wins</div>
                 </div>
                 <div>
-                  <div className="text-slate-400">Draws</div>
-                  <div className="text-lg font-bold font-num text-slate-300">{h2h.draws ?? 0}</div>
+                  <div className="text-[var(--text-muted)]">Draws</div>
+                  <div className="text-lg font-bold font-num text-[var(--text)]">{h2h.draws ?? 0}</div>
                 </div>
                 <div>
-                  <div className="text-slate-400 truncate">{m.away.name}</div>
-                  <div className="text-lg font-bold font-num text-cyan-400">{h2h.awayWins ?? 0} Wins</div>
+                  <div className="text-[var(--text-muted)] truncate">{m.away.name}</div>
+                  <div className="text-lg font-bold font-num text-[var(--primary)]">{h2h.awayWins ?? 0} Wins</div>
                 </div>
               </div>
 
-              {/* Recent Form & xG Strip */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[m.home, m.away].map((team, tIdx) => (
-                  <div key={tIdx} className="p-3 rounded-xl bg-[#0E131F] border border-[#222E46] space-y-2 text-xs">
+                  <div key={tIdx} className="p-3.5 rounded-[var(--radius-sm)] bg-[var(--surface-alt)] border border-[var(--border)] space-y-2 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-white truncate">{team.name}</span>
-                      <span className="font-num text-[11px] text-slate-400">
-                        xG: <strong className="text-emerald-400">{Number(team.xgFor ?? 1.4).toFixed(2)}</strong> / xGA: <strong className="text-rose-400">{Number(team.xgAgainst ?? 1.1).toFixed(2)}</strong>
+                      <span className="font-bold text-sm text-[var(--text)] truncate">{team.name}</span>
+                      <span className="font-num text-xs text-[var(--text-muted)]">
+                        xG: <strong className="text-[var(--success)]">{Number(team.xgFor ?? 1.4).toFixed(2)}</strong> / xGA: <strong className="text-[var(--danger)]">{Number(team.xgAgainst ?? 1.1).toFixed(2)}</strong>
                       </span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <span className="text-[10px] text-slate-400 mr-1">Form:</span>
+                      <span className="text-xs text-[var(--text-muted)] mr-1">Form:</span>
                       {(team.form && team.form.length > 0 ? team.form : ['W', 'D', 'W']).slice(0, 5).map((res, rIdx) => (
                         <span
                           key={rIdx}
-                          className={`w-5 h-5 rounded text-[10px] font-black font-num flex items-center justify-center ${
+                          className={`badge font-num ${
                             res === 'W'
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                              ? 'badge-paid'
                               : res === 'D'
-                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                              : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                              ? 'badge-due'
+                              : 'badge-overdue'
                           }`}
                         >
                           {res}
@@ -574,45 +581,42 @@ export const MatchDrawer: React.FC = () => {
               </div>
 
               {h2h.last8Meetings && h2h.last8Meetings.length > 0 ? (
-                <div className="space-y-1.5">
-                  <div className="text-[10px] uppercase font-bold text-slate-400">Past Head-to-Head Encounters</div>
+                <div className="space-y-2">
+                  <div className="fb-label">Past Head-to-Head Encounters</div>
                   {h2h.last8Meetings.slice(0, 5).map((mt: any, i: number) => (
-                    <div key={i} className="p-2.5 rounded-lg bg-[#0E131F] border border-[#222E46]/60 flex items-center justify-between text-xs">
-                      <span className="text-slate-400 font-num">{mt.date}</span>
-                      <span className="font-bold text-white font-num">{mt.scoreline}</span>
-                      <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-300">
+                    <div key={i} className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface-alt)] border border-[var(--border)] flex items-center justify-between text-xs">
+                      <span className="text-[var(--text-muted)] font-num">{mt.date}</span>
+                      <span className="font-bold text-sm text-[var(--text)] font-num">{mt.scoreline}</span>
+                      <span className="badge badge-primary">
                         {mt.outcome === 'H' ? 'Home Win' : mt.outcome === 'A' ? 'Away Win' : 'Draw'}
                       </span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="p-4 text-center rounded-xl bg-[#0E131F] border border-[#222E46] text-xs text-slate-400">
+                <div className="p-4 text-center rounded-[var(--radius-sm)] bg-[var(--surface-alt)] border border-[var(--border)] text-sm text-[var(--text-muted)]">
                   No recent recorded head-to-head match logs available.
                 </div>
               )}
             </div>
           )}
 
-          {/* 4. Predictions List */}
           {activeTab === 'predictions' && (
             <div className="space-y-3">
               <div className="flex items-center gap-1.5 flex-wrap">
                 {[
-                  { id: 'ALL', label: `All (${(m.predictions || []).length})` },
-                  { id: 'CORE', label: '1X2, DC, Handicap & Margins' },
+                  { id: 'ALL', label: `All (${highProbPreds.length})` },
+                  { id: 'CORE', label: '1X2, DC, Margins & Clean Sheet' },
                   { id: 'GOALS_COMBOS', label: 'Totals (1.5+), Team Goals, BTTS & Combos' },
-                  { id: 'HALVES_TIMING', label: 'Halves, HT/FT & First 10m/15m' },
+                  { id: 'HALVES_TIMING', label: 'Halves, 1H DC, HT/FT & First 10m/15m' },
                   { id: 'BOOKINGS_SCORERS', label: 'Shots, Bookings (Unders) & Scorers' },
-                  ...(cornerProj ? [{ id: 'CORNERS' as const, label: 'Corners (9 Markets · League-Gated)' }] : [])
+                  ...(cornerProj ? [{ id: 'CORNERS' as const, label: 'Corners (Match · 1H · Ranges)' }] : [])
                 ].map(sf => (
                   <button
                     key={sf.id}
                     onClick={() => setMarketSubFilter(sf.id as any)}
-                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer ${
-                      marketSubFilter === sf.id
-                        ? 'border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]'
-                        : 'border-[#222E46] bg-[#0E131F] text-slate-400 hover:text-white'
+                    className={`chip px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                      marketSubFilter === sf.id ? 'active' : ''
                     }`}
                   >
                     {sf.label}
@@ -621,7 +625,7 @@ export const MatchDrawer: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                {(m.predictions || [])
+                {highProbPreds
                   .filter(pred => {
                     const cat = pred.marketCategory || '';
                     if (marketSubFilter === 'ALL') return true;
@@ -649,17 +653,17 @@ export const MatchDrawer: React.FC = () => {
                     return (
                       <div
                         key={i}
-                        className="p-3 rounded-xl border border-[#222E46] bg-[#0E131F] flex items-center justify-between gap-3 text-xs"
+                        className="p-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between gap-3 text-xs"
                       >
                         <div>
-                          <div className="text-[10px] text-[#00E5FF] font-semibold">{pred.market}</div>
-                          <div className="font-bold text-white">{pred.selection}</div>
+                          <div className="text-xs text-[var(--primary)] font-semibold">{pred.market}</div>
+                          <div className="font-bold text-sm text-[var(--text)]">{pred.selection}</div>
                         </div>
 
                         <div className="flex items-center gap-3">
                           <div className="text-right font-num shrink-0">
-                            <div className="font-bold text-emerald-400">{pred.probability}%</div>
-                            <div className="text-[10px] text-slate-400">
+                            <div className="font-bold text-sm text-[var(--success)]">{pred.probability}%</div>
+                            <div className="text-xs text-[var(--text-muted)]">
                               @{predOdds.toFixed(2)}
                             </div>
                           </div>
@@ -679,10 +683,10 @@ export const MatchDrawer: React.FC = () => {
                                 });
                               }
                             }}
-                            className={`p-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                            className={`p-2 rounded-[var(--radius-sm)] border text-xs font-semibold transition-colors cursor-pointer ${
                               isLegAdded
-                                ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300'
-                                : 'border-[#222E46] bg-[#141C2E] text-[#00E5FF] hover:border-[#00E5FF]/50'
+                                ? 'border-[var(--success)]/40 bg-[var(--surface)] text-[var(--success)]'
+                                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] hover:border-[var(--primary)]'
                             }`}
                             title={isLegAdded ? 'Added to Acca' : 'Add to Acca'}
                           >
@@ -696,22 +700,21 @@ export const MatchDrawer: React.FC = () => {
             </div>
           )}
 
-          {/* 5. Third-Party Syndicate */}
           {activeTab === 'syndicate' && (
             <div className="space-y-3">
               {syndicate && (
-                <div className="p-3 rounded-xl border border-[#222E46] bg-[#0E131F] grid grid-cols-3 gap-2 text-center text-[11px] font-num">
+                <div className="p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] grid grid-cols-3 gap-2 text-center text-xs font-num">
                   <div>
-                    <div className="text-slate-400">Agreement</div>
-                    <div className="font-bold text-emerald-400">{syndicate.syndicateAgreementPct ?? 0}%</div>
+                    <div className="text-[var(--text-muted)]">Agreement</div>
+                    <div className="font-bold text-sm text-[var(--success)]">{syndicate.syndicateAgreementPct ?? 0}%</div>
                   </div>
                   <div>
-                    <div className="text-slate-400">Certainty</div>
-                    <div className="font-bold text-[#00E5FF]">{syndicate.certaintyScore ?? 0}/100</div>
+                    <div className="text-[var(--text-muted)]">Certainty</div>
+                    <div className="font-bold text-sm text-[var(--primary)]">{syndicate.certaintyScore ?? 0}/100</div>
                   </div>
                   <div>
-                    <div className="text-slate-400">Modal Score</div>
-                    <div className="font-bold text-white">{syndicate.mostFrequentScore || '—'}</div>
+                    <div className="text-[var(--text-muted)]">Modal Score</div>
+                    <div className="font-bold text-sm text-[var(--text)]">{syndicate.mostFrequentScore || '—'}</div>
                   </div>
                 </div>
               )}
@@ -719,66 +722,62 @@ export const MatchDrawer: React.FC = () => {
               {syndicatePredictions.length > 0 ? (
                 <div className="space-y-2">
                   {syndicatePredictions.map((syn: any, i: number) => (
-                    <div key={i} className="p-3 rounded-xl border border-[#222E46] bg-[#0E131F] flex items-center justify-between text-xs">
+                    <div key={i} className="p-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between text-xs">
                       <div>
-                        <div className="font-bold text-white">{syn.sourceName || syn.name}</div>
-                        <div className="text-[10px] text-slate-400">Score Projection: {syn.predictedScore || '—'}</div>
+                        <div className="font-bold text-sm text-[var(--text)]">{syn.sourceName || syn.name}</div>
+                        <div className="text-xs text-[var(--text-muted)]">Score Projection: {syn.predictedScore || '—'}</div>
                       </div>
                       <div className="text-right font-num">
-                        <div className="font-bold text-[#00E5FF]">Pick: {syn.pick}</div>
-                        <div className="text-[10px] text-emerald-400">{syn.confidencePct ?? syn.confidence}% Confidence</div>
+                        <div className="font-bold text-[var(--primary)]">Pick: {syn.pick}</div>
+                        <div className="text-xs text-[var(--success)]">{syn.confidencePct ?? syn.confidence}% Confidence</div>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="p-6 text-center rounded-xl border border-[#222E46] bg-[#0E131F] text-xs text-slate-400">
+                <div className="p-6 text-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-sm text-[var(--text-muted)]">
                   No 12-site syndicate feed cached for this match yet. Force sync to populate.
                 </div>
               )}
             </div>
           )}
 
-          {/* 6. AI Scout Report */}
           {activeTab === 'ai' && (
-            <div className="p-4 rounded-xl border border-[#00E5FF]/30 bg-[#0E131F] text-xs space-y-3 leading-relaxed">
+            <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-xs space-y-3 leading-relaxed">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-[#00E5FF] font-bold">
+                <div className="flex items-center gap-2 text-[var(--primary)] font-bold text-sm">
                   <Bot className="w-4 h-4" />
-                  <span>Gemini Quantitative Scouting Report</span>
+                  <span>Quantitative Scouting Report</span>
                 </div>
               </div>
 
               {aiLoading ? (
-                <div className="py-8 text-center text-slate-400">
+                <div className="py-8 text-center text-sm text-[var(--text-muted)]">
                   Synthesizing Dixon-Coles goal matrices and tactical telemetry...
                 </div>
               ) : aiError ? (
-                <div className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-300 space-y-2">
+                <div className="p-3 rounded-[var(--radius-sm)] border border-[var(--danger)] text-sm text-[var(--danger)] space-y-2">
                   <div>{aiError}</div>
-                  <button
-                    onClick={fetchAiReport}
-                    className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-white font-semibold cursor-pointer"
-                  >
+                  <button onClick={fetchAiReport} className="btn-secondary">
                     Retry Report
                   </button>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <div className="whitespace-pre-line text-slate-200">
+                  <div className="whitespace-pre-line text-sm text-[var(--text)] leading-relaxed">
                     {aiReport}
                   </div>
                   {aiSources.length > 0 && (
-                    <div className="pt-2 border-t border-[#222E46] flex flex-wrap gap-1.5">
+                    <div className="pt-2 border-t border-[var(--border)] flex flex-wrap gap-2">
                       {aiSources.slice(0, 4).map((s, i) => (
                         <a
                           key={i}
                           href={s.uri}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-2 py-0.5 rounded text-[10px] bg-slate-800 hover:bg-slate-700 text-cyan-300 flex items-center gap-1"
+                          className="badge badge-primary hover:underline"
                         >
-                          <ExternalLink className="w-2.5 h-2.5" />
+                          <ExternalLink className="w-3 h-3" />
                           <span className="truncate max-w-[180px]">{s.title}</span>
                         </a>
                       ))}

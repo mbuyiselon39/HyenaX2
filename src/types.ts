@@ -154,6 +154,7 @@ export interface Fixture {
   marketPsychology?: any;
   thirdPartySyndicate?: any;
   engineVerifier?: any;
+  playerGranular?: any;
   approvalStatus?: string;
   approvalBadge?: string;
   isVettedApproved?: boolean;

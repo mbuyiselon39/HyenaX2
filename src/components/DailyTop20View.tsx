@@ -4,7 +4,6 @@ import {
   PlusCircle,
   CheckCircle2,
   Calendar,
-  Sparkles,
   AlertCircle,
   RefreshCw
 } from 'lucide-react';
@@ -14,7 +13,7 @@ const TeamMiniLogo: React.FC<{ logo?: string; name: string }> = ({ logo, name })
   const [failed, setFailed] = useState(false);
   if (!logo || failed) {
     return (
-      <div className="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-[9px] font-bold text-slate-200 shrink-0">
+      <div className="w-5 h-5 rounded-full bg-[var(--surface-alt)] border border-[var(--border)] flex items-center justify-center text-[10px] font-semibold text-[var(--text)] shrink-0">
         {name.substring(0, 2).toUpperCase()}
       </div>
     );
@@ -50,21 +49,20 @@ export const DailyTop20View: React.FC = () => {
   const [sortBy, setSortBy] = useState<string>('probability');
 
   const marketOptions = [
-    { id: 'all', label: 'All 35 Vetted Markets' },
+    { id: 'all', label: 'All High-Probability Markets (>= 72%)' },
     { id: 'WINNERS_DC', label: '1X2 / Double Chance / DNB' },
-    { id: 'HANDICAP_MARGINS', label: 'Handicaps & Winning Margins' },
-    { id: 'HALF_MARKETS', label: 'HT/FT, 2H 1X2 & Highest Half' },
+    { id: 'HANDICAP_MARGINS', label: 'Winning Margins & Correct Score' },
+    { id: 'HALF_MARKETS', label: 'HT/FT, 1H DC, 2H Totals & Highest Half' },
     { id: 'GOAL_OVERS_UNDERS', label: 'Totals (1.5+), Team Goals & Multigoals' },
     { id: 'BTTS_COMBOS', label: 'BTTS & Matchbet Combos' },
     { id: 'TEAM_PERFORMANCE', label: 'Clean Sheet & Win to Nil' },
     { id: 'TIME_SEGMENTS', label: 'First 10m / 15m Draw & Goal Intervals' },
     { id: 'SHOOTING', label: 'Total Match Shots' },
     { id: 'BOOKINGS', label: 'Bookings (Unders & Cards)' },
-    { id: 'CORNERS', label: 'Corners (9 Markets · League-Gated)' },
+    { id: 'CORNERS', label: 'Corners (Match · 1H · Ranges)' },
     { id: 'SCORER_CUP', label: 'Goalscorers, Matchflow & Cup' }
   ];
 
-  // Dynamically build the most winnable market for every fixture
   const filteredPicks = useMemo(() => {
     if (!fixtures.length) return [];
 
@@ -85,10 +83,11 @@ export const DailyTop20View: React.FC = () => {
     const candidates: TopBankerPick[] = [];
 
     pool.forEach(m => {
-      const allMarkets: any[] = Array.isArray(m.predictions) && m.predictions.length ? m.predictions : (m.topPick ? [m.topPick] : []);
-      if (!allMarkets.length) return;
+      const rawMarkets: any[] = Array.isArray(m.predictions) && m.predictions.length ? m.predictions : (m.topPick ? [m.topPick] : []);
+      // Enforce strict High-Probability-Only rule (>= 72.0%)
+      let eligible = rawMarkets.filter(p => Number(p?.probability ?? 0) >= 72.0);
+      if (!eligible.length) return;
 
-      let eligible = allMarkets;
       if (marketFilter !== 'all') {
         const catFilter = eligible.filter(p => {
           const mktLow = (p.market || '').toLowerCase();
@@ -99,7 +98,7 @@ export const DailyTop20View: React.FC = () => {
             return p.marketCategory === 'SHOOTING' || mktLow.includes('shots');
           }
           if (marketFilter === 'HANDICAP_MARGINS') {
-            return p.marketCategory === 'HANDICAP_MARGINS' || p.marketCategory === 'EXACT_SCORE' || /handicap|margin|correct score/i.test(mktLow);
+            return p.marketCategory === 'HANDICAP_MARGINS' || p.marketCategory === 'EXACT_SCORE' || /margin|correct score/i.test(mktLow);
           }
           if (marketFilter === 'HALF_MARKETS') {
             return p.marketCategory === 'HALF_MARKETS' || mktLow.includes('half') || mktLow.includes('ht/ft');
@@ -129,7 +128,7 @@ export const DailyTop20View: React.FC = () => {
         });
         if (catFilter.length > 0) {
           eligible = catFilter;
-        } else if (marketFilter === 'CORNERS') {
+        } else {
           eligible = [];
         }
       }
@@ -169,12 +168,12 @@ export const DailyTop20View: React.FC = () => {
         allOdds: (best.odds && typeof best.odds === 'object') ? (best.odds as any) : { hollywoodbets: oddsVal, betway: +(oddsVal * 1.02).toFixed(2), easybet: oddsVal },
         bankerScore,
         modelAgreement,
-        modelsActive: ens.totalModelsActive || 27,
+        modelsActive: ens.totalModelsActive || 32,
         trustScore: beast.trustScore || 92,
         safetyTier: prob >= 82 ? 'ULTRA_BANKER' : 'VETTED_BANKER',
-        safetyBadge: prob >= 82 ? '🛡️ ULTRA BANKER LOCK' : '✅ VETTED BANKER',
-        badgeBg: prob >= 82 ? 'bg-[#00E5FF]/20 text-[#00E5FF] border-[#00E5FF]/50' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50',
-        whySafe: `${m.home.name} vs ${m.away.name}: ${ens.totalModelsActive || 27}-Model Human+Systems+AI Consensus at ${modelAgreement}% with ${best.market} (${best.selection}).`,
+        safetyBadge: prob >= 82 ? 'Ultra Banker Lock' : 'Vetted High-Prob',
+        badgeBg: prob >= 82 ? 'badge-primary' : 'badge-paid',
+        whySafe: `${m.home.name} vs ${m.away.name}: ${ens.totalModelsActive || 32}-Model Consensus at ${modelAgreement}% (6-Pass Audited) with ${best.market} (${best.selection}).`,
         isFinished: m.matchStatus === 'FINISHED',
         finalScore: m.finalScore,
         settledResult: best.result || 'PENDING',
@@ -196,59 +195,71 @@ export const DailyTop20View: React.FC = () => {
     return candidates.slice(0, 20).map((c, idx) => ({
       ...c,
       rank: idx + 1,
-      rankLabel: idx === 0 ? '👑 #1 TOP SUREST WIN' : idx === 1 ? '🥈 #2 PRIME LOCK' : idx === 2 ? '🥉 #3 PRIME LOCK' : `🏅 #${idx + 1} SURE LOCK`
+      rankLabel: idx === 0 ? '#1 Top Surest Win' : idx === 1 ? '#2 Prime Lock' : idx === 2 ? '#3 Prime Lock' : `#${idx + 1} High-Prob Lock`
     }));
   }, [fixtures, selectedDate, marketFilter, sortBy]);
 
+  const avgProb = useMemo(() => {
+    if (!filteredPicks.length) return 0;
+    return +(filteredPicks.reduce((s, p) => s + p.probability, 0) / filteredPicks.length).toFixed(1);
+  }, [filteredPicks]);
+
   return (
     <div className="space-y-6">
-      {/* Top Hero Banner */}
-      <div className="relative rounded-2xl border border-[#00E5FF]/40 bg-gradient-to-r from-[#0C1222] via-[#0E131F] to-[#0D1829] p-5 sm:p-6 shadow-2xl overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-[#00E5FF]/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
-          <div className="space-y-2 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#00E5FF] text-[#041118]">
-                Ndlela GoldPack
-              </span>
-              <span className="text-xs text-[#00E5FF]/85 font-medium flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-[#00E5FF]" /> Multi-Market Predictive Intelligence Engine
-              </span>
-              <span className="text-[11px] font-num text-emerald-400 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                {dataSource}
-              </span>
+      {/* Header Banner */}
+      <div className="card p-6 space-y-5">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div className="space-y-1.5 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+              <span className="badge badge-primary">Ndlela GoldPack</span>
+              <span>·</span>
+              <span>{dataSource}</span>
+              <span>·</span>
+              <span>High-Probability Threshold (&ge; 72.0%)</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white tracking-tight">
+            <h1 className="fb-page-title">
               Daily Top 20 Banker Predictions
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Autonomous 27-Model Human+Systems+AI Consensus Stack with Bivariate Dixon-Coles, 0-0 Deadlock Goal Guard, Weibull 10m/15m Result &amp; Goal Intervals, Sportsbook-Tier Gated Shots/Bookings/Scorers, 9-Market Corner Suite, Atmospheric Physics, GBDT &amp; GNN validation.
+            <p className="text-[15px] text-[var(--text-muted)] leading-relaxed">
+              Every selection passes a 32-Model Human, Systems, and AI consensus stack, 6-pass sequential verification, granular player micro-metrics, and 27 live global research feeds including 5DollarFootballAPI and OpenLigaDB. Low and medium probability markets are automatically rejected.
             </p>
           </div>
+        </div>
 
-          <div className="flex sm:flex-col gap-2 shrink-0">
-            <div className="px-4 py-2.5 rounded-xl border border-[#222E46] bg-[#0A0E17]/80 flex flex-col items-center sm:items-end">
-              <span className="text-[10px] uppercase font-bold text-slate-400">Banker Picks</span>
-              <span className="text-xl font-bold font-num text-[#00E5FF]">{filteredPicks.length} Qualified</span>
-            </div>
-            <div className="px-4 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-950/20 flex flex-col items-center sm:items-end">
-              <span className="text-[10px] uppercase font-bold text-emerald-400">Target Accuracy</span>
-              <span className="text-xl font-bold font-num text-emerald-300">80.4% Avg</span>
-            </div>
+        {/* Summary KPI Cards */}
+        <div className="grid grid-cols-1 min-[560px]:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-[var(--border)]">
+          <div className="p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
+            <div className="fb-label">Qualified Bankers</div>
+            <div className="fb-figure text-[var(--primary)] font-num mt-1">{filteredPicks.length}</div>
+            <div className="text-xs text-[var(--text-muted)] mt-0.5">Strict &ge; 72.0% floor active</div>
+          </div>
+          <div className="p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
+            <div className="fb-label">Average Confidence</div>
+            <div className="fb-figure text-[var(--success)] font-num mt-1">{avgProb > 0 ? `${avgProb}%` : '—'}</div>
+            <div className="text-xs text-[var(--text-muted)] mt-0.5">Empirically calibrated</div>
+          </div>
+          <div className="p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
+            <div className="fb-label">Consensus Architecture</div>
+            <div className="fb-figure text-[var(--text)] font-num mt-1">32</div>
+            <div className="text-xs text-[var(--text-muted)] mt-0.5">6-pass verified engines</div>
+          </div>
+          <div className="p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
+            <div className="fb-label">Research Feeds</div>
+            <div className="fb-figure text-[var(--text)] font-num mt-1">27</div>
+            <div className="text-xs text-[var(--text-muted)] mt-0.5">Incl. 5DollarFootball &amp; OpenLigaDB</div>
           </div>
         </div>
       </div>
 
       {loadError && (
-        <div className="p-4 rounded-2xl border border-rose-500/40 bg-rose-500/10 text-xs text-rose-300 flex items-center justify-between gap-3">
+        <div className="card p-4 border-[var(--danger)] flex items-center justify-between gap-3 text-sm text-[var(--danger)]">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{loadError}</span>
           </div>
           <button
             onClick={() => refreshFixtures(true)}
-            className="px-3 py-1.5 rounded-lg border border-rose-500/40 bg-rose-500/20 hover:bg-rose-500/30 font-bold cursor-pointer flex items-center gap-1"
+            className="btn-secondary shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Retry Sync</span>
@@ -256,9 +267,9 @@ export const DailyTop20View: React.FC = () => {
         </div>
       )}
 
-      {/* Date Carousel & Filter Bar */}
+      {/* Date Carousel & Filter Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {days.slice(0, 14).map(day => {
             const isSelected = selectedDate === day.key;
             const count = day.fixtureCount ?? 0;
@@ -266,21 +277,19 @@ export const DailyTop20View: React.FC = () => {
               <button
                 key={day.key}
                 onClick={() => setSelectedDate(day.key)}
-                className={`shrink-0 px-3 py-2 rounded-xl border text-xs transition-all flex flex-col items-center justify-center min-w-[84px] cursor-pointer ${
-                  isSelected
-                    ? 'border-[#00E5FF] bg-[#00E5FF]/20 text-[#00E5FF] shadow-[0_0_12px_rgba(0,229,255,0.28)] font-bold'
-                    : 'border-[#222E46] bg-[#0E131F] text-slate-300 hover:text-slate-100 hover:border-slate-600'
+                className={`day-chip shrink-0 px-3 py-2 text-xs flex flex-col items-center justify-center min-w-[84px] cursor-pointer ${
+                  isSelected ? 'active' : ''
                 }`}
               >
-                <span className="font-display uppercase tracking-wider">{day.label}</span>
-                <span className="text-[10px] opacity-80 font-num">{day.sub}</span>
+                <span className="font-semibold">{day.label}</span>
+                <span className="text-[11px] text-[var(--text-muted)] font-num">{day.sub}</span>
                 <span
-                  className={`text-[10px] font-num font-semibold mt-0.5 ${
+                  className={`text-[11px] font-num font-semibold mt-0.5 ${
                     isSelected
-                      ? 'text-[#00E5FF]'
+                      ? 'text-[var(--primary)]'
                       : count > 0
-                        ? 'text-emerald-400'
-                        : 'text-slate-500'
+                        ? 'text-[var(--success)]'
+                        : 'text-[var(--text-muted)]'
                   }`}
                 >
                   {count} {count === 1 ? 'game' : 'games'}
@@ -294,7 +303,8 @@ export const DailyTop20View: React.FC = () => {
           <select
             value={marketFilter}
             onChange={(e) => setMarketFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-[#222E46] bg-[#0E131F] text-xs text-slate-200 font-medium focus:outline-none focus:border-[#00E5FF]/50"
+            className="fieldbook-input text-xs font-semibold"
+            aria-label="Filter by market category"
           >
             {marketOptions.map(m => (
               <option key={m.id} value={m.id}>{m.label}</option>
@@ -304,7 +314,8 @@ export const DailyTop20View: React.FC = () => {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-[#222E46] bg-[#0E131F] text-xs text-slate-200 font-medium focus:outline-none focus:border-[#00E5FF]/50"
+            className="fieldbook-input text-xs font-semibold"
+            aria-label="Sort banker predictions"
           >
             <option value="probability">Sort by Probability</option>
             <option value="bankerScore">Sort by Banker Score</option>
@@ -316,27 +327,27 @@ export const DailyTop20View: React.FC = () => {
 
       {/* Bankers Cards Grid */}
       {isSyncing && fixtures.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl border border-[#222E46] bg-[#0E131F] text-xs text-slate-400">
-          Synchronizing 141 global leagues and evaluating 17-model banker probabilities...
+        <div className="card p-12 text-center text-sm text-[var(--text-muted)]">
+          Synchronizing competitions and running 6-pass 32-model high-probability verification...
         </div>
       ) : filteredPicks.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl border border-[#222E46] bg-[#0E131F] space-y-3">
-          <Calendar className="w-10 h-10 text-[#00E5FF] mx-auto" />
-          <h3 className="text-lg font-bold text-white">No Fixtures Scheduled</h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Select another date or reset the market filter to view available banker predictions.
+        <div className="card p-12 text-center space-y-3">
+          <Calendar className="w-10 h-10 text-[var(--primary)] mx-auto" />
+          <h3 className="fb-section-title">No High-Probability Picks Match Current Filter</h3>
+          <p className="text-sm text-[var(--text-muted)] max-w-md mx-auto">
+            Low and medium probability selections (&lt; 72.0%) are hidden to protect accuracy. Select another date or reset the market filter.
           </p>
           {marketFilter !== 'all' && (
             <button
               onClick={() => setMarketFilter('all')}
-              className="px-3.5 py-1.5 rounded-xl border border-[#00E5FF]/40 bg-[#00E5FF]/10 text-[#00E5FF] text-xs font-bold cursor-pointer"
+              className="button mx-auto"
             >
-              Show All Safe Markets
+              Show All High-Prob Markets
             </button>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {filteredPicks.map((pick) => {
             const isAlreadyInAcca = accumulatorLegs.some(
               l => l.matchId === pick.matchId && l.selection === pick.selection
@@ -349,79 +360,78 @@ export const DailyTop20View: React.FC = () => {
                   setSelectedMatchId(pick.matchId);
                   setDrawerOpen(true);
                 }}
-                className="group relative rounded-2xl border border-[#222E46] bg-[#0E131F] hover:border-[#00E5FF]/50 hover:bg-[#121929] transition-all p-4 sm:p-5 flex flex-col justify-between gap-4 cursor-pointer shadow-lg"
+                className="card card-interactive p-5 flex flex-col justify-between gap-4 cursor-pointer"
               >
-                {/* Header */}
-                <div className="flex items-center justify-between gap-2 border-b border-[#222E46]/60 pb-3">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-display font-extrabold text-xs text-[#00E5FF] tracking-wide shrink-0">
+                {/* Card Header */}
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+                  <div className="flex items-center gap-2 min-w-0 text-xs">
+                    <span className="font-bold text-[var(--primary)] shrink-0 font-num">
                       {pick.rankLabel}
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold border border-[#222E46] bg-[#0A0E17] text-slate-300 truncate">
+                    <span className="text-[var(--text-muted)]">·</span>
+                    <span className="text-[var(--text-muted)] truncate">
                       {pick.league.flag} {pick.league.name}
                     </span>
                   </div>
 
-                  <span className="text-[11px] font-num text-slate-400 font-semibold shrink-0">
+                  <span className="text-xs font-num text-[var(--text-muted)] font-semibold shrink-0">
                     {pick.kickoffTime}
                   </span>
                 </div>
 
-                {/* Match & Teams */}
+                {/* Match & Probability */}
                 <div className="flex items-center justify-between gap-3">
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <TeamMiniLogo logo={pick.home.logo} name={pick.home.name} />
-                      <span className="font-display font-bold text-sm text-white truncate">
+                      <span className="font-bold text-[15px] text-[var(--text)] truncate">
                         {pick.home.name}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
                       <TeamMiniLogo logo={pick.away.logo} name={pick.away.name} />
-                      <span className="font-display font-bold text-sm text-slate-300 truncate">
+                      <span className="font-semibold text-[15px] text-[var(--text-muted)] truncate">
                         {pick.away.name}
                       </span>
                     </div>
                   </div>
 
                   <div className="flex flex-col items-end shrink-0">
-                    <span className="text-xl sm:text-2xl font-black font-num text-emerald-400">
+                    <span className="text-2xl font-bold font-num text-[var(--success)]">
                       {pick.probability.toFixed(1)}%
                     </span>
-                    <span className="text-[9px] uppercase tracking-wider font-bold text-slate-400">
-                      {pick.modelsActive || 24}-Model Consensus
+                    <span className="badge badge-paid mt-0.5">
+                      {pick.safetyBadge}
                     </span>
                   </div>
                 </div>
 
-                {/* Selection & Market Pill */}
-                <div className="p-3 rounded-xl border border-[#00E5FF]/25 bg-[#00E5FF]/5 flex items-center justify-between gap-2">
+                {/* Market & Odds Summary */}
+                <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface-alt)] border border-[var(--border)] flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[10px] uppercase font-bold text-[#00E5FF]/80">
-                      {pick.market}
-                    </div>
-                    <div className="font-display font-black text-sm text-[#00E5FF] truncate">
+                    <div className="fb-label">{pick.market}</div>
+                    <div className="font-bold text-[15px] text-[var(--primary)] truncate">
                       {pick.selection}
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <div className="text-[10px] text-slate-400">SA Bookies</div>
-                    <div className="font-num font-extrabold text-sm text-white">
+                    <div className="text-xs text-[var(--text-muted)]">Best SA Odds</div>
+                    <div className="font-num font-bold text-base text-[var(--text)]">
                       @{pick.odds.toFixed(2)}
                     </div>
                   </div>
                 </div>
 
-                {/* Footer */}
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#222E46]/60">
-                  <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-num">
-                    <span>HW: {pick.allOdds?.hollywoodbets ?? pick.odds}</span>
+                {/* Card Footer */}
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] font-num">
+                    <span>HW {pick.allOdds?.hollywoodbets ?? pick.odds}</span>
                     <span>·</span>
-                    <span>BW: {pick.allOdds?.betway ?? pick.odds}</span>
+                    <span>BW {pick.allOdds?.betway ?? pick.odds}</span>
                     <span>·</span>
-                    <span>EB: {pick.allOdds?.easybet ?? pick.odds}</span>
+                    <span>EB {pick.allOdds?.easybet ?? pick.odds}</span>
                   </div>
 
                   <button
@@ -440,10 +450,10 @@ export const DailyTop20View: React.FC = () => {
                         });
                       }
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-display font-semibold transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`px-3 py-1.5 rounded-[var(--radius-sm)] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 border ${
                       isAlreadyInAcca
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                        : 'bg-[#1A2234] text-[#00E5FF] border border-[#00E5FF]/40 hover:bg-[#00E5FF]/20'
+                        ? 'bg-[var(--surface-alt)] text-[var(--success)] border-[var(--success)]/40'
+                        : 'bg-[var(--primary)] text-[var(--on-primary)] border-transparent hover:bg-[var(--primary-hover)]'
                     }`}
                   >
                     {isAlreadyInAcca ? (

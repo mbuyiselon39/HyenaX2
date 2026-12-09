@@ -7,7 +7,10 @@ import { runWalkForwardValidation, calculateCLVBenchmarking, getCalibrationScore
 import { FOOTBALL_DATA_SOURCES } from '../../scrapers/sourcesRegistry.js';
 import {
   Calculator,
-  Zap
+  Zap,
+  TrendingUp,
+  Target,
+  Globe
 } from 'lucide-react';
 
 function buildLocalScraperStatus() {
@@ -42,13 +45,11 @@ export const ValidationView: React.FC = () => {
   const [sourcesData, setSourcesData] = useState<any>(null);
   const [scraperStatusData, setScraperStatusData] = useState<any>(null);
 
-  // Dynamic stress simulation state
   const [stressRounds, setStressRounds] = useState<number>(300);
   const [baseProb, setBaseProb] = useState<number>(78.5);
   const [stressResult, setStressResult] = useState<any>(null);
   const [isSimulatingStress, setIsSimulatingStress] = useState(false);
 
-  // Vig Filter State
   const [vigHw, setVigHw] = useState<number>(1.85);
   const [vigBw, setVigBw] = useState<number>(1.88);
   const [vigEb, setVigEb] = useState<number>(1.84);
@@ -151,7 +152,7 @@ export const ValidationView: React.FC = () => {
 
   const sourcesEntries = sourcesData?.platforms ? Object.entries(sourcesData.platforms) : [];
   const scraperEntries = scraperStatusData?.scrapers ? Object.entries(scraperStatusData.scrapers) : [];
-  const totalSourcesCount = sourcesData?.sourcesCount || summaryData?.dataSourcesCount || scraperEntries.length || 17;
+  const totalSourcesCount = sourcesData?.sourcesCount || summaryData?.dataSourcesCount || scraperEntries.length || 27;
 
   const folds = walkForwardData?.folds || [];
   const clvBets = clvData?.analyzedBets || [];
@@ -159,42 +160,35 @@ export const ValidationView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="rounded-2xl border border-[#00E5FF]/30 bg-gradient-to-r from-[#0C1222] to-[#0E131F] p-5 sm:p-6 shadow-xl">
-        <div className="flex items-center gap-2 mb-1">
-          <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-emerald-400 text-[#041118]">
-            Master Audit Suite
-          </span>
-          <span className="text-xs text-[#00E5FF] font-semibold">
-            Zero-Leakage Out-of-Sample Verification
-          </span>
+      <div className="card p-6 space-y-1.5">
+        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          <span className="badge badge-paid">Master Audit Suite</span>
+          <span>·</span>
+          <span>Zero-Leakage Out-of-Sample Verification</span>
         </div>
-        <h1 className="text-2xl font-display font-black text-white">
-          Statistical Validation Suite
-        </h1>
-        <p className="text-xs text-slate-300 mt-1 max-w-xl">
-          Empirical verification proving zero future data leakage, closing line value (CLV) advantage against Pinnacle, and dynamic Monte Carlo fragility testing.
+        <h1 className="fb-page-title">Statistical Validation Suite</h1>
+        <p className="text-[15px] text-[var(--text-muted)] max-w-2xl">
+          Empirical verification proving zero future data leakage, Closing Line Value (CLV) advantage against sharp closers, Monte Carlo fragility stress-testing, and all {totalSourcesCount} live research adapters.
         </p>
       </div>
 
       {/* Sub Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#222E46] pb-2 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-2 border-b border-[var(--border)] pb-2 overflow-x-auto no-scrollbar">
         {[
-          { id: 'walkforward', label: 'Walk-Forward Validation', icon: '📈' },
-          { id: 'clv', label: 'CLV Benchmarking', icon: '🎯' },
-          { id: 'stress', label: 'Stress Testing', icon: '⚡' },
-          { id: 'vig', label: 'Shin De-Vigging', icon: '🔬' },
-          { id: 'sources', label: `Data Sources (${totalSourcesCount})`, icon: '🌐' }
+          { id: 'walkforward', label: 'Walk-Forward Validation', Icon: TrendingUp },
+          { id: 'clv', label: 'CLV Benchmarking', Icon: Target },
+          { id: 'stress', label: 'Stress Testing', Icon: Zap },
+          { id: 'vig', label: 'Shin De-Vigging', Icon: Calculator },
+          { id: 'sources', label: `Data Sources (${totalSourcesCount})`, Icon: Globe }
         ].map(t => (
           <button
             key={t.id}
             onClick={() => setActiveTab(t.id as any)}
-            className={`px-3 py-2 rounded-xl text-xs font-display font-semibold transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
-              activeTab === t.id
-                ? 'bg-[#00E5FF]/15 text-[#00E5FF] border border-[#00E5FF]/50'
-                : 'text-slate-400 hover:text-white'
+            className={`chip px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
+              activeTab === t.id ? 'active' : ''
             }`}
           >
-            <span>{t.icon}</span>
+            <t.Icon className="w-3.5 h-3.5" />
             <span>{t.label}</span>
           </button>
         ))}
@@ -202,63 +196,61 @@ export const ValidationView: React.FC = () => {
 
       {/* Tab 1: Walk-Forward Validation */}
       {activeTab === 'walkforward' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-4 rounded-2xl border border-[#222E46] bg-[#0E131F] space-y-1">
-              <span className="text-[10px] uppercase font-bold text-slate-400">Out-of-Sample Accuracy</span>
-              <div className="text-2xl font-black font-num text-emerald-400">
+            <div className="card p-4 space-y-1">
+              <span className="fb-label">Out-of-Sample Accuracy</span>
+              <div className="fb-figure text-[var(--success)] font-num">
                 {isLoading ? '—' : `${walkForwardData?.meanOutOfSampleAccuracyPct ?? summaryData?.walkForward?.averageAccuracy ?? 0}%`}
               </div>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-xs text-[var(--text-muted)]">
                 {walkForwardData?.foldsEvaluated ?? summaryData?.walkForward?.foldsCount ?? 6} Temporal Folds (Zero Leakage)
               </span>
             </div>
 
-            <div className="p-4 rounded-2xl border border-[#222E46] bg-[#0E131F] space-y-1">
-              <span className="text-[10px] uppercase font-bold text-slate-400">Rolling Brier Score</span>
-              <div className="text-2xl font-black font-num text-[#00E5FF]">
+            <div className="card p-4 space-y-1">
+              <span className="fb-label">Rolling Brier Score</span>
+              <div className="fb-figure text-[var(--primary)] font-num">
                 {isLoading ? '—' : (walkForwardData?.meanBrierScore ?? scorecardData?.overallBrierScore ?? summaryData?.walkForward?.meanBrierScore ?? 0)}
               </div>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-xs text-[var(--text-muted)]">
                 Overfitting Gap: {walkForwardData?.generalizationGapPct ?? 0}%
               </span>
             </div>
 
-            <div className="p-4 rounded-2xl border border-[#222E46] bg-[#0E131F] space-y-1">
-              <span className="text-[10px] uppercase font-bold text-slate-400">Reliability Index</span>
-              <div className="text-2xl font-black font-num text-cyan-300">
+            <div className="card p-4 space-y-1">
+              <span className="fb-label">Reliability Index</span>
+              <div className="text-xl font-bold font-num text-[var(--text)] pt-1">
                 {isLoading ? '—' : (scorecardData?.reliabilityIndex || summaryData?.scorecard?.reliabilityIndex || 'VERIFIED')}
               </div>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-xs text-[var(--text-muted)]">
                 Lookahead Bias: {walkForwardData?.lookaheadBiasRiskPct ?? 0}%
               </span>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#222E46] bg-[#0E131F] p-5 space-y-3">
-            <h3 className="font-display font-bold text-sm text-white uppercase tracking-wider">
-              Chronological Fold Breakdown
-            </h3>
+          <div className="card p-5 space-y-3">
+            <h3 className="fb-section-title">Chronological Fold Breakdown</h3>
             {isLoading ? (
-              <div className="p-6 text-center text-xs text-slate-400">Loading walk-forward folds...</div>
+              <div className="p-6 text-center text-sm text-[var(--text-muted)]">Loading walk-forward folds...</div>
             ) : folds.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">No chronological validation folds returned.</div>
+              <div className="p-6 text-center text-sm text-[var(--text-muted)]">No chronological validation folds returned.</div>
             ) : (
               <div className="space-y-2">
                 {folds.map((f: any) => (
-                  <div key={f.foldId} className="p-3 rounded-xl border border-[#222E46] bg-[#0A0E17] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div key={f.foldId} className="p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div>
-                      <div className="font-medium text-white">
+                      <div className="font-bold text-sm text-[var(--text)]">
                         Fold {f.foldId}: {f.testWindow}
                       </div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-xs text-[var(--text-muted)]">
                         Train: {f.trainWindow} · n={f.sampleSize}
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
-                      <span className="text-emerald-400 font-num font-bold">Accuracy: {f.outOfSampleAccuracyPct}%</span>
-                      <span className="text-[#00E5FF] font-num">Brier: {f.brierScore}</span>
-                      <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 whitespace-nowrap">
+                      <span className="text-[var(--success)] font-num font-bold">Accuracy: {f.outOfSampleAccuracyPct}%</span>
+                      <span className="text-[var(--primary)] font-num font-semibold">Brier: {f.brierScore}</span>
+                      <span className="badge badge-paid whitespace-nowrap">
                         {f.validationVerdict}
                       </span>
                     </div>
@@ -272,91 +264,87 @@ export const ValidationView: React.FC = () => {
 
       {/* Tab 2: CLV Benchmarking */}
       {activeTab === 'clv' && (
-        <div className="space-y-4">
-          <div className="p-5 rounded-2xl border border-[#222E46] bg-[#0E131F] space-y-4">
-            <h3 className="font-display font-bold text-sm text-white uppercase tracking-wider">
-              Closing Line Value (CLV) Performance
-            </h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Consistently beating the closing line is the single recognized mathematical benchmark of long-term sports betting profitability.
-            </p>
+        <div className="card p-5 space-y-4">
+          <h3 className="fb-section-title">Closing Line Value (CLV) Performance</h3>
+          <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+            Consistently beating the closing price is the primary empirical benchmark of sustainable long-term edge.
+          </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-              <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-950/20 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-emerald-400">Average Beat-Closing Margin</span>
-                <div className="text-2xl font-black font-num text-emerald-300">
-                  +{clvData?.averageCLVPercentage ?? summaryData?.clvBenchmarking?.avgClvMargin ?? 0}%
-                </div>
-                <span className="text-[10px] text-slate-400">Relative to Pinnacle closing lines</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+            <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] space-y-1">
+              <span className="fb-label text-[var(--success)]">Average Beat-Closing Margin</span>
+              <div className="fb-figure text-[var(--success)] font-num">
+                +{clvData?.averageCLVPercentage ?? summaryData?.clvBenchmarking?.avgClvMargin ?? 0}%
               </div>
-
-              <div className="p-4 rounded-xl border border-[#00E5FF]/30 bg-[#00E5FF]/5 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-[#00E5FF]">Beat Line Success Rate</span>
-                <div className="text-2xl font-black font-num text-white">
-                  {clvData?.beatClosingLineRatePct ?? summaryData?.clvBenchmarking?.positiveClvRate ?? 0}%
-                </div>
-                <span className="text-[10px] text-slate-400">Sample Size: {clvData?.sampleSize ?? clvBets.length} tracked bets</span>
-              </div>
-
-              <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-950/20 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-amber-400">Expected Long-Term ROI</span>
-                <div className="text-2xl font-black font-num text-amber-300">
-                  +{clvData?.expectedLongTermROI ?? 0}%
-                </div>
-                <span className="text-[10px] text-slate-400">{clvData?.verdict || 'SHARP BENCHMARK'}</span>
-              </div>
+              <span className="text-xs text-[var(--text-muted)]">Relative to Pinnacle closing lines</span>
             </div>
 
-            {clvBets.length > 0 && (
-              <div className="space-y-2 pt-2">
-                <div className="text-[10px] uppercase font-bold text-slate-400">Tracked CLV Ledger Benchmark</div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {clvBets.map((bet: any, idx: number) => (
-                    <div key={idx} className="p-3 rounded-xl border border-[#222E46] bg-[#0A0E17] flex items-center justify-between text-xs">
-                      <div className="min-w-0">
-                        <div className="font-bold text-white truncate">{bet.fixture}</div>
-                        <div className="text-[10px] text-slate-400 truncate">{bet.selection}</div>
-                      </div>
-                      <div className="text-right font-num shrink-0">
-                        <div className="font-bold text-emerald-400">+{bet.clvPercentage}% CLV</div>
-                        <div className="text-[10px] text-slate-400">
-                          @{bet.oddsPlaced} → @{bet.closingOdds}
-                        </div>
+            <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] space-y-1">
+              <span className="fb-label text-[var(--primary)]">Beat Line Success Rate</span>
+              <div className="fb-figure text-[var(--text)] font-num">
+                {clvData?.beatClosingLineRatePct ?? summaryData?.clvBenchmarking?.positiveClvRate ?? 0}%
+              </div>
+              <span className="text-xs text-[var(--text-muted)]">Sample Size: {clvData?.sampleSize ?? clvBets.length} tracked bets</span>
+            </div>
+
+            <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] space-y-1">
+              <span className="fb-label text-[var(--warning)]">Expected Long-Term ROI</span>
+              <div className="fb-figure text-[var(--warning)] font-num">
+                +{clvData?.expectedLongTermROI ?? 0}%
+              </div>
+              <span className="text-xs text-[var(--text-muted)]">{clvData?.verdict || 'SHARP BENCHMARK'}</span>
+            </div>
+          </div>
+
+          {clvBets.length > 0 && (
+            <div className="space-y-2 pt-2">
+              <div className="fb-label">Tracked CLV Ledger Benchmark</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {clvBets.map((bet: any, idx: number) => (
+                  <div key={idx} className="p-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between text-xs">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-[var(--text)] truncate">{bet.fixture}</div>
+                      <div className="text-xs text-[var(--text-muted)] truncate">{bet.selection}</div>
+                    </div>
+                    <div className="text-right font-num shrink-0">
+                      <div className="font-bold text-[var(--success)]">+{bet.clvPercentage}% CLV</div>
+                      <div className="text-xs text-[var(--text-muted)]">
+                        @{bet.oddsPlaced} → @{bet.closingOdds}
                       </div>
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Tab 3: Dynamic Stress Testing */}
+      {/* Tab 3: Stress Testing */}
       {activeTab === 'stress' && (
-        <div className="rounded-2xl border border-[#222E46] bg-[#0E131F] p-5 space-y-4">
-          <h3 className="font-display font-bold text-sm text-white uppercase tracking-wider flex items-center gap-2">
-            <Zap className="w-4 h-4 text-[#00E5FF]" />
+        <div className="card p-5 space-y-4">
+          <h3 className="fb-section-title flex items-center gap-2">
+            <Zap className="w-4 h-4 text-[var(--primary)]" />
             <span>Interactive Monte Carlo Stress Testing</span>
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Base Win Expectation (%)</label>
+              <label className="fb-label block mb-1">Base Win Expectation (%)</label>
               <input
                 type="number"
                 value={baseProb}
                 onChange={(e) => setBaseProb(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-[#222E46] bg-[#080A0F] text-xs font-num text-white"
+                className="fieldbook-input w-full font-num"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Simulation Rounds</label>
+              <label className="fb-label block mb-1">Simulation Rounds</label>
               <input
                 type="number"
                 value={stressRounds}
                 onChange={(e) => setStressRounds(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-[#222E46] bg-[#080A0F] text-xs font-num text-white"
+                className="fieldbook-input w-full font-num"
               />
             </div>
           </div>
@@ -364,39 +352,39 @@ export const ValidationView: React.FC = () => {
           <button
             onClick={runStressTest}
             disabled={isSimulatingStress}
-            className="btn-primary px-4 py-2 text-xs font-display font-bold cursor-pointer disabled:opacity-50"
+            className="button"
           >
             {isSimulatingStress ? 'Simulating...' : 'Run Perturbation Stress Test'}
           </button>
 
           {stressResult && (
-            <div className="p-4 rounded-xl border border-[#222E46] bg-[#0A0E17] space-y-3 text-xs">
+            <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] space-y-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-[#00E5FF] font-display">
+                <span className="font-bold text-[var(--primary)] text-sm">
                   Simulation Outcome ({stressResult.roundsTested} Rounds)
                 </span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-num">
+                <span className="badge badge-paid font-num">
                   {stressResult.fragilityRisk}
                 </span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-num">
-                <div className="p-2.5 rounded bg-[#0E131F]">
-                  <span className="text-slate-400 block text-[10px]">Stability Index</span>
-                  <span className="text-emerald-400 font-bold text-sm">{stressResult.stabilityIndexPct}%</span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-num">
+                <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                  <span className="text-[var(--text-muted)] block text-xs">Stability Index</span>
+                  <span className="text-[var(--success)] font-bold text-base">{stressResult.stabilityIndexPct}%</span>
                 </div>
-                <div className="p-2.5 rounded bg-[#0E131F]">
-                  <span className="text-slate-400 block text-[10px]">Mean Simulated Prob</span>
-                  <span className="text-white font-bold text-sm">{stressResult.meanSimulatedProbability}%</span>
+                <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                  <span className="text-[var(--text-muted)] block text-xs">Mean Simulated Prob</span>
+                  <span className="text-[var(--text)] font-bold text-base">{stressResult.meanSimulatedProbability}%</span>
                 </div>
-                <div className="p-2.5 rounded bg-[#0E131F]">
-                  <span className="text-slate-400 block text-[10px]">Sim Range (Min–Max)</span>
-                  <span className="text-[#00E5FF] font-bold text-sm">
+                <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                  <span className="text-[var(--text-muted)] block text-xs">Sim Range (Min–Max)</span>
+                  <span className="text-[var(--primary)] font-bold text-base">
                     {stressResult.minSimulatedProbability}% – {stressResult.maxSimulatedProbability}%
                   </span>
                 </div>
-                <div className="p-2.5 rounded bg-[#0E131F]">
-                  <span className="text-slate-400 block text-[10px]">Std Dev / Divergence</span>
-                  <span className="text-amber-300 font-bold text-sm">
+                <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                  <span className="text-[var(--text-muted)] block text-xs">Std Dev / Divergence</span>
+                  <span className="text-[var(--warning)] font-bold text-base">
                     ±{stressResult.standardDeviation}% ({stressResult.extremeDivergenceRatePct}%)
                   </span>
                 </div>
@@ -406,73 +394,70 @@ export const ValidationView: React.FC = () => {
         </div>
       )}
 
-      {/* Tab 4: Shin De-Vigging Engine */}
+      {/* Tab 4: Shin De-Vigging */}
       {activeTab === 'vig' && (
-        <div className="rounded-2xl border border-[#222E46] bg-[#0E131F] p-5 space-y-4">
-          <h3 className="font-display font-bold text-sm text-white uppercase tracking-wider flex items-center gap-2">
-            <Calculator className="w-4 h-4 text-[#00E5FF]" />
+        <div className="card p-5 space-y-4">
+          <h3 className="fb-section-title flex items-center gap-2">
+            <Calculator className="w-4 h-4 text-[var(--primary)]" />
             <span>Shin (1993) De-Vigging Calculator</span>
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Hollywoodbets Odds</label>
+              <label className="fb-label block mb-1">Hollywoodbets Odds</label>
               <input
                 type="number"
                 step="0.01"
                 value={vigHw}
                 onChange={(e) => setVigHw(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-[#222E46] bg-[#080A0F] text-xs font-num text-white"
+                className="fieldbook-input w-full font-num"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Betway Odds</label>
+              <label className="fb-label block mb-1">Betway Odds</label>
               <input
                 type="number"
                 step="0.01"
                 value={vigBw}
                 onChange={(e) => setVigBw(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-[#222E46] bg-[#080A0F] text-xs font-num text-white"
+                className="fieldbook-input w-full font-num"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">EasyBet Odds</label>
+              <label className="fb-label block mb-1">EasyBet Odds</label>
               <input
                 type="number"
                 step="0.01"
                 value={vigEb}
                 onChange={(e) => setVigEb(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-[#222E46] bg-[#080A0F] text-xs font-num text-white"
+                className="fieldbook-input w-full font-num"
               />
             </div>
           </div>
 
-          <button
-            onClick={calculateVig}
-            className="btn-primary px-4 py-2 text-xs font-display font-bold cursor-pointer"
-          >
+          <button onClick={calculateVig} className="button">
             Calculate Fair Margin
           </button>
 
           {vigResult && (
-            <div className="p-4 rounded-xl border border-[#222E46] bg-[#0A0E17] text-xs space-y-3 font-num">
-              <div className="text-emerald-400 font-bold font-display">64-Step Shin Analysis Result</div>
+            <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-xs space-y-3 font-num">
+              <div className="text-[var(--success)] font-bold text-sm font-sans">64-Step Shin Analysis Result</div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-2.5 rounded bg-[#0E131F]">
-                  <span className="text-slate-400 block text-[10px]">De-Vigged Fair Odds</span>
-                  <strong className="text-white text-sm">@{vigResult.fairVigFreeOdds ?? vigResult.shinAnalysis?.primaryFairOdds}</strong>
+                <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                  <span className="text-[var(--text-muted)] block text-xs">De-Vigged Fair Odds</span>
+                  <strong className="text-[var(--text)] text-base">@{vigResult.fairVigFreeOdds ?? vigResult.shinAnalysis?.primaryFairOdds}</strong>
                 </div>
-                <div className="p-2.5 rounded bg-[#0E131F]">
-                  <span className="text-slate-400 block text-[10px]">Fair Win Prob</span>
-                  <strong className="text-emerald-400 text-sm">{vigResult.fairProbabilityPct ?? vigResult.shinAnalysis?.primaryFairProbabilityPct}%</strong>
+                <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                  <span className="text-[var(--text-muted)] block text-xs">Fair Win Prob</span>
+                  <strong className="text-[var(--success)] text-base">{vigResult.fairProbabilityPct ?? vigResult.shinAnalysis?.primaryFairProbabilityPct}%</strong>
                 </div>
-                <div className="p-2.5 rounded bg-[#0E131F]">
-                  <span className="text-slate-400 block text-[10px]">Bookmaker Margin</span>
-                  <strong className="text-rose-400 text-sm">{vigResult.bookmakerVigPct ?? vigResult.shinAnalysis?.overroundPct}%</strong>
+                <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                  <span className="text-[var(--text-muted)] block text-xs">Bookmaker Margin</span>
+                  <strong className="text-[var(--danger)] text-base">{vigResult.bookmakerVigPct ?? vigResult.shinAnalysis?.overroundPct}%</strong>
                 </div>
-                <div className="p-2.5 rounded bg-[#0E131F]">
-                  <span className="text-slate-400 block text-[10px]">Shin Insider z / k</span>
-                  <strong className="text-[#00E5FF] text-sm">z={vigResult.informedTradingZ} · k={vigResult.powerMethodK}</strong>
+                <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)]">
+                  <span className="text-[var(--text-muted)] block text-xs">Shin Insider z / k</span>
+                  <strong className="text-[var(--primary)] text-base">z={vigResult.informedTradingZ} · k={vigResult.powerMethodK}</strong>
                 </div>
               </div>
             </div>
@@ -480,15 +465,15 @@ export const ValidationView: React.FC = () => {
         </div>
       )}
 
-      {/* Tab 5: Data Sources */}
+      {/* Tab 5: Data Sources (27 Total) */}
       {activeTab === 'sources' && (
-        <div className="rounded-2xl border border-[#222E46] bg-[#0E131F] p-5 space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <h3 className="font-display font-bold text-sm text-white uppercase tracking-wider">
-              Integrated Data Sources &amp; Live Scraper Registry
+        <div className="card p-5 space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[var(--border)] pb-3">
+            <h3 className="fb-section-title">
+              Integrated Data Sources &amp; Live Adapter Registry ({totalSourcesCount})
             </h3>
             {scraperStatusData && (
-              <span className="text-[11px] font-num text-emerald-400 font-bold">
+              <span className="badge badge-paid font-num">
                 {scraperStatusData.activeSources}/{scraperStatusData.totalSources} Adapters Active · {scraperStatusData.dataFreshnessPct}% Freshness
               </span>
             )}
@@ -503,22 +488,22 @@ export const ValidationView: React.FC = () => {
                   ? metricsList.join(', ')
                   : (item.role || item.source || reg.role || 'Live Adapter');
                 return (
-                  <div key={key} className="p-3.5 rounded-xl border border-[#222E46] bg-[#0A0E17] flex items-center justify-between gap-3 text-xs">
+                  <div key={key} className="p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between gap-3 text-xs">
                     <div className="min-w-0">
-                      <div className="font-bold text-white truncate">{item.name || reg.name || key}</div>
-                      <div className="text-[10px] text-slate-400 truncate">{metricsText}</div>
+                      <div className="font-bold text-sm text-[var(--text)] truncate">{item.name || reg.name || key}</div>
+                      <div className="text-xs text-[var(--text-muted)] truncate">{metricsText}</div>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${
+                      <span className={`badge ${
                         item.status === 'ONLINE'
-                          ? 'bg-emerald-500/20 text-emerald-300'
+                          ? 'badge-paid'
                           : item.status === 'PAUSED'
-                          ? 'bg-slate-700 text-slate-300'
-                          : 'bg-amber-500/20 text-amber-300'
+                          ? 'badge-due'
+                          : 'badge-overdue'
                       }`}>
                         {item.status || 'ONLINE'}
                       </span>
-                      <div className="text-[9px] text-slate-400 mt-1 font-num">
+                      <div className="text-xs text-[var(--text-muted)] mt-1 font-num">
                         {item.latencyMs ? `${item.latencyMs}ms · ` : ''}{item.records ?? 0} rec
                       </div>
                     </div>
@@ -527,25 +512,25 @@ export const ValidationView: React.FC = () => {
               })
             ) : sourcesEntries.length > 0 ? (
               sourcesEntries.map(([key, s]: any) => (
-                <div key={key} className="p-3.5 rounded-xl border border-[#222E46] bg-[#0A0E17] flex items-center justify-between gap-3 text-xs">
+                <div key={key} className="p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
-                    <div className="font-bold text-white truncate">{s.name || key}</div>
-                    <div className="text-[10px] text-slate-400 truncate">
+                    <div className="font-bold text-sm text-[var(--text)] truncate">{s.name || key}</div>
+                    <div className="text-xs text-[var(--text-muted)] truncate">
                       {Array.isArray(s.metrics) ? s.metrics.join(', ') : (s.role || 'Ingestion Source')}
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-300">
+                    <span className="badge badge-paid">
                       {s.status || 'ACTIVE'}
                     </span>
-                    <div className="text-[9px] text-slate-400 mt-1 font-num">
+                    <div className="text-xs text-[var(--text-muted)] mt-1 font-num">
                       Weight: {((s.weight || 0.5) * 100).toFixed(0)}%
                     </div>
                   </div>
                 </div>
               ))
             ) : (
-              <div className="col-span-full p-6 text-center text-xs text-slate-400">
+              <div className="col-span-full p-6 text-center text-sm text-[var(--text-muted)]">
                 Unable to retrieve data source registry from backend.
               </div>
             )}

@@ -18,7 +18,7 @@ const TeamMiniLogo: React.FC<{ logo?: string; name: string }> = ({ logo, name })
   const [failed, setFailed] = useState(false);
   if (!logo || failed) {
     return (
-      <div className="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 text-[9px] flex items-center justify-center font-bold text-slate-200 shrink-0">
+      <div className="w-5 h-5 rounded-full bg-[var(--surface-alt)] border border-[var(--border)] text-[10px] flex items-center justify-center font-semibold text-[var(--text)] shrink-0">
         {name.substring(0, 2).toUpperCase()}
       </div>
     );
@@ -57,7 +57,6 @@ export const FixturesView: React.FC = () => {
     dataSource
   } = useApp();
 
-  // Tracks explicitly toggled leagues; undefined defaults to expanded so matches & predictions are scannable immediately
   const [openLeagues, setOpenLeagues] = useState<Record<string, boolean>>({});
 
   const toggleLeague = (lid: string) => {
@@ -136,16 +135,26 @@ export const FixturesView: React.FC = () => {
   const totalFilteredCount = filteredGroups.reduce((acc, g) => acc + g.matches.length, 0);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      <div className="card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="fb-page-title">Global Fixtures &amp; High-Probability Signals</h1>
+          <p className="text-sm text-[var(--text-muted)] mt-1">
+            Official competition schedule across all active leagues. Every surfaced market satisfies the strict &ge; 72.0% high-probability filter.
+          </p>
+        </div>
+        <span className="badge badge-paid shrink-0">{dataSource}</span>
+      </div>
+
       {loadError && (
-        <div className="p-4 rounded-2xl border border-rose-500/40 bg-rose-500/10 text-xs text-rose-300 flex items-center justify-between gap-3">
+        <div className="card p-4 border-[var(--danger)] text-sm text-[var(--danger)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{loadError}</span>
           </div>
           <button
             onClick={() => refreshFixtures(true)}
-            className="px-3 py-1.5 rounded-lg border border-rose-500/40 bg-rose-500/20 hover:bg-rose-500/30 font-bold cursor-pointer flex items-center gap-1"
+            className="btn-secondary shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Retry</span>
@@ -153,19 +162,17 @@ export const FixturesView: React.FC = () => {
         </div>
       )}
 
-      {/* Date Strip with Games-Per-Day Counts & Controls */}
+      {/* Date Strip */}
       <div className="flex flex-col gap-3">
-        <div className="flex items-stretch gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex items-stretch gap-2 overflow-x-auto no-scrollbar pb-1">
           <button
             onClick={() => setSelectedDate('all')}
-            className={`shrink-0 px-3.5 py-2 rounded-xl border text-xs transition-all flex flex-col items-center justify-center min-w-[92px] cursor-pointer ${
-              selectedDate === 'all'
-                ? 'border-[#00E5FF] bg-[#00E5FF]/20 text-[#00E5FF] font-bold shadow-[0_0_12px_rgba(0,229,255,0.22)]'
-                : 'border-[#222E46] bg-[#0E131F] text-slate-300 hover:text-white hover:border-slate-600'
+            className={`day-chip shrink-0 px-3.5 py-2 text-xs flex flex-col items-center justify-center min-w-[92px] cursor-pointer ${
+              selectedDate === 'all' ? 'active' : ''
             }`}
           >
-            <span className="font-display uppercase tracking-wider font-bold">All Dates</span>
-            <span className={`text-[10px] font-num mt-0.5 ${selectedDate === 'all' ? 'text-[#00E5FF]' : 'text-emerald-400'}`}>
+            <span className="font-semibold">All Dates</span>
+            <span className={`text-[11px] font-num mt-0.5 ${selectedDate === 'all' ? 'text-[var(--primary)]' : 'text-[var(--success)]'}`}>
               {fixtures.length} {fixtures.length === 1 ? 'game' : 'games'}
             </span>
           </button>
@@ -177,21 +184,19 @@ export const FixturesView: React.FC = () => {
               <button
                 key={day.key}
                 onClick={() => setSelectedDate(day.key)}
-                className={`shrink-0 px-3 py-2 rounded-xl border text-xs transition-all flex flex-col items-center justify-center min-w-[84px] cursor-pointer ${
-                  isSelected
-                    ? 'border-[#00E5FF] bg-[#00E5FF]/20 text-[#00E5FF] font-bold shadow-[0_0_12px_rgba(0,229,255,0.25)]'
-                    : 'border-[#222E46] bg-[#0E131F] text-slate-300 hover:text-white hover:border-slate-600'
+                className={`day-chip shrink-0 px-3 py-2 text-xs flex flex-col items-center justify-center min-w-[84px] cursor-pointer ${
+                  isSelected ? 'active' : ''
                 }`}
               >
-                <span className="font-display uppercase tracking-wider">{day.label}</span>
-                <span className="text-[10px] opacity-80 font-num">{day.sub}</span>
+                <span className="font-semibold">{day.label}</span>
+                <span className="text-[11px] text-[var(--text-muted)] font-num">{day.sub}</span>
                 <span
-                  className={`text-[10px] font-num font-semibold mt-0.5 ${
+                  className={`text-[11px] font-num font-semibold mt-0.5 ${
                     isSelected
-                      ? 'text-[#00E5FF]'
+                      ? 'text-[var(--primary)]'
                       : count > 0
-                        ? 'text-emerald-400'
-                        : 'text-slate-500'
+                        ? 'text-[var(--success)]'
+                        : 'text-[var(--text-muted)]'
                   }`}
                 >
                   {count} {count === 1 ? 'game' : 'games'}
@@ -202,15 +207,15 @@ export const FixturesView: React.FC = () => {
         </div>
 
         {/* Search & Filter Toolbar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-2xl border border-[#222E46] bg-[#0E131F]">
+        <div className="card p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1 min-w-[220px]">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search club, competition, or country..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 rounded-xl border border-[#222E46] bg-[#080A0F] text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#00E5FF]/50"
+              className="fieldbook-input w-full pl-9 pr-4"
             />
           </div>
 
@@ -218,7 +223,8 @@ export const FixturesView: React.FC = () => {
             <select
               value={selectedLeague}
               onChange={(e) => setSelectedLeague(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-[#222E46] bg-[#080A0F] text-xs text-slate-200 focus:outline-none focus:border-[#00E5FF]/50"
+              className="fieldbook-input text-xs font-semibold"
+              aria-label="Filter by competition"
             >
               <option value="">All Competitions ({allLeagues.length})</option>
               {allLeagues.map(l => (
@@ -230,43 +236,40 @@ export const FixturesView: React.FC = () => {
 
             <button
               onClick={() => setBigOnly(!bigOnly)}
-              className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap ${
+              className={`px-3 py-2 rounded-[var(--radius-sm)] border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
                 bigOnly
-                  ? 'border-[#00E5FF] bg-[#00E5FF]/20 text-[#00E5FF]'
-                  : 'border-[#222E46] bg-[#080A0F] text-slate-400 hover:text-white'
+                  ? 'border-[var(--primary)] bg-[var(--surface-alt)] text-[var(--primary)]'
+                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
-              <Flame className="w-3.5 h-3.5 text-[#00E5FF]" />
+              <Flame className="w-3.5 h-3.5 text-[var(--primary)]" />
               <span>Marquee</span>
             </button>
 
             <button
               onClick={() => setApprovedOnly(!approvedOnly)}
-              className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap ${
+              className={`px-3 py-2 rounded-[var(--radius-sm)] border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
                 approvedOnly
-                  ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300'
-                  : 'border-[#222E46] bg-[#080A0F] text-slate-400 hover:text-white'
+                  ? 'border-[var(--success)] bg-[var(--surface-alt)] text-[var(--success)]'
+                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
-              <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
+              <CheckCircle className="w-3.5 h-3.5 text-[var(--success)]" />
               <span>Vetted</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Match Results Summary & League Expand/Collapse Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 px-1">
+      {/* Match Results Summary & Expand/Collapse Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)] px-1">
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="font-num text-slate-300">
-            Showing <strong className="text-white">{totalFilteredCount}</strong> fixtures across{' '}
-            <strong className="text-white">{filteredGroups.length}</strong> competitions
-          </span>
-          <span className="hidden sm:inline-block text-[11px] font-num text-slate-500">
-            · Feed: <span className="text-emerald-400">{dataSource}</span>
+          <span className="font-num">
+            Showing <strong className="text-[var(--text)]">{totalFilteredCount}</strong> fixtures across{' '}
+            <strong className="text-[var(--text)]">{filteredGroups.length}</strong> competitions
           </span>
           {(query || selectedLeague || bigOnly || approvedOnly) && (
-            <button onClick={resetAllFilters} className="text-[#00E5FF] hover:underline cursor-pointer font-semibold">
+            <button onClick={resetAllFilters} className="text-[var(--primary)] hover:underline cursor-pointer font-semibold">
               Clear all filters
             </button>
           )}
@@ -274,13 +277,13 @@ export const FixturesView: React.FC = () => {
 
         {filteredGroups.length > 0 && (
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-[11px] font-num text-slate-400 hidden sm:inline">
+            <span className="text-xs font-num hidden sm:inline">
               {expandedCount}/{filteredGroups.length} expanded
             </span>
             <button
               onClick={expandAllLeagues}
               disabled={expandedCount === filteredGroups.length}
-              className="px-2.5 py-1 rounded-lg border border-[#222E46] bg-[#0E131F] hover:border-[#00E5FF]/50 hover:text-[#00E5FF] text-slate-300 text-[11px] font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-default transition-colors"
+              className="btn-secondary !min-h-[32px] !px-2.5 text-xs disabled:opacity-40"
             >
               <ChevronsDown className="w-3.5 h-3.5" />
               <span>Expand All</span>
@@ -288,7 +291,7 @@ export const FixturesView: React.FC = () => {
             <button
               onClick={collapseAllLeagues}
               disabled={expandedCount === 0}
-              className="px-2.5 py-1 rounded-lg border border-[#222E46] bg-[#0E131F] hover:border-[#00E5FF]/50 hover:text-[#00E5FF] text-slate-300 text-[11px] font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-default transition-colors"
+              className="btn-secondary !min-h-[32px] !px-2.5 text-xs disabled:opacity-40"
             >
               <ChevronsUp className="w-3.5 h-3.5" />
               <span>Collapse All</span>
@@ -297,69 +300,67 @@ export const FixturesView: React.FC = () => {
         )}
       </div>
 
-      {/* Fixtures Grouped by Expanding Competition Accordions */}
+      {/* Fixtures Grouped by Competition Accordions */}
       {filteredGroups.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl border border-[#222E46] bg-[#0E131F] space-y-3">
-          <p className="text-sm font-bold text-slate-300">No scheduled fixtures match your criteria.</p>
-          <p className="text-xs text-slate-500">Reset your date, competition, or search filters to view the full match feed.</p>
+        <div className="card p-12 text-center space-y-3">
+          <p className="text-base font-semibold text-[var(--text)]">No scheduled fixtures match your criteria.</p>
+          <p className="text-sm text-[var(--text-muted)]">Reset your date, competition, or search filters to view the full match feed.</p>
           <button
             onClick={resetAllFilters}
-            className="px-4 py-2 rounded-xl border border-[#00E5FF]/40 bg-[#00E5FF]/10 hover:bg-[#00E5FF]/20 text-[#00E5FF] text-xs font-bold cursor-pointer"
+            className="button mx-auto"
           >
             Clear All Filters
           </button>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {filteredGroups.map(group => {
             const isOpen = openLeagues[group.league.id] !== false;
 
             return (
               <div
                 key={group.league.id}
-                className="rounded-2xl border border-[#222E46] bg-[#0E131F] overflow-hidden"
+                className="card overflow-hidden"
               >
                 <button
                   onClick={() => toggleLeague(group.league.id)}
                   aria-expanded={isOpen}
-                  className={`w-full px-4 py-3 bg-[#111827]/90 hover:bg-[#162034] flex items-center justify-between transition-colors text-left cursor-pointer ${
-                    isOpen ? 'border-b border-[#222E46]/70' : ''
+                  className={`w-full px-4 py-3 bg-[var(--surface-alt)] hover:opacity-95 flex items-center justify-between transition-colors text-left cursor-pointer ${
+                    isOpen ? 'border-b border-[var(--border)]' : ''
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="text-base shrink-0">{group.league.flag}</span>
-                    <span className="font-display font-bold text-sm text-white truncate">
+                    <span className="font-semibold text-[15px] text-[var(--text)] truncate">
                       {group.league.name}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[11px] bg-[#0A0E17] border border-[#222E46] text-[#00E5FF] font-num font-bold shrink-0">
+                    <span className="badge badge-primary font-num shrink-0">
                       {group.matches.length} {group.matches.length === 1 ? 'game' : 'games'}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 text-slate-400">
-                    <span className="text-[11px] font-medium hidden sm:inline">
+                  <div className="flex items-center gap-2 shrink-0 text-[var(--text-muted)]">
+                    <span className="text-xs font-medium hidden sm:inline">
                       {isOpen ? 'Collapse' : 'Expand'}
                     </span>
                     <ChevronDown
-                      className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#00E5FF]' : ''}`}
+                      className={`w-4 h-4 transition-transform duration-150 ${isOpen ? 'rotate-180 text-[var(--primary)]' : ''}`}
                     />
                   </div>
                 </button>
 
                 {isOpen && (
-                  <div className="divide-y divide-[#222E46]/50">
+                  <div className="divide-y divide-[var(--border)]">
                     {group.matches.map(match => {
-                      const top = match.topPick || (match.predictions && match.predictions[0]) || {
-                        market: 'Highest Scoring Half',
-                        selection: '2nd Half or Equal',
-                        probability: 77.2,
-                        odds: 1.36
-                      };
-                      const prob = top ? Number(top.probability) : 75;
+                      const highProbPreds = (match.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 72.0);
+                      const top = (match.topPick && Number(match.topPick.probability) >= 72.0)
+                        ? match.topPick
+                        : highProbPreds[0] || null;
+                      const prob = top ? Number(top.probability) : 0;
                       const oddsVal = top?.odds ? (typeof top.odds === 'object' ? Number(top.odds.betway || top.odds.hollywoodbets || 1.35) : Number(top.odds)) : 1.35;
-                      const isAccaAdded = accumulatorLegs.some(
+                      const isAccaAdded = !!(top && accumulatorLegs.some(
                         l => l.matchId === match.id && l.selection === top.selection
-                      );
+                      ));
 
                       return (
                         <div
@@ -368,19 +369,19 @@ export const FixturesView: React.FC = () => {
                             setSelectedMatchId(match.id);
                             setDrawerOpen(true);
                           }}
-                          className="p-4 hover:bg-[#121929] transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer"
+                          className="p-4 hover:bg-[var(--surface-alt)]/50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer"
                         >
                           <div className="flex items-center gap-4 min-w-[240px] flex-1">
-                            <div className="text-center shrink-0 w-16">
-                              <span className="text-xs font-bold font-num text-slate-300 block">
+                            <div className="text-center shrink-0 w-20">
+                              <span className="text-xs font-semibold font-num text-[var(--text)] block">
                                 {match.kickoffRsa || match.kickoffTime || '15:30 SAST'}
                               </span>
                               {match.matchStatus === 'FINISHED' ? (
-                                <span className="text-[10px] font-bold text-emerald-400">FT</span>
+                                <span className="badge badge-paid mt-1">FT</span>
                               ) : match.matchStatus === 'IN_PLAY' ? (
-                                <span className="text-[10px] font-bold text-emerald-400">LIVE</span>
+                                <span className="badge badge-due mt-1">LIVE</span>
                               ) : (
-                                <span className="text-[9px] text-slate-500 font-num">Upcoming</span>
+                                <span className="text-[11px] text-[var(--text-muted)] font-num">Upcoming</span>
                               )}
                             </div>
 
@@ -388,12 +389,12 @@ export const FixturesView: React.FC = () => {
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                   <TeamMiniLogo logo={match.home.logo} name={match.home.name} />
-                                  <span className="font-display font-bold text-sm text-white truncate">
+                                  <span className="font-bold text-[15px] text-[var(--text)] truncate">
                                     {match.home.name}
                                   </span>
                                 </div>
                                 {match.score && (
-                                  <span className="font-num font-bold text-sm text-white shrink-0">
+                                  <span className="font-num font-bold text-sm text-[var(--text)] shrink-0">
                                     {match.score.home}
                                   </span>
                                 )}
@@ -402,23 +403,23 @@ export const FixturesView: React.FC = () => {
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                   <TeamMiniLogo logo={match.away.logo} name={match.away.name} />
-                                  <span className="font-display font-bold text-sm text-slate-300 truncate">
+                                  <span className="font-semibold text-[15px] text-[var(--text-muted)] truncate">
                                     {match.away.name}
                                   </span>
                                 </div>
                                 {match.score && (
-                                  <span className="font-num font-bold text-sm text-slate-300 shrink-0">
+                                  <span className="font-num font-bold text-sm text-[var(--text-muted)] shrink-0">
                                     {match.score.away}
                                   </span>
                                 )}
                               </div>
 
                               {(match.timeSegmentProfile?.first10MinModel || match.timeSegmentProfile?.first15MinModel || match.shootingMetricsProfile?.matchTotalShotsExp || (match.cornerVolatilityProfile?.cornersSupported !== false && match.cornerVolatilityProfile?.teamCornerProjections)) && (
-                                <div className="flex items-center gap-3 pt-0.5 text-[10px] font-num text-slate-400 flex-wrap">
+                                <div className="flex items-center gap-3 pt-0.5 text-xs font-num text-[var(--text-muted)] flex-wrap">
                                   {match.timeSegmentProfile?.first10MinModel && (
                                     <span>
                                       10m X:{' '}
-                                      <strong className="text-[#00E5FF]">
+                                      <strong className="text-[var(--text)]">
                                         {Number(match.timeSegmentProfile.first10MinModel.drawProbPct).toFixed(1)}%
                                       </strong>
                                     </span>
@@ -426,7 +427,7 @@ export const FixturesView: React.FC = () => {
                                   {match.timeSegmentProfile?.first15MinModel && (
                                     <span>
                                       15m X:{' '}
-                                      <strong className="text-sky-300">
+                                      <strong className="text-[var(--text)]">
                                         {Number(match.timeSegmentProfile.first15MinModel.drawProbPct).toFixed(1)}%
                                       </strong>
                                     </span>
@@ -434,7 +435,7 @@ export const FixturesView: React.FC = () => {
                                   {match.shootingMetricsProfile?.matchTotalShotsExp && (
                                     <span>
                                       Shots:{' '}
-                                      <strong className="text-violet-300">
+                                      <strong className="text-[var(--text)]">
                                         {match.shootingMetricsProfile.matchTotalShotsExp}
                                       </strong>
                                     </span>
@@ -442,16 +443,12 @@ export const FixturesView: React.FC = () => {
                                   {match.cornerVolatilityProfile?.cornersSupported !== false && match.cornerVolatilityProfile?.teamCornerProjections && (
                                     <span>
                                       Corners H/A:{' '}
-                                      <strong className="text-emerald-400">
-                                        {match.cornerVolatilityProfile.teamCornerProjections.homeExp}
+                                      <strong className="text-[var(--text)]">
+                                        {match.cornerVolatilityProfile.teamCornerProjections.homeExp} / {match.cornerVolatilityProfile.teamCornerProjections.awayExp}
                                       </strong>
-                                      {' / '}
-                                      <strong className="text-amber-400">
-                                        {match.cornerVolatilityProfile.teamCornerProjections.awayExp}
-                                      </strong>
-                                      {match.cornerVolatilityProfile.teamCornerProjections.homeOver55Pct !== undefined && (
-                                        <span className="text-slate-500">
-                                          {' '}(H O5.5: {match.cornerVolatilityProfile.teamCornerProjections.homeOver55Pct}% · H 7+: {match.cornerVolatilityProfile.teamCornerProjections.home7PlusPct}%)
+                                      {match.cornerVolatilityProfile.teamCornerProjections.firstHalfExp !== undefined && (
+                                        <span>
+                                          {' '}(1H {match.cornerVolatilityProfile.teamCornerProjections.firstHalfExp} · Total {match.cornerVolatilityProfile.teamCornerProjections.totalExp})
                                         </span>
                                       )}
                                     </span>
@@ -463,20 +460,20 @@ export const FixturesView: React.FC = () => {
 
                           {top && (
                             <div className="flex items-center justify-between md:justify-end gap-3 shrink-0">
-                              <div className="p-2 px-3 rounded-xl border border-[#00E5FF]/20 bg-[#00E5FF]/5 text-right">
-                                <div className="text-[10px] uppercase font-bold text-[#00E5FF]">
+                              <div className="px-3 py-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-right">
+                                <div className="text-[11px] font-semibold text-[var(--text-muted)]">
                                   {top.market}
                                 </div>
-                                <div className="font-display font-bold text-xs text-white">
+                                <div className="font-bold text-xs text-[var(--primary)]">
                                   {top.selection}
                                 </div>
                               </div>
 
                               <div className="text-right">
-                                <div className="text-sm font-black font-num text-emerald-400">
+                                <div className="text-sm font-bold font-num text-[var(--success)]">
                                   {prob.toFixed(1)}%
                                 </div>
-                                <div className="text-[10px] font-num text-slate-400 font-bold">
+                                <div className="text-xs font-num text-[var(--text-muted)] font-semibold">
                                   @{oddsVal.toFixed(2)}
                                 </div>
                               </div>
@@ -498,10 +495,11 @@ export const FixturesView: React.FC = () => {
                                   }
                                 }}
                                 title={isAccaAdded ? 'Added to Accumulator Studio' : 'Add to Accumulator Studio'}
-                                className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                                aria-label={isAccaAdded ? 'Added to Accumulator Studio' : 'Add to Accumulator Studio'}
+                                className={`p-2 rounded-[var(--radius-sm)] border text-xs font-semibold transition-colors cursor-pointer ${
                                   isAccaAdded
-                                    ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300'
-                                    : 'border-[#222E46] bg-[#141C2E] text-[#00E5FF] hover:border-[#00E5FF]/50'
+                                    ? 'border-[var(--success)]/40 bg-[var(--surface-alt)] text-[var(--success)]'
+                                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] hover:border-[var(--primary)]'
                                 }`}
                               >
                                 {isAccaAdded ? (

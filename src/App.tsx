@@ -20,23 +20,12 @@ export const AppContent: React.FC = () => {
   const { activeView } = useApp();
 
   return (
-    <div className="min-h-screen text-[#E2E8F0] antialiased selection:bg-[#00E5FF]/30 selection:text-white relative bg-[#05060A]">
-
-      {/* Ambient: drifting neural grid */}
-      <div className="ambient-grid fixed inset-0 pointer-events-none" />
-
-      {/* Ambient: floating particle orbs */}
-      <div className="orb orb-a" />
-      <div className="orb orb-b" />
-      <div className="orb orb-c" />
-      <div className="orb orb-d" />
-      <div className="orb orb-e" />
-
+    <div className="min-h-screen flex flex-col text-[var(--text)] antialiased">
       {/* Header */}
       <Header />
 
       {/* Main Content */}
-      <main className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 relative z-10 pb-20">
+      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 py-6 pb-16">
         {activeView === 'daily-top15' && <DailyTop20View />}
         {activeView === 'fixtures' && <FixturesView />}
         {activeView === 'beastboard' && <BeastBoardView />}
@@ -50,23 +39,23 @@ export const AppContent: React.FC = () => {
         {activeView === 'admin' && <AdminCentreView />}
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-[#1D2A45] bg-[#070A13]/90 backdrop-blur-md py-8 text-xs text-[#64748B] relative z-10">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      {/* HyenaX Footer */}
+      <footer className="border-t border-[var(--border)] bg-[#090d16]/90 backdrop-blur-md py-6 text-xs text-[var(--text-muted)]">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="space-y-1 text-center sm:text-left">
-            <div className="font-display font-bold text-[#00E5FF]">
-              HyenaX · The Ndlela Millionaires GoldPack
+            <div className="font-display font-bold text-[var(--text)]">
+              Hyena<span className="text-[var(--primary)]">X</span> · The Ndlela Millionaires GoldPack
             </div>
             <div className="font-num">
-              17-Model Unified Consensus Stack · Dixon-Coles Time-Decay Engine · South African Standard Time (SAST, UTC+2)
+              32-Model Human+Systems+AI Consensus · 6-Pass Verified · 27 Feeds (incl. 5DollarFootballAPI &amp; OpenLigaDB) · SAST (UTC+2)
             </div>
           </div>
 
-          <div className="flex items-center gap-4 text-[10px]">
-            <span className="px-2 py-0.5 rounded-full border border-[#00E5FF]/40 text-[#00E5FF] font-bold">
-              18+ RESPONSIBLE
+          <div className="flex items-center gap-3 text-xs">
+            <span className="badge badge-primary font-semibold">
+              18+ Responsible Staking
             </span>
-            <span className="font-num">Zero-Risk Protocol Active</span>
+            <span className="font-num text-[var(--text-muted)]">High-Probability Only (&ge; 72.0%)</span>
           </div>
         </div>
       </footer>

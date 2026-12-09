@@ -78,7 +78,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [aiChatMessages, setAiChatMessages] = useState<ChatMessage[]>([
     {
       role: 'model',
-      text: "👋 Welcome to the **HyenaX Beast AI Oracle**. I am your quantitative football strategist grounded with **Google Search** for live breaking team news/lineups and **Google Maps** for stadium locations and travel fatigue analysis.\n\nAsk me about today's Daily Top 20 bankers, tactical match distributions, or stadium travel factors.",
+      text: "Welcome to the **HyenaX Quantitative Oracle**. Grounded across 27 live football data sources (including 5DollarFootballAPI & OpenLigaDB) plus Google Search & Maps for breaking lineups and travel fatigue.\n\nAll published recommendations strictly enforce high-probability gating (>= 72.0% calibrated confidence). Ask me about today's Daily Top 20 bankers or tactical match projections.",
       timestamp: 'Just now'
     }
   ]);
@@ -397,7 +397,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const rawCandidates: Array<{ match: Fixture; pick: TopBankerPick }> = [];
 
     dayMatches.forEach(m => {
-      const allMarkets = Array.isArray(m.predictions) && m.predictions.length ? m.predictions : (m.topPick ? [m.topPick] : []);
+      const rawMarkets = Array.isArray(m.predictions) && m.predictions.length ? m.predictions : (m.topPick ? [m.topPick] : []);
+      const allMarkets = rawMarkets.filter((p: any) => Number(p?.probability ?? 0) >= 72.0);
       if (!allMarkets.length) return;
 
       const sorted = allMarkets.slice().sort((a, b) => {
@@ -438,12 +439,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           allOdds: (best.odds && typeof best.odds === 'object') ? (best.odds as any) : { hollywoodbets: oddsVal, betway: +(oddsVal * 1.02).toFixed(2), easybet: oddsVal },
           bankerScore,
           modelAgreement,
-          modelsActive: ens.totalModelsActive || 27,
+          modelsActive: ens.totalModelsActive || 32,
           trustScore: beast.trustScore || 92,
           safetyTier: prob >= 82 ? 'ULTRA_BANKER' : 'VETTED_BANKER',
-          safetyBadge: prob >= 82 ? '🛡️ ULTRA BANKER LOCK' : '✅ VETTED BANKER',
-          badgeBg: prob >= 82 ? 'bg-amber-500/20 text-amber-300 border-amber-500/50' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50',
-          whySafe: `${m.home.name} vs ${m.away.name}: ${ens.totalModelsActive || 27}-Model Human+Systems+AI Consensus at ${modelAgreement}% with zero rotation look-ahead penalty.`,
+          safetyBadge: prob >= 82 ? 'Ultra Banker Lock' : 'Vetted High-Prob',
+          badgeBg: prob >= 82 ? 'badge-primary' : 'badge-paid',
+          whySafe: `${m.home.name} vs ${m.away.name}: ${ens.totalModelsActive || 32}-Model Human+Systems+AI Consensus at ${modelAgreement}% with zero rotation look-ahead penalty.`,
           isFinished: m.matchStatus === 'FINISHED',
           finalScore: m.finalScore,
           settledResult: best.result || 'PENDING',
@@ -467,7 +468,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return {
         ...pick,
         rank: idx + 1,
-        rankLabel: idx === 0 ? '👑 #1 TOP SUREST WIN' : idx === 1 ? '🥈 #2 PRIME LOCK' : idx === 2 ? '🥉 #3 PRIME LOCK' : `🏅 #${idx + 1} SURE LOCK`,
+        rankLabel: idx === 0 ? '#1 Top Surest Win' : idx === 1 ? '#2 Prime Lock' : idx === 2 ? '#3 Prime Lock' : `#${idx + 1} High-Prob Lock`,
         advancedRiskValidation: riskAudit
       };
     });

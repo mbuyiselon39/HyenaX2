@@ -11,7 +11,6 @@ export const RealityCheckView: React.FC = () => {
   const [avgOdds, setAvgOdds] = useState<number>(1.45);
   const [openBlindspot, setOpenBlindspot] = useState<number | null>(0);
 
-  // Accumulator Ruin Math
   const p = Math.max(0.1, Math.min(0.99, avgProb / 100));
   const n = Math.max(1, Math.min(15, legs));
   const rOdds = Math.max(1.05, Math.min(10.0, avgOdds));
@@ -52,36 +51,30 @@ export const RealityCheckView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Banner */}
-      <div className="rounded-2xl border border-rose-500/30 bg-gradient-to-r from-[#190B12] via-[#0C1222] to-[#0E131F] p-5 sm:p-6 shadow-xl">
-        <div className="flex items-center gap-2 mb-1">
-          <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-rose-500 text-white">
-            Anti-Loss Shield
-          </span>
-          <span className="text-xs text-rose-300 font-semibold">
-            Responsible Quantitative Staking &amp; Ruin Prevention
-          </span>
+      <div className="card p-6 space-y-1.5">
+        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          <span className="badge badge-overdue">Anti-Loss Shield</span>
+          <span>·</span>
+          <span>Responsible Quantitative Staking &amp; Ruin Prevention</span>
         </div>
-        <h1 className="text-2xl font-display font-black text-white">
-          Reality Check &amp; Ruin Calculator
-        </h1>
-        <p className="text-xs text-slate-300 mt-1 max-w-xl">
-          Expose the hidden mathematical traps that bookmakers use to wipe out casual accumulators, and simulate your true survival and failure probabilities.
+        <h1 className="fb-page-title">Reality Check &amp; Ruin Calculator</h1>
+        <p className="text-[15px] text-[var(--text-muted)] max-w-2xl">
+          Expose hidden compounding margins that drain accumulators and simulate true survival rates alongside our strict &ge; 72.0% high-probability selection floor.
         </p>
       </div>
 
       {/* Ruin Simulator Card */}
-      <div className="rounded-2xl border border-[#222E46] bg-[#0E131F] p-5 space-y-5">
-        <h3 className="font-display font-bold text-sm text-white uppercase tracking-wider flex items-center gap-2">
-          <Sliders className="w-4 h-4 text-[#00E5FF]" />
+      <div className="card p-6 space-y-5">
+        <h3 className="fb-section-title flex items-center gap-2">
+          <Sliders className="w-4 h-4 text-[var(--primary)]" />
           <span>Interactive Accumulator Ruin Simulator</span>
         </h3>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* Slider 1: Legs */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="space-y-2">
-            <div className="flex justify-between text-xs text-slate-300">
-              <span>Ticket Legs:</span>
-              <span className="font-bold font-num text-[#00E5FF]">{legs} Legs</span>
+            <div className="flex justify-between text-xs">
+              <span className="fb-label">Ticket Legs</span>
+              <span className="font-bold font-num text-[var(--primary)]">{legs} Legs</span>
             </div>
             <input
               type="range"
@@ -89,15 +82,14 @@ export const RealityCheckView: React.FC = () => {
               max="12"
               value={legs}
               onChange={(e) => setLegs(Number(e.target.value))}
-              className="w-full accent-[#00E5FF] cursor-pointer"
+              className="w-full accent-[var(--primary)] cursor-pointer"
             />
           </div>
 
-          {/* Slider 2: Average Leg Probability */}
           <div className="space-y-2">
-            <div className="flex justify-between text-xs text-slate-300">
-              <span>Avg Leg Win Probability:</span>
-              <span className="font-bold font-num text-[#00E5FF]">{avgProb}%</span>
+            <div className="flex justify-between text-xs">
+              <span className="fb-label">Avg Leg Win Probability</span>
+              <span className="font-bold font-num text-[var(--primary)]">{avgProb}%</span>
             </div>
             <input
               type="range"
@@ -105,15 +97,14 @@ export const RealityCheckView: React.FC = () => {
               max="95"
               value={avgProb}
               onChange={(e) => setAvgProb(Number(e.target.value))}
-              className="w-full accent-[#00E5FF] cursor-pointer"
+              className="w-full accent-[var(--primary)] cursor-pointer"
             />
           </div>
 
-          {/* Slider 3: Average Leg Odds */}
           <div className="space-y-2">
-            <div className="flex justify-between text-xs text-slate-300">
-              <span>Avg Leg Retail Odds:</span>
-              <span className="font-bold font-num text-[#00E5FF]">@{avgOdds.toFixed(2)}</span>
+            <div className="flex justify-between text-xs">
+              <span className="fb-label">Avg Leg Retail Odds</span>
+              <span className="font-bold font-num text-[var(--primary)]">@{avgOdds.toFixed(2)}</span>
             </div>
             <input
               type="range"
@@ -122,66 +113,61 @@ export const RealityCheckView: React.FC = () => {
               step="0.05"
               value={avgOdds}
               onChange={(e) => setAvgOdds(Number(e.target.value))}
-              className="w-full accent-[#00E5FF] cursor-pointer"
+              className="w-full accent-[var(--primary)] cursor-pointer"
             />
           </div>
         </div>
 
         {/* Output Metrics */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
-          <div className="p-3.5 rounded-xl border border-[#222E46] bg-[#0A0E17] text-center space-y-1">
-            <div className="text-[10px] text-slate-400 uppercase font-bold">Total Compound Odds</div>
-            <div className="text-xl font-black font-num text-white">@{compoundOdds.toFixed(2)}</div>
+        <div className="grid grid-cols-1 min-[560px]:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+          <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-center space-y-1">
+            <div className="fb-label">Total Compound Odds</div>
+            <div className="fb-figure text-[var(--text)] font-num">@{compoundOdds.toFixed(2)}</div>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-950/20 text-center space-y-1">
-            <div className="text-[10px] text-rose-400 uppercase font-bold">Ticket Failure Probability</div>
-            <div className="text-xl font-black font-num text-rose-400">{(bustProb * 100).toFixed(1)}%</div>
+          <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-center space-y-1">
+            <div className="fb-label text-[var(--danger)]">Ticket Failure Prob</div>
+            <div className="fb-figure text-[var(--danger)] font-num">{(bustProb * 100).toFixed(1)}%</div>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-950/20 text-center space-y-1">
-            <div className="text-[10px] text-emerald-400 uppercase font-bold">True Win Probability</div>
-            <div className="text-xl font-black font-num text-emerald-300">{(winProb * 100).toFixed(1)}%</div>
+          <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-center space-y-1">
+            <div className="fb-label text-[var(--success)]">True Win Probability</div>
+            <div className="fb-figure text-[var(--success)] font-num">{(winProb * 100).toFixed(1)}%</div>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-950/20 text-center space-y-1">
-            <div className="text-[10px] text-amber-400 uppercase font-bold">Compound House Margin</div>
-            <div className="text-xl font-black font-num text-amber-300">+{houseVigPct.toFixed(1)}%</div>
+          <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-center space-y-1">
+            <div className="fb-label text-[var(--warning)]">Compound House Margin</div>
+            <div className="fb-figure text-[var(--warning)] font-num">+{houseVigPct.toFixed(1)}%</div>
           </div>
         </div>
       </div>
 
-      {/* 5 Blindspots Accordions */}
+      {/* 5 Blindspots */}
       <div className="space-y-3">
-        <h3 className="font-display font-bold text-sm text-white uppercase tracking-wider">
-          5 Critical Sports Betting Blindspots
-        </h3>
+        <h3 className="fb-section-title">5 Critical Sports Betting Blindspots</h3>
 
         {blindspots.map((item, index) => {
           const isOpen = openBlindspot === index;
           return (
-            <div
-              key={index}
-              className="rounded-2xl border border-[#222E46] bg-[#0E131F] overflow-hidden"
-            >
+            <div key={index} className="card overflow-hidden">
               <button
                 onClick={() => setOpenBlindspot(isOpen ? null : index)}
                 aria-expanded={isOpen}
-                className="w-full p-4 text-left flex items-center justify-between gap-3 hover:bg-[#121929] transition-colors cursor-pointer"
+                className="w-full p-4 text-left flex items-center justify-between gap-3 hover:bg-[var(--surface-alt)] transition-colors cursor-pointer"
               >
                 <div>
-                  <div className="font-display font-bold text-sm text-white">{item.title}</div>
-                  <div className="text-xs text-slate-400 mt-0.5">{item.summary}</div>
+                  <div className="font-bold text-[15px] text-[var(--text)]">{item.title}</div>
+                  <div className="text-xs text-[var(--text-muted)] mt-0.5">{item.summary}</div>
                 </div>
                 {isOpen ? (
-                  <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                  <ChevronUp className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                  <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
                 )}
               </button>
 
               {isOpen && (
-                <div className="p-4 pt-1 border-t border-[#222E46]/50 text-xs text-slate-300 leading-relaxed bg-[#0A0E17]/60">
+                <div className="p-4 border-t border-[var(--border)] text-sm text-[var(--text-muted)] leading-relaxed bg-[var(--surface-alt)]">
                   {item.body}
                 </div>
               )}

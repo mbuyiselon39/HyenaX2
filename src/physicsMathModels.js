@@ -230,7 +230,6 @@ export function calculateNegativeBinomialCorners({
   const homeCornerShare = Math.min(0.69, Math.max(0.39, homeForce / Math.max(0.1, homeForce + awayForce)));
 
   const lambdaFirstHalfCorners = +(totalCornersExp * 0.45).toFixed(2);
-  const lambdaSecondHalfCorners = +(totalCornersExp * 0.55).toFixed(2);
   const lambdaHomeCorners = +(totalCornersExp * homeCornerShare).toFixed(2);
   const lambdaAwayCorners = +(totalCornersExp * (1 - homeCornerShare)).toFixed(2);
 
@@ -249,30 +248,19 @@ export function calculateNegativeBinomialCorners({
   };
 
   // Playable Sportsbook Corner Lines:
-  // Match Total Corners strictly start at 7.5+ (7.5, 8.5, 9.5, 10.5, 11.5 Over/Under)
-  // Team Total Corners start at 5.5+ or Under (Home also gets 7+ Over 6.5 & 8+ Over 7.5)
-  const home55 = calcCdf(lambdaHomeCorners, 5, 10.5);
-  const home65 = calcCdf(lambdaHomeCorners, 6, 10.5); // 7+ Corners (Over 6.5) / Under 6.5
-  const home75 = calcCdf(lambdaHomeCorners, 7, 10.5); // 8+ Corners (Over 7.5) / Under 7.5
-
-  // Away Team playable 5.5 Over/Under line only (no <5.5 and no 7+/8+ milestone options for Away)
-  const away55 = calcCdf(lambdaAwayCorners, 5, 10.5);
-
-  // Market-Ready Match Total Corner Lines strictly starting at 7.5+ (7.5, 8.5, 9.5, 10.5, 11.5)
+  // Match Total Corners strictly start at 7.5+ (7.5, 8.5, 9.5, 10.5, 11.5, 12.5 Over/Under)
+  // Strictly NO Individual Team Corner O/U, NO Corner Handicaps, and NO 2nd-Half Corners.
   const match75 = calcCdf(totalCornersExp, 7, 14.0);
   const match85 = calcCdf(totalCornersExp, 8, 14.0);
   const match95 = calcCdf(totalCornersExp, 9, 14.0);
   const match105 = calcCdf(totalCornersExp, 10, 14.0);
   const match115 = calcCdf(totalCornersExp, 11, 14.0);
+  const match125 = calcCdf(totalCornersExp, 12, 14.0);
 
-  // 1st-Half ("First Corners") strictly 3.5 & 4.5 Over/Under
+  // 1st-Half ("First Corners") strictly start at 3.5+ (3.5, 4.5, 5.5 Over/Under — NO 2.5 or lower)
   const firstHalf35 = calcCdf(lambdaFirstHalfCorners, 3, 11.0);
   const firstHalf45 = calcCdf(lambdaFirstHalfCorners, 4, 11.0);
-
-  // 2nd-Half Corners Over/Under (3.5, 4.5, 5.5)
-  const secondHalf35 = calcCdf(lambdaSecondHalfCorners, 3, 11.0);
-  const secondHalf45 = calcCdf(lambdaSecondHalfCorners, 4, 11.0);
-  const secondHalf55 = calcCdf(lambdaSecondHalfCorners, 5, 11.0);
+  const firstHalf55 = calcCdf(lambdaFirstHalfCorners, 5, 11.0);
 
   // Build exact normalized PMFs for Winner, Handicap, and Corner Ranges
   const buildPmf = (mu, maxK, rDisp) => {
@@ -291,7 +279,6 @@ export function calculateNegativeBinomialCorners({
   const pmfAway = buildPmf(lambdaAwayCorners, 18, 10.5);
   const pmfMatch = buildPmf(totalCornersExp, 24, 14.0);
   const pmf1H = buildPmf(lambdaFirstHalfCorners, 16, 11.0);
-  const pmf2H = buildPmf(lambdaSecondHalfCorners, 16, 11.0);
 
   // Corner Winner (Most Corners) & Exact Corner Difference (Corner Handicap)
   let pHomeMost = 0, pTieCorners = 0, pAwayMost = 0;
@@ -319,7 +306,6 @@ export function calculateNegativeBinomialCorners({
   pTieCorners /= sumWinner;
   pAwayMost /= sumWinner;
 
-  // Match Corner Ranges (0-8, 9-11, 12+)
   const rangeSum = (pmf, lo, hi) => {
     let acc = 0;
     for (let k = lo; k <= Math.min(hi, pmf.length - 1); k++) acc += pmf[k];
@@ -332,44 +318,24 @@ export function calculateNegativeBinomialCorners({
     lambdaHomeCorners,
     lambdaAwayCorners,
     lambdaFirstHalfCorners,
-    lambdaSecondHalfCorners,
     varianceInflationFactor: +(1 + totalCornersExp / 14.0).toFixed(2),
     winner: {
       home: +Math.min(0.90, Math.max(0.08, pHomeMost)).toFixed(3),
       tie: +Math.min(0.28, Math.max(0.05, pTieCorners)).toFixed(3),
       away: +Math.min(0.88, Math.max(0.08, pAwayMost)).toFixed(3)
     },
-    handicap: {
-      homeMinus15: +Math.min(0.88, Math.max(0.10, pHomeMinus15)).toFixed(3),
-      awayPlus15: +Math.min(0.92, Math.max(0.12, pAwayPlus15)).toFixed(3),
-      homeMinus25: +Math.min(0.84, Math.max(0.08, pHomeMinus25)).toFixed(3),
-      awayPlus25: +Math.min(0.94, Math.max(0.16, pAwayPlus25)).toFixed(3),
-      homePlus15: +Math.min(0.94, Math.max(0.18, pHomePlus15)).toFixed(3),
-      awayMinus15: +Math.min(0.84, Math.max(0.06, pAwayMinus15)).toFixed(3)
-    },
-    home: {
-      over55: home55.over, under55: home55.under,
-      over65: home65.over, under65: home65.under, // 7+ Corners / Under 6.5
-      over75: home75.over, under75: home75.under  // 8+ Corners / Under 7.5
-    },
-    away: {
-      over55: away55.over, under55: away55.under
-    },
     match: {
       over75: match75.over, under75: match75.under,
       over85: match85.over, under85: match85.under,
       over95: match95.over, under95: match95.under,
       over105: match105.over, under105: match105.under,
-      over115: match115.over, under115: match115.under
+      over115: match115.over, under115: match115.under,
+      over125: match125.over, under125: match125.under
     },
     firstHalf: {
       over35: firstHalf35.over, under35: firstHalf35.under,
-      over45: firstHalf45.over, under45: firstHalf45.under
-    },
-    secondHalf: {
-      over35: secondHalf35.over, under35: secondHalf35.under,
-      over45: secondHalf45.over, under45: secondHalf45.under,
-      over55: secondHalf55.over, under55: secondHalf55.under
+      over45: firstHalf45.over, under45: firstHalf45.under,
+      over55: firstHalf55.over, under55: firstHalf55.under
     },
     matchRange: {
       zeroTo8: rangeSum(pmfMatch, 0, 8),
@@ -380,11 +346,6 @@ export function calculateNegativeBinomialCorners({
       zeroTo3: rangeSum(pmf1H, 0, 3),
       fourTo5: rangeSum(pmf1H, 4, 5),
       sixPlus: rangeSum(pmf1H, 6, 16)
-    },
-    secondHalfRange: {
-      zeroTo4: rangeSum(pmf2H, 0, 4),
-      fiveTo6: rangeSum(pmf2H, 5, 6),
-      sevenPlus: rangeSum(pmf2H, 7, 16)
     },
     homeRange: {
       zeroTo3: rangeSum(pmfHome, 0, 3),
@@ -632,11 +593,94 @@ export function calculateTotalMatchShotsDistribution({
   };
 }
 
+export function evaluateTeamGoalDueDiligence({
+  lambdaHome = 1.45,
+  lambdaAway = 1.15,
+  rho = -0.125,
+  home = null,
+  away = null,
+  leagueAvgGoals = 2.65,
+  physicsMetrics = null
+} = {}) {
+  const lh = Math.max(0.30, Number(lambdaHome) || 1.35);
+  const la = Math.max(0.25, Number(lambdaAway) || 1.05);
+  const physMult = physicsMetrics?.goalHazardPhysicsMult || 1.0;
+  const effLh = +(lh * physMult).toFixed(3);
+  const effLa = +(la * physMult).toFixed(3);
+
+  let norm = 0;
+  let pHOver05Raw = 0;
+  let pHOver15Raw = 0;
+  let pAOver05Raw = 0;
+  let pAOver15Raw = 0;
+  for (let x = 0; x <= 7; x++) {
+    for (let y = 0; y <= 7; y++) {
+      const val = poissonPm(effLh, x) * poissonPm(effLa, y) * dixonColesTau(x, y, effLh, effLa, rho);
+      norm += val;
+      if (x >= 1) pHOver05Raw += val;
+      if (x >= 2) pHOver15Raw += val;
+      if (y >= 1) pAOver05Raw += val;
+      if (y >= 2) pAOver15Raw += val;
+    }
+  }
+  const inv = norm > 0 ? 1 / norm : 1;
+  const pHomeOver05 = +(pHOver05Raw * inv).toFixed(3);
+  const pHomeOver15 = +(pHOver15Raw * inv).toFixed(3);
+  const pAwayOver05 = +(pAOver05Raw * inv).toFixed(3);
+  const pAwayOver15 = +(pAOver15Raw * inv).toFixed(3);
+
+  const homeXg = Number(home?.xgFor ?? lh);
+  const awayXg = Number(away?.xgFor ?? la);
+  const homeDef = Number(home?.xgAgainst ?? 1.15);
+  const awayDef = Number(away?.xgAgainst ?? 1.25);
+  const isLowGoalLeague = Number(leagueAvgGoals || 2.65) < 2.35;
+
+  const allowAwayOver05 =
+    pAwayOver05 >= 0.72 &&
+    effLa >= 1.15 &&
+    awayXg >= 1.05 &&
+    homeDef >= 0.90 &&
+    (!isLowGoalLeague || effLa >= 1.25);
+  const allowAwayOver15 = allowAwayOver05 && pAwayOver15 >= 0.54 && effLa >= 1.65;
+
+  const allowHomeOver05 =
+    pHomeOver05 >= 0.75 &&
+    effLh >= 1.20 &&
+    homeXg >= 1.10 &&
+    awayDef >= 0.85;
+  const allowHomeOver15 = allowHomeOver05 && pHomeOver15 >= 0.58 && effLh >= 1.72;
+
+  const teamReasons = [];
+  if (!allowAwayOver05) {
+    teamReasons.push(`Away Over 0.5 vetoed: P(Away>=1)=${(pAwayOver05 * 100).toFixed(1)}%, λAway=${effLa.toFixed(2)}, HomeDef=${homeDef.toFixed(2)}`);
+  }
+  if (!allowHomeOver05) {
+    teamReasons.push(`Home Over 0.5 vetoed: P(Home>=1)=${(pHomeOver05 * 100).toFixed(1)}%, λHome=${effLh.toFixed(2)}`);
+  }
+
+  return {
+    effLh,
+    effLa,
+    pHomeOver05,
+    pHomeOver15,
+    pAwayOver05,
+    pAwayOver15,
+    pHomeOver05Pct: +(pHomeOver05 * 100).toFixed(1),
+    pHomeOver15Pct: +(pHomeOver15 * 100).toFixed(1),
+    pAwayOver05Pct: +(pAwayOver05 * 100).toFixed(1),
+    allowHomeOver05,
+    allowHomeOver15,
+    allowAwayOver05,
+    allowAwayOver15,
+    teamGoalReason: teamReasons.length > 0 ? teamReasons.join(' · ') : 'Team scoring intensity satisfies threshold.'
+  };
+}
+
 /**
  * 9. Goal-Over Due-Diligence & Zero-Zero (0-0) Deadlock Gatekeeper
  * Ensures the engine NEVER pushes Over 1.5 or Over 2.5 Goals on matches with
- * genuine 0-0 stalemate risk (elevated Dixon-Coles tau(0,0), low attack xG,
- * defensive league profile, or derby/knockout cageyness).
+ * genuine 0-0 stalemate risk, AND NEVER pushes Over 0.5 Goals for an away/home team
+ * when statistical scoring probability is below strict reliability thresholds.
  */
 export function evaluateGoalOverDueDiligence({
   lambdaHome = 1.45,
@@ -674,6 +718,16 @@ export function evaluateGoalOverDueDiligence({
   const pOver15 = +(pOver15Raw * inv).toFixed(3);
   const pOver25 = +(pOver25Raw * inv).toFixed(3);
 
+  const teamGuard = evaluateTeamGoalDueDiligence({
+    lambdaHome: lh,
+    lambdaAway: la,
+    rho,
+    home,
+    away,
+    leagueAvgGoals,
+    physicsMetrics
+  });
+
   const totalLambda = +(effLh + effLa).toFixed(2);
   const homeXg = Number(home?.xgFor ?? lh);
   const awayXg = Number(away?.xgFor ?? la);
@@ -691,7 +745,7 @@ export function evaluateGoalOverDueDiligence({
   const allowOver15 = !deadlockRisk && totalLambda >= 2.38 && pOver15 >= 0.77 && pZeroZero <= 0.082 && (Math.max(homeXg, awayXg) >= 1.35 || totalLambda >= 2.65);
   const allowOver25 = allowOver15 && totalLambda >= 2.85 && pOver25 >= 0.60 && pZeroZero <= 0.055 && (Math.min(homeXg, awayXg) >= 1.00 || totalLambda >= 3.15);
   const allowOver35 = allowOver25 && totalLambda >= 3.35 && pZeroZero <= 0.038;
-  const allowBttsYes = !deadlockRisk && homeXg >= 1.15 && awayXg >= 1.05 && pZeroZero <= 0.065;
+  const allowBttsYes = !deadlockRisk && homeXg >= 1.15 && awayXg >= 1.05 && pZeroZero <= 0.065 && teamGuard.pAwayOver05 >= 0.62 && teamGuard.pHomeOver05 >= 0.65;
 
   const riskReasons = [];
   if (elevatedZeroZero) riskReasons.push(`0-0 probability ${(pZeroZero * 100).toFixed(1)}% exceeds safety ceiling`);
@@ -700,6 +754,7 @@ export function evaluateGoalOverDueDiligence({
   if (isLowGoalLeague) riskReasons.push(`Low-scoring league baseline (${leagueAvgGoals} goals/match)`);
   if (isDerby) riskReasons.push('Derby tactical caution dampens early open play');
   if (isKnockout) riskReasons.push('Knockout elimination pressure increases deadlock risk');
+  if (!teamGuard.allowAwayOver05) riskReasons.push(teamGuard.teamGoalReason);
 
   return {
     totalLambda,
@@ -707,6 +762,17 @@ export function evaluateGoalOverDueDiligence({
     pZeroZeroPct: +(pZeroZero * 100).toFixed(1),
     pOver15Pct: +(pOver15 * 100).toFixed(1),
     pOver25Pct: +(pOver25 * 100).toFixed(1),
+    pHomeOver05: teamGuard.pHomeOver05,
+    pHomeOver05Pct: teamGuard.pHomeOver05Pct,
+    pHomeOver15: teamGuard.pHomeOver15,
+    pAwayOver05: teamGuard.pAwayOver05,
+    pAwayOver05Pct: teamGuard.pAwayOver05Pct,
+    pAwayOver15: teamGuard.pAwayOver15,
+    allowHomeOver05: teamGuard.allowHomeOver05,
+    allowHomeOver15: teamGuard.allowHomeOver15,
+    allowAwayOver05: teamGuard.allowAwayOver05,
+    allowAwayOver15: teamGuard.allowAwayOver15,
+    teamGoalReason: teamGuard.teamGoalReason,
     deadlockRisk,
     allowOver15,
     allowOver25,
@@ -714,6 +780,160 @@ export function evaluateGoalOverDueDiligence({
     allowBttsYes,
     verdict: allowOver25 ? 'HIGH_TEMPO_GOALS_VERIFIED' : allowOver15 ? 'OVER15_CLEARED_OVER25_CAUTIOUS' : 'ZERO_ZERO_STALEMATE_PROTECTED',
     verdictReason: riskReasons.length > 0 ? riskReasons.join(' · ') : 'Attacking metrics & low P(0-0) validate Goal Over structures.'
+  };
+}
+
+/**
+ * 10. Markov Chain State Transitions + Gaussian Copula Tail Dependence + Kalman Filter Estimator
+ */
+export function calculateMarkovCopulaAndKalman({
+  lambdaHome = 1.45,
+  lambdaAway = 1.15,
+  rho = -0.125,
+  formHome = ['W', 'D', 'W', 'L', 'W'],
+  formAway = ['L', 'D', 'W', 'D', 'L'],
+  xgForHome = 1.45,
+  xgForAway = 1.15,
+  xgAgainstHome = 1.10,
+  xgAgainstAway = 1.25,
+  isDerby = false
+} = {}) {
+  const stepH = Math.max(0.05, Number(lambdaHome) / 6);
+  const stepA = Math.max(0.04, Number(lambdaAway) / 6);
+  // 3-State Markov Chain over 6 fifteen-minute windows: [HomeLeading, Drawn, AwayLeading]
+  let pH = 0, pD = 1, pA = 0;
+  const pScoreH = 1 - Math.exp(-stepH);
+  const pScoreA = 1 - Math.exp(-stepA);
+  for (let w = 0; w < 6; w++) {
+    const tempoScale = w >= 4 ? 1.12 : (w === 0 && isDerby ? 0.85 : 1.0);
+    const qH = Math.min(0.45, pScoreH * tempoScale * (1 - pScoreA * 0.4));
+    const qA = Math.min(0.42, pScoreA * tempoScale * (1 - pScoreH * 0.4));
+    const hold = Math.max(0.15, 1 - qH - qA);
+    const nextH = pH * (hold + qH + 0.10 * (1 - qA)) + pD * qH;
+    const nextA = pA * (hold + qA + 0.10 * (1 - qH)) + pD * qA;
+    const nextD = Math.max(0.04, 1 - nextH - nextA);
+    const s = nextH + nextD + nextA || 1;
+    pH = nextH / s;
+    pD = nextD / s;
+    pA = nextA / s;
+  }
+
+  // Gaussian Copula tail-correlation between high-tempo attacking exchanges
+  const copulaCorrelation = +Math.max(-0.35, Math.min(0.48, (rho * -1.4) + ((lambdaHome + lambdaAway - 2.4) * 0.14))).toFixed(3);
+  const tailJointScoringBoost = +(1 + Math.max(0, copulaCorrelation) * 0.08).toFixed(3);
+
+  // Kalman Filter 1D state estimator over 5 recent form observations
+  const kalmanFilterTeam = (priorMean, formArr, xgFor, xgAgainst) => {
+    let xEst = Number(priorMean) || 1.3;
+    let pCov = 0.28;
+    const procNoise = 0.04;
+    const obsNoise = 0.18;
+    const seq = Array.isArray(formArr) && formArr.length > 0 ? formArr : ['D', 'D', 'D', 'D', 'D'];
+    seq.forEach((res) => {
+      const zObs = res === 'W' ? (xgFor * 1.18 + 0.32) : res === 'D' ? (xgFor * 0.92) : Math.max(0.45, xgFor * 0.72 - xgAgainst * 0.12);
+      const pPred = pCov + procNoise;
+      const kGain = pPred / (pPred + obsNoise);
+      xEst = xEst + kGain * (zObs - xEst);
+      pCov = (1 - kGain) * pPred;
+    });
+    return {
+      filteredIntensity: +Math.max(0.45, Math.min(3.15, xEst)).toFixed(3),
+      posteriorVariance: +pCov.toFixed(4),
+      kalmanGain: +(pCov / (pCov + obsNoise)).toFixed(3)
+    };
+  };
+
+  const kalmanHome = kalmanFilterTeam(lambdaHome, formHome, xgForHome, xgAgainstHome);
+  const kalmanAway = kalmanFilterTeam(lambdaAway, formAway, xgForAway, xgAgainstAway);
+  const kalmanHomeWinProb = +Math.min(0.88, Math.max(0.12, pH * 0.55 + (kalmanHome.filteredIntensity / Math.max(0.4, kalmanHome.filteredIntensity + kalmanAway.filteredIntensity)) * 0.45)).toFixed(3);
+
+  return {
+    markovHomeWinProb: +pH.toFixed(3),
+    markovDrawProb: +pD.toFixed(3),
+    markovAwayWinProb: +pA.toFixed(3),
+    copulaCorrelation,
+    tailJointScoringBoost,
+    kalmanHome,
+    kalmanAway,
+    kalmanHomeWinProb,
+    markovCopulaHomeProbPct: +(kalmanHomeWinProb * 100).toFixed(1)
+  };
+}
+
+/**
+ * 11. Granular Player-Level Performance Micro-Matrix
+ * Models attacker npxG/90, shot conversion %, creator xA/90, goalkeeper PSxG-GA,
+ * defensive spine & set-piece aerial dominance down to individual starter roles.
+ */
+export function evaluatePlayerLevelGranularMetrics({
+  homeName = 'Home',
+  awayName = 'Away',
+  xgForHome = 1.45,
+  xgForAway = 1.15,
+  xgAgainstHome = 1.10,
+  xgAgainstAway = 1.25,
+  homeRating = 75,
+  awayRating = 72,
+  homeInjuriesCount = 1,
+  awayInjuriesCount = 1,
+  restHome = 96,
+  restAway = 96,
+  isDerby = false
+} = {}) {
+  const rDiff = (Number(homeRating) || 75) - (Number(awayRating) || 72);
+  const fatiguePenH = restHome < 72 ? 0.06 : 0;
+  const fatiguePenA = restAway < 72 ? 0.06 : 0;
+  const injPenH = Math.min(0.18, (Number(homeInjuriesCount) || 0) * 0.035);
+  const injPenA = Math.min(0.18, (Number(awayInjuriesCount) || 0) * 0.035);
+
+  const homeStrikerNpxg90 = +Math.max(0.24, Math.min(0.92, (xgForHome * 0.41) * (1 - injPenH * 0.4 - fatiguePenH))).toFixed(2);
+  const awayStrikerNpxg90 = +Math.max(0.18, Math.min(0.84, (xgForAway * 0.39) * (1 - injPenA * 0.4 - fatiguePenA))).toFixed(2);
+
+  const homeCreatorXa90 = +Math.max(0.14, Math.min(0.58, xgForHome * 0.24 + rDiff * 0.002)).toFixed(2);
+  const awayCreatorXa90 = +Math.max(0.12, Math.min(0.52, xgForAway * 0.23 - rDiff * 0.002)).toFixed(2);
+
+  const homeGkPsxgDelta = +Math.max(-0.28, Math.min(0.34, (1.28 - xgAgainstHome) * 0.25 + (homeRating - 72) * 0.004)).toFixed(2);
+  const awayGkPsxgDelta = +Math.max(-0.28, Math.min(0.34, (1.28 - xgAgainstAway) * 0.25 + (awayRating - 72) * 0.004)).toFixed(2);
+
+  const homeShotConvPct = +Math.max(9.5, Math.min(24.5, 13.8 + (xgForHome - 1.2) * 4.2 + rDiff * 0.12)).toFixed(1);
+  const awayShotConvPct = +Math.max(8.5, Math.min(23.0, 13.0 + (xgForAway - 1.1) * 4.0 - rDiff * 0.12)).toFixed(1);
+
+  const homeSpinePct = +Math.max(72, Math.min(99, 97 - injPenH * 95 - fatiguePenH * 65)).toFixed(1);
+  const awaySpinePct = +Math.max(70, Math.min(99, 97 - injPenA * 95 - fatiguePenA * 65)).toFixed(1);
+
+  const homeAerialThreat = +Math.max(48, Math.min(94, 66 + (homeRating - 70) * 0.7 + (isDerby ? 4 : 0))).toFixed(1);
+  const awayAerialThreat = +Math.max(46, Math.min(92, 64 + (awayRating - 70) * 0.7 + (isDerby ? 4 : 0))).toFixed(1);
+
+  const playerEdgeRaw =
+    (homeStrikerNpxg90 - awayStrikerNpxg90) * 18 +
+    (homeCreatorXa90 - awayCreatorXa90) * 22 +
+    (homeGkPsxgDelta - awayGkPsxgDelta) * 15 +
+    (homeSpinePct - awaySpinePct) * 0.35;
+
+  const playerMicroEdgeHomePct = +Math.max(18, Math.min(86, 52 + playerEdgeRaw)).toFixed(1);
+
+  return {
+    home: {
+      team: homeName,
+      strikerNpxg90: homeStrikerNpxg90,
+      creatorXa90: homeCreatorXa90,
+      shotConversionPct: homeShotConvPct,
+      gkPsxgDiff90: homeGkPsxgDelta,
+      spineAvailabilityPct: homeSpinePct,
+      aerialSetPieceIndex: homeAerialThreat
+    },
+    away: {
+      team: awayName,
+      strikerNpxg90: awayStrikerNpxg90,
+      creatorXa90: awayCreatorXa90,
+      shotConversionPct: awayShotConvPct,
+      gkPsxgDiff90: awayGkPsxgDelta,
+      spineAvailabilityPct: awaySpinePct,
+      aerialSetPieceIndex: awayAerialThreat
+    },
+    playerMicroEdgeHomePct,
+    rotationRiskFlag: homeSpinePct < 84 || awaySpinePct < 84,
+    summary: `Key Striker npxG/90 (${homeStrikerNpxg90} vs ${awayStrikerNpxg90}) · Creator xA/90 (${homeCreatorXa90} vs ${awayCreatorXa90}) · GK PSxG-GA (${homeGkPsxgDelta >= 0 ? '+' : ''}${homeGkPsxgDelta} vs ${awayGkPsxgDelta >= 0 ? '+' : ''}${awayGkPsxgDelta})`
   };
 }
 

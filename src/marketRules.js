@@ -6,6 +6,8 @@
    and cross-league coefficient calibration.
    ============================================================ */
 
+export const MIN_HIGH_PROBABILITY_PCT = 72.0;
+
 export const APPROVED_MARKETS_32 = [
   { id: 1, key: 'FULL_TIME_1X2', name: 'Full Time / Match Result (1X2)', group: 'RESULT', description: 'Home win, Draw, or Away win over 90 minutes plus injury time.' },
   { id: 2, key: 'HALF_TIME_1X2', name: 'Half Time Result', group: 'HALVES', description: 'Home win, Draw, or Away win at halftime.' },
@@ -13,7 +15,7 @@ export const APPROVED_MARKETS_32 = [
   { id: 4, key: 'DOUBLE_CHANCE', name: 'Double Chance', group: 'RESULT', description: 'Combines two of the three match outcomes (1X, X2) over 90 minutes.' },
   { id: 5, key: 'DRAW_NO_BET', name: 'Draw No Bet (DNB)', group: 'RESULT', description: 'Home or Away to win; stake refunded if the match ends in a draw.' },
   { id: 6, key: 'FIRST_HALF_DNB', name: '1st Half Draw No Bet', group: 'HALVES', description: 'Home or Away to win the first half; stake refunded on a drawn first half.' },
-  { id: 7, key: 'HANDICAP', name: 'Handicap', group: 'HANDICAP_MARGIN', description: 'Virtual goal advantage or deficit applied before settling the result.' },
+  { id: 7, key: 'SECOND_HALF_TOTALS', name: '2nd Half Totals', group: 'HALVES', description: 'Over/Under goal lines settled strictly on second-half goals.' },
   { id: 8, key: 'WINNING_MARGINS', name: 'Winning Margins', group: 'HANDICAP_MARGIN', description: 'Exact goal difference (by 1, 2, or 3+ goals) for Home/Away, or Draw.' },
   { id: 9, key: 'HT_FT', name: 'Half Time / Full Time (HT/FT)', group: 'HALVES', description: 'Predict both the halftime result and final full-time result.' },
   { id: 10, key: 'CORRECT_SCORE', name: 'Correct Score', group: 'EXACT_SCORE', description: 'Exact final scoreline over 90 minutes plus stoppage time.' },
@@ -35,7 +37,7 @@ export const APPROVED_MARKETS_32 = [
   { id: 26, key: 'HALF_PERFORMANCE', name: 'Win Both Halves / Win Either Half / Score Both Halves', group: 'TEAM_PERF', description: 'Team-specific half win or scoring performance markets.' },
   { id: 27, key: 'GOAL_SCORER', name: 'Goal Scorer Markets', group: 'SCORER_FLOW', description: 'First Goalscorer or Anytime Goalscorer for key attackers.' },
   { id: 28, key: 'MATCHFLOW', name: 'Matchflow', group: 'SCORER_FLOW', description: 'Combined bet on first team/player to score and final match winner.' },
-  { id: 29, key: 'TOTAL_CORNERS', name: 'Corner Markets Suite (9 Markets)', group: 'CORNERS', description: 'Total Match Corners, Corner Winner, Corner Handicap, 1st/2nd Half Corners, Match/Half/Team Corner Ranges (strictly in corner-eligible leagues).' },
+  { id: 29, key: 'TOTAL_CORNERS', name: 'Full-Match & 1st-Half Corner Suite', group: 'CORNERS', description: 'Corner Winner, Total Match Corners (7.5+), 1st-Half Corners (strictly 3.5+), Match Corner Range, 1st-Half Corner Range, and Home/Away Team Corner Range (strictly in corner-eligible leagues; excludes Corner Handicaps, Team Corner O/U & 2nd-Half Corners).' },
   { id: 30, key: 'BOOKINGS_CARDS', name: 'Bookings / Cards Markets', group: 'BOOKINGS', description: 'Booking points Unders only (Yellow=1pt, Red=2pt), Most Bookings, First Team Booked.' },
   { id: 31, key: 'KNOCKOUT_CUP', name: 'Knockout / Cup Markets', group: 'CUP_OUTRIGHT', description: 'To Qualify, Overtime/Extra Time, or Penalty Shootout in cup ties.' },
   { id: 32, key: 'ANTE_POST_OUTRIGHT', name: 'Ante-Post / Outright Markets', group: 'CUP_OUTRIGHT', description: 'Long-term bets on league winners, tournament champions, or seasonal titles.' },
@@ -50,7 +52,7 @@ export const APPROVED_MARKETS_35 = APPROVED_MARKETS_32;
  * Tier 1 Global Broadcast Competitions:
  * Betting apps (Hollywoodbets, Betway, EasyBet, Bet365) price the FULL market menu
  * including Total Match Shots, Anytime/First Goalscorers, Matchflow, First Team Booked,
- * First 10m/15m Result, and all 9 Corner market variants.
+ * First 10m/15m Result, and approved Full-Match & 1st-Half Corner markets.
  */
 export const ELITE_FULL_SPORTSBOOK_LEAGUES = new Set([
   // Top European Leagues
@@ -71,7 +73,7 @@ export const ELITE_FULL_SPORTSBOOK_LEAGUES = new Set([
 
 /**
  * Authoritative Corner-Eligible Leagues Set (Tier 1 + Tier 2):
- * Betting apps reliably offer Corner markets (Winner, Handicap, Match/1H/2H Totals, Ranges)
+ * Betting apps reliably offer standard Corner markets (Winner, Match/1H Totals, Ranges)
  * in these Tier 1/2, continental, major women's, and established leagues.
  * Friendlies, college NCAA, micro-leagues, and unsupported women's/regional leagues are EXCLUDED.
  */
@@ -225,6 +227,11 @@ export function isBannedOrDisallowedMarket(market = '', selection = '', leagueId
   const sLow = s.toLowerCase();
   const combined = `${mLow} ${sLow}`;
 
+  // Rule 0: Strictly disallow ALL Goal Handicaps and Corner Handicaps
+  if (/handicap/i.test(combined)) {
+    return { banned: true, reason: 'HANDICAPS_REMOVED' };
+  }
+
   // Rule 1: Disallow ALL Bookings / Cards Over picks (Yellow = 1pt, Red = 2pt -> Unders only)
   if (/booking|card/i.test(combined)) {
     const isNonOverSidePick = /most\s+bookings|first\s+team\s+booked/i.test(combined);
@@ -233,8 +240,29 @@ export function isBannedOrDisallowedMarket(market = '', selection = '', leagueId
     }
   }
 
-  // Rule 2: Disallow Corners on leagues without bookmaker corner offerings
+  // Rule 2: Strict Corner Market Discipline
+  // - NEVER allow Corners on leagues without bookmaker corner offerings
+  // - NEVER allow 2nd-Half Corners (strictly 1st-half & full-match corners only)
+  // - NEVER allow 1st-Half Corners O/U lines below 3.5 (e.g. Over/Under 2.5; lines start strictly at 3.5+)
+  // - NEVER allow Individual Team Corner Overs/Unders (Team Corner Ranges remain allowed)
   if (/corner/i.test(combined)) {
+    if (/2nd[- ]?half.*corner|second[- ]?half.*corner|\b2h\b.*corner|corner.*(?:2nd|second)[- ]?half/i.test(combined)) {
+      return { banned: true, reason: 'SECOND_HALF_CORNERS_REMOVED' };
+    }
+    const isRangeMarket = /range/i.test(mLow);
+    const isFirstHalfCorner = /1st[- ]?half|first[- ]?half|\b1h\b/i.test(combined);
+    if (isFirstHalfCorner && !isRangeMarket && /\b(over|under)\s+(0\.5|1\.5|2\.5)\b/i.test(combined)) {
+      return { banned: true, reason: 'FIRST_HALF_CORNERS_BELOW_3_5_REMOVED' };
+    }
+    const isTeamCornerOU =
+      (!isRangeMarket && /team\s+total\s+corners|(home|away)\s+team.*corner/i.test(mLow)) ||
+      (!isRangeMarket &&
+        !/match|total\s+match|1st[- ]?half|first[- ]?half|winner/i.test(mLow) &&
+        /(home|away|team)/i.test(combined) &&
+        (/\b(over|under)\b|[5678]\+/i.test(sLow)));
+    if (isTeamCornerOU) {
+      return { banned: true, reason: 'INDIVIDUAL_TEAM_CORNER_OU_REMOVED' };
+    }
     if (leagueId && !isCornerMarketAvailable(leagueId)) {
       return { banned: true, reason: 'CORNERS_UNAVAILABLE_IN_LEAGUE' };
     }
@@ -287,7 +315,21 @@ export function isBannedOrDisallowedMarket(market = '', selection = '', leagueId
   return { banned: false, reason: null };
 }
 
-export function filterPredictionsByMarketRules(predictions = [], leagueId = null) {
+export function isLowOrMediumProbability(probability, minProbability = MIN_HIGH_PROBABILITY_PCT) {
+  if (probability === undefined || probability === null) return false;
+  const num = Number(probability);
+  if (Number.isNaN(num)) return true;
+  const pct = num <= 1.0 && num > 0 ? num * 100 : num;
+  return pct < minProbability;
+}
+
+export function filterPredictionsByMarketRules(predictions = [], leagueId = null, minProbability = MIN_HIGH_PROBABILITY_PCT) {
   if (!Array.isArray(predictions)) return [];
-  return predictions.filter(p => !isBannedOrDisallowedMarket(p?.market, p?.selection, leagueId).banned);
+  return predictions.filter(p => {
+    if (!p) return false;
+    if (isBannedOrDisallowedMarket(p?.market, p?.selection, leagueId).banned) return false;
+    const rawProb = p?.probability !== undefined ? p.probability : p?.prob;
+    if (rawProb !== undefined && isLowOrMediumProbability(rawProb, minProbability)) return false;
+    return true;
+  });
 }

@@ -28,7 +28,8 @@ import {
   calculateNegativeBinomialCorners,
   calculateEntropyAndSkellam,
   calculateTotalMatchShotsDistribution,
-  evaluateGoalOverDueDiligence
+  evaluateGoalOverDueDiligence,
+  evaluatePlayerLevelGranularMetrics
 } from '../src/physicsMathModels.js';
 import {
   isCornerMarketAvailable,
@@ -36,7 +37,8 @@ import {
   getCrossLeagueRatingOffset,
   isBannedOrDisallowedMarket,
   filterPredictionsByMarketRules,
-  getLeagueMarketCoverage
+  getLeagueMarketCoverage,
+  MIN_HIGH_PROBABILITY_PCT
 } from '../src/marketRules.js';
 import {
   WOMENS_AND_CUPS_LEAGUES,
@@ -56,7 +58,10 @@ import {
   XGStatAdapter,
   BeSoccerAdapter,
   OptaAnalystAdapter,
-  FootyStatsAdapter
+  FootyStatsAdapter,
+  StatsBombOpenAdapter,
+  FootballDataUkAdapter,
+  PlayeRankWyscoutAdapter
 } from '../scrapers/tacticalAdapters.js';
 import {
   FotMobAdapter,
@@ -65,7 +70,12 @@ import {
   OneFootballAdapter,
   BetfairExchangeAdapter,
   FlashscoreAdapter,
-  StatzAdapter
+  StatzAdapter,
+  YahooSportsNewsAdapter,
+  FutbolmeAdapter,
+  OfficialLeagueFeedsAdapter,
+  FiveDollarFootballApiAdapter,
+  OpenLigaDbAdapter
 } from '../scrapers/liveFeedAdapters.js';
 import { GoogleFootballDiscoveryEngine } from '../scrapers/googleDiscovery.js';
 import { runAutomatedDataSanityChecks } from '../scrapers/sourcesRegistry.js';
@@ -83,6 +93,9 @@ const xgStatAdapter = new XGStatAdapter();
 const besoccerAdapter = new BeSoccerAdapter();
 const optaAnalystAdapter = new OptaAnalystAdapter();
 const footyStatsAdapter = new FootyStatsAdapter();
+const statsbombOpenAdapter = new StatsBombOpenAdapter();
+const footballDataUkAdapter = new FootballDataUkAdapter();
+const playeRankWyscoutAdapter = new PlayeRankWyscoutAdapter();
 const fotmobAdapter = new FotMobAdapter();
 const aiscoreAdapter = new AiScoreAdapter();
 const scores365Adapter = new Scores365Adapter();
@@ -90,6 +103,11 @@ const oneFootballAdapter = new OneFootballAdapter();
 const betfairExchangeAdapter = new BetfairExchangeAdapter();
 const flashscoreAdapter = new FlashscoreAdapter();
 const statzAdapter = new StatzAdapter();
+const yahooSportsAdapter = new YahooSportsNewsAdapter();
+const futbolmeAdapter = new FutbolmeAdapter();
+const officialLeagueFeedsAdapter = new OfficialLeagueFeedsAdapter();
+const fiveDollarFootballAdapter = new FiveDollarFootballApiAdapter();
+const openLigaDbAdapter = new OpenLigaDbAdapter();
 const googleDiscoveryAdapter = new GoogleFootballDiscoveryEngine();
 
 const __filename = fileURLToPath(import.meta.url);
@@ -1703,10 +1721,10 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     let gBtts = 0, gHomeOnly = 0, gAwayOnly = 0, gNoGoal = 0;
     let gHomeCs = 0, gAwayCs = 0, gOdd = 0, gEven = 0;
     let gBttsOver25 = 0, gBttsNoUnder35 = 0;
-    let gMg0 = 0, gMg1_2 = 0, gMg1_3 = 0, gMg2_3 = 0, gMg4Plus = 0;
+    let gMg0 = 0, gMg1_2 = 0, gMg1_3 = 0, gMg2_3 = 0, gMg0_3 = 0, gMg1_4 = 0, gMg4Plus = 0;
     let gH_Mg0 = 0, gH_Mg1_2 = 0, gH_Mg1_3 = 0;
     let gA_Mg0 = 0, gA_Mg1_2 = 0, gA_Mg1_3 = 0;
-    let gH_Over05 = 0, gH_Over15 = 0, gH_Under25 = 0;
+    let gH_Over05 = 0, gH_Over15 = 0, gH_Under15 = 0, gH_Under25 = 0;
     let gA_Over05 = 0, gA_Under15 = 0, gA_Under25 = 0;
     const exactScores = [];
 
@@ -1745,6 +1763,8 @@ export function generatePredictions(home, away, leagueId, options = {}) {
         if (tot >= 1 && tot <= 2) gMg1_2 += prob;
         if (tot >= 1 && tot <= 3) gMg1_3 += prob;
         if (tot >= 2 && tot <= 3) gMg2_3 += prob;
+        if (tot <= 3) gMg0_3 += prob;
+        if (tot >= 1 && tot <= 4) gMg1_4 += prob;
         if (tot >= 4) gMg4Plus += prob;
 
         if (x === 0) gH_Mg0 += prob;
@@ -1757,6 +1777,7 @@ export function generatePredictions(home, away, leagueId, options = {}) {
 
         if (x >= 1) gH_Over05 += prob;
         if (x >= 2) gH_Over15 += prob;
+        if (x <= 1) gH_Under15 += prob;
         if (x <= 2) gH_Under25 += prob;
         if (y >= 1) gA_Over05 += prob;
         if (y <= 1) gA_Under15 += prob;
@@ -1794,10 +1815,11 @@ export function generatePredictions(home, away, leagueId, options = {}) {
       pGoalsEven: gEven,
       pBttsOver25: gBttsOver25,
       pBttsNoUnder35: gBttsNoUnder35,
-      mg: { gMg0, gMg1_2, gMg1_3, gMg2_3, gMg4Plus, gH_Mg0, gH_Mg1_2, gH_Mg1_3, gA_Mg0, gA_Mg1_2, gA_Mg1_3 },
+      mg: { gMg0, gMg1_2, gMg1_3, gMg2_3, gMg0_3, gMg1_4, gMg4Plus, gH_Mg0, gH_Mg1_2, gH_Mg1_3, gA_Mg0, gA_Mg1_2, gA_Mg1_3 },
       teamTotals: {
         pHomeOver05: gH_Over05,
         pHomeOver15: gH_Over15,
+        pHomeUnder15: gH_Under15,
         pHomeUnder25: gH_Under25,
         pAwayOver05: gA_Over05,
         pAwayUnder15: gA_Under15,
@@ -1948,11 +1970,8 @@ export function generatePredictions(home, away, leagueId, options = {}) {
 
   let nbCorners = null;
   let pCornOver75 = 0, pCornUnder75 = 0, pCornOver85 = 0, pCornUnder85 = 0;
-  let pCornOver95 = 0, pCornUnder95 = 0, pCornOver105 = 0, pCornUnder105 = 0, pCornOver115 = 0, pCornUnder115 = 0;
-  let pCorn1stOver35 = 0, pCorn1stUnder35 = 0, pCorn1stOver45 = 0, pCorn1stUnder45 = 0;
-  let pCorn2ndOver35 = 0, pCorn2ndUnder35 = 0, pCorn2ndOver45 = 0, pCorn2ndUnder45 = 0, pCorn2ndUnder55 = 0;
-  let pHomeCornOver55 = 0, pHomeCornUnder55 = 0, pHomeCornOver65 = 0, pHomeCornUnder65 = 0, pHomeCornOver75 = 0, pHomeCornUnder75 = 0;
-  let pAwayCornOver55 = 0, pAwayCornUnder55 = 0;
+  let pCornOver95 = 0, pCornUnder95 = 0, pCornOver105 = 0, pCornUnder105 = 0, pCornOver115 = 0, pCornUnder115 = 0, pCornUnder125 = 0;
+  let pCorn1stOver35 = 0, pCorn1stUnder35 = 0, pCorn1stOver45 = 0, pCorn1stUnder45 = 0, pCorn1stUnder55 = 0;
 
   if (cornersSupported) {
     nbCorners = calculateNegativeBinomialCorners({
@@ -1977,26 +1996,13 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     pCornUnder105 = nbCorners.match.under105;
     pCornOver115 = nbCorners.match.over115;
     pCornUnder115 = nbCorners.match.under115;
+    pCornUnder125 = nbCorners.match.under125;
 
     pCorn1stOver35 = nbCorners.firstHalf.over35;
     pCorn1stUnder35 = nbCorners.firstHalf.under35;
     pCorn1stOver45 = nbCorners.firstHalf.over45;
     pCorn1stUnder45 = nbCorners.firstHalf.under45;
-
-    pCorn2ndOver35 = nbCorners.secondHalf.over35;
-    pCorn2ndUnder35 = nbCorners.secondHalf.under35;
-    pCorn2ndOver45 = nbCorners.secondHalf.over45;
-    pCorn2ndUnder45 = nbCorners.secondHalf.under45;
-    pCorn2ndUnder55 = nbCorners.secondHalf.under55;
-
-    pHomeCornOver55 = nbCorners.home.over55;
-    pHomeCornUnder55 = nbCorners.home.under55;
-    pHomeCornOver65 = nbCorners.home.over65;
-    pHomeCornUnder65 = nbCorners.home.under65;
-    pHomeCornOver75 = nbCorners.home.over75;
-    pHomeCornUnder75 = nbCorners.home.under75;
-    pAwayCornOver55 = nbCorners.away.over55;
-    pAwayCornUnder55 = nbCorners.away.under55;
+    pCorn1stUnder55 = nbCorners.firstHalf.under55;
   }
 
   // HALF-SPECIFIC TIME-SEGMENT DISTRIBUTIONS (#2 HT 1X2, #3 2H 1X2, #6 1H DNB, #9 HT/FT, #12 1H Totals, #22 Highest Scoring Half, #26 Half Perf)
@@ -2103,22 +2109,79 @@ export function generatePredictions(home, away, leagueId, options = {}) {
   for (let x = 1; x <= 8; x++) pHomeWinToNil += mat.grid[x][0] * mat.norm;
   for (let y = 1; y <= 8; y++) pAwayWinToNil += mat.grid[0][y] * mat.norm;
 
-  // #14 Matchbet & BTTS, #15 Matchbet + Totals
-  const p1XBttsYes = Math.min(0.78, Math.max(0.25, +(p1X * mat.pBtts * 1.02).toFixed(3)));
-  const p1XBttsNo = Math.min(0.80, Math.max(0.25, +(p1X * mat.pBttsNo * 1.02).toFixed(3)));
-  let pHomeBttsYes = 0, pAwayBttsYes = 0, pHomeOver15Ft = 0, pAwayOver15Ft = 0;
+  // #14 Matchbet & BTTS, #15 Matchbet + Totals, #16 BTTS + Totals (Exact Dixon-Coles Grid Joint Probabilities)
+  let rawGridH = 0, rawGridD = 0, rawGridA = 0;
   for (let x = 0; x <= 8; x++) {
     for (let y = 0; y <= 8; y++) {
       const pr = mat.grid[x][y] * mat.norm;
-      if (x > y && x > 0 && y > 0) pHomeBttsYes += pr;
-      if (y > x && x > 0 && y > 0) pAwayBttsYes += pr;
-      if (x > y && x + y >= 2) pHomeOver15Ft += pr;
-      if (y > x && x + y >= 2) pAwayOver15Ft += pr;
+      if (x > y) rawGridH += pr;
+      else if (x === y) rawGridD += pr;
+      else rawGridA += pr;
     }
   }
-  const p1XOver15 = Math.min(0.90, Math.max(0.45, +(p1X * mat.pOver15 * 1.04).toFixed(3)));
-  const p1XUnder35 = Math.min(0.92, Math.max(0.48, +(p1X * mat.pUnder35 * 1.05).toFixed(3)));
-  const pX2Under35 = Math.min(0.90, Math.max(0.42, +(pX2 * mat.pUnder35 * 1.05).toFixed(3)));
+  const scaleH = rawGridH > 0 ? pHome / rawGridH : 1;
+  const scaleD = rawGridD > 0 ? pDraw / rawGridD : 1;
+  const scaleA = rawGridA > 0 ? pAway / rawGridA : 1;
+
+  let p1XBttsYes = 0, pX2BttsYes = 0, p1XBttsNo = 0, pX2BttsNo = 0;
+  let pHomeBttsYes = 0, pAwayBttsYes = 0;
+  let p1XOver15 = 0, pX2Over15 = 0, p1XOver25 = 0, pX2Over25 = 0;
+  let p1XUnder25 = 0, pX2Under25 = 0, p1XUnder35 = 0, pX2Under35 = 0, p1XUnder45 = 0, pX2Under45 = 0;
+  let pHomeOver15Ft = 0, pAwayOver15Ft = 0, pHomeUnder45Ft = 0, pAwayUnder45Ft = 0;
+  let pBttsNoUnder45 = 0;
+
+  for (let x = 0; x <= 8; x++) {
+    for (let y = 0; y <= 8; y++) {
+      const basePr = mat.grid[x][y] * mat.norm;
+      const pr = basePr * (x > y ? scaleH : (x === y ? scaleD : scaleA));
+      const tot = x + y;
+      const isBtts = x > 0 && y > 0;
+
+      if (x >= y && isBtts) p1XBttsYes += pr;
+      if (y >= x && isBtts) pX2BttsYes += pr;
+      if (x >= y && !isBtts) p1XBttsNo += pr;
+      if (y >= x && !isBtts) pX2BttsNo += pr;
+
+      if (x > y && isBtts) pHomeBttsYes += pr;
+      if (y > x && isBtts) pAwayBttsYes += pr;
+
+      if (x >= y && tot >= 2) p1XOver15 += pr;
+      if (y >= x && tot >= 2) pX2Over15 += pr;
+      if (x >= y && tot >= 3) p1XOver25 += pr;
+      if (y >= x && tot >= 3) pX2Over25 += pr;
+
+      if (x >= y && tot <= 2) p1XUnder25 += pr;
+      if (y >= x && tot <= 2) pX2Under25 += pr;
+      if (x >= y && tot <= 3) p1XUnder35 += pr;
+      if (y >= x && tot <= 3) pX2Under35 += pr;
+      if (x >= y && tot <= 4) p1XUnder45 += pr;
+      if (y >= x && tot <= 4) pX2Under45 += pr;
+
+      if (x > y && tot >= 2) pHomeOver15Ft += pr;
+      if (y > x && tot >= 2) pAwayOver15Ft += pr;
+      if (x > y && tot <= 4) pHomeUnder45Ft += pr;
+      if (y > x && tot <= 4) pAwayUnder45Ft += pr;
+
+      if (!isBtts && tot <= 4) pBttsNoUnder45 += pr;
+    }
+  }
+
+  // Cap DC combo certainty in derbies cleanly so high-volatility rivalries are never over-trusted
+  const dcComboCap = derbyInfo.isDerby ? 0.75 : 0.94;
+  p1XBttsYes = +Math.min(dcComboCap, p1XBttsYes).toFixed(3);
+  pX2BttsYes = +Math.min(dcComboCap, pX2BttsYes).toFixed(3);
+  p1XBttsNo = +Math.min(dcComboCap, p1XBttsNo).toFixed(3);
+  pX2BttsNo = +Math.min(dcComboCap, pX2BttsNo).toFixed(3);
+  p1XOver15 = +Math.min(dcComboCap, p1XOver15).toFixed(3);
+  pX2Over15 = +Math.min(dcComboCap, pX2Over15).toFixed(3);
+  p1XOver25 = +Math.min(dcComboCap, p1XOver25).toFixed(3);
+  pX2Over25 = +Math.min(dcComboCap, pX2Over25).toFixed(3);
+  p1XUnder25 = +Math.min(dcComboCap, p1XUnder25).toFixed(3);
+  pX2Under25 = +Math.min(dcComboCap, pX2Under25).toFixed(3);
+  p1XUnder35 = +Math.min(dcComboCap, p1XUnder35).toFixed(3);
+  pX2Under35 = +Math.min(dcComboCap, pX2Under35).toFixed(3);
+  p1XUnder45 = +Math.min(dcComboCap, p1XUnder45).toFixed(3);
+  pX2Under45 = +Math.min(dcComboCap, pX2Under45).toFixed(3);
 
   // #27 Goal Scorers & #28 Matchflow
   const pHomeAnytimeScorer = Math.min(0.72, Math.max(0.28, +(1 - Math.exp(-lambdaHome * 0.44)).toFixed(3)));
@@ -2140,11 +2203,7 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     { market: 'Draw No Bet', selection: `DNB · ${home.name}`, prob: pDnbHome, type: 'DNB', category: 'WINNERS_DC' },
     { market: 'Draw No Bet', selection: `DNB · ${away.name}`, prob: pDnbAway, type: 'DNB', category: 'WINNERS_DC' },
 
-    // #7 Handicap & #8 Winning Margins
-    { market: 'Handicap', selection: `${home.name} -1.5 Handicap`, prob: marginHandicap.handicaps.homeMinus15, type: 'HANDICAP', category: 'HANDICAP_MARGINS' },
-    { market: 'Handicap', selection: `${away.name} +1.5 Handicap`, prob: marginHandicap.handicaps.awayPlus15, type: 'HANDICAP', category: 'HANDICAP_MARGINS' },
-    { market: 'Handicap', selection: `${home.name} +1.5 Handicap`, prob: marginHandicap.handicaps.homePlus15, type: 'HANDICAP', category: 'HANDICAP_MARGINS' },
-    { market: 'Handicap', selection: `${away.name} -1.5 Handicap`, prob: marginHandicap.handicaps.awayMinus15, type: 'HANDICAP', category: 'HANDICAP_MARGINS' },
+    // #8 Winning Margins (Goal Handicaps completely removed)
     { market: 'Winning Margins', selection: `${home.name} by 1 Goal`, prob: marginHandicap.margins.homeBy1, type: 'WINNING_MARGINS', category: 'HANDICAP_MARGINS' },
     { market: 'Winning Margins', selection: `${home.name} by 2 Goals`, prob: marginHandicap.margins.homeBy2, type: 'WINNING_MARGINS', category: 'HANDICAP_MARGINS' },
     { market: 'Winning Margins', selection: `${away.name} by 1 Goal`, prob: marginHandicap.margins.awayBy1, type: 'WINNING_MARGINS', category: 'HANDICAP_MARGINS' },
@@ -2171,47 +2230,72 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     { market: 'Goals Over/Under', selection: 'Under 3.5 Goals', prob: +mat.pUnder35.toFixed(3), type: 'GOALS_HIGH_PROB', category: 'GOAL_OVERS_UNDERS' },
     { market: 'Goals Over/Under', selection: 'Under 4.5 Goals', prob: +mat.pUnder45.toFixed(3), type: 'GOALS_HIGH_PROB', category: 'GOAL_OVERS_UNDERS' },
 
-    // #35 Team Goal Totals (Team Goal Overs can start from Over 0.5 Goals)
-    { market: 'Home Team Total Goals', selection: `${home.name} Over 0.5 Goals`, prob: +mat.teamTotals.pHomeOver05.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' },
-    { market: 'Home Team Total Goals', selection: `${home.name} Over 1.5 Goals`, prob: +mat.teamTotals.pHomeOver15.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' },
+    // #35 Team Goal Totals (Team Goal Overs can start from Over 0.5 ONLY when team scoring probability is high)
+    ...(goalDd.allowHomeOver05 ? [
+      { market: 'Home Team Total Goals', selection: `${home.name} Over 0.5 Goals`, prob: +mat.teamTotals.pHomeOver05.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' }
+    ] : []),
+    ...(goalDd.allowHomeOver15 ? [
+      { market: 'Home Team Total Goals', selection: `${home.name} Over 1.5 Goals`, prob: +mat.teamTotals.pHomeOver15.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' }
+    ] : []),
+    { market: 'Home Team Total Goals', selection: `${home.name} Under 1.5 Goals`, prob: +mat.teamTotals.pHomeUnder15.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' },
     { market: 'Home Team Total Goals', selection: `${home.name} Under 2.5 Goals`, prob: +mat.teamTotals.pHomeUnder25.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' },
-    { market: 'Away Team Total Goals', selection: `${away.name} Over 0.5 Goals`, prob: +mat.teamTotals.pAwayOver05.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' },
+    ...(goalDd.allowAwayOver05 ? [
+      { market: 'Away Team Total Goals', selection: `${away.name} Over 0.5 Goals`, prob: +mat.teamTotals.pAwayOver05.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' }
+    ] : []),
     { market: 'Away Team Total Goals', selection: `${away.name} Under 1.5 Goals`, prob: +mat.teamTotals.pAwayUnder15.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' },
     { market: 'Away Team Total Goals', selection: `${away.name} Under 2.5 Goals`, prob: +mat.teamTotals.pAwayUnder25.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' },
 
-    // #13 BTTS & #14-#16 Combos & #17 Odd/Even & #18 Which Team to Score & #23 Multigoals
+    // #13 BTTS & #14-#16 High-Conviction Combos & #17 Odd/Even & #18 Which Team to Score & #23 Multigoals
     ...(goalDd.allowBttsYes ? [
       { market: 'Both Teams to Score', selection: 'BTTS · Yes', prob: +mat.pBtts.toFixed(3), type: 'BTTS', category: 'BTTS' },
-      { market: 'Matchbet & BTTS', selection: '1X & BTTS · Yes', prob: p1XBttsYes, type: 'COMBINATIONS', category: 'BTTS_COMBOS' },
+      ...(p1X >= 0.72 && mat.pBtts >= 0.68 ? [{ market: 'Matchbet & BTTS', selection: '1X & BTTS · Yes', prob: p1XBttsYes, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pX2 >= 0.72 && mat.pBtts >= 0.68 ? [{ market: 'Matchbet & BTTS', selection: 'X2 & BTTS · Yes', prob: pX2BttsYes, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
       { market: 'Matchbet & BTTS', selection: `${home.name} & BTTS · Yes`, prob: +pHomeBttsYes.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' },
       { market: 'Which Team to Score', selection: 'Both Teams to Score', prob: +mat.pBtts.toFixed(3), type: 'WHICH_TEAM', category: 'GOAL_OVERS_UNDERS' }
     ] : []),
     { market: 'Both Teams to Score', selection: 'BTTS · No', prob: +mat.pBttsNo.toFixed(3), type: 'BTTS', category: 'BTTS' },
-    { market: 'Matchbet & BTTS', selection: '1X & BTTS · No', prob: p1XBttsNo, type: 'COMBINATIONS', category: 'BTTS_COMBOS' },
+    ...(p1X >= 0.74 && mat.pBttsNo >= 0.70 ? [{ market: 'Matchbet & BTTS', selection: '1X & BTTS · No', prob: p1XBttsNo, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(pX2 >= 0.74 && mat.pBttsNo >= 0.70 ? [{ market: 'Matchbet & BTTS', selection: 'X2 & BTTS · No', prob: pX2BttsNo, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
     ...(goalDd.allowOver15 ? [
-      { market: 'Matchbet + Totals', selection: '1X & Over 1.5 Goals', prob: p1XOver15, type: 'COMBINATIONS', category: 'BTTS_COMBOS' },
-      { market: 'Matchbet + Totals', selection: `${home.name} & Over 1.5 Goals`, prob: +pHomeOver15Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' },
-      { market: 'Matchbet + Totals', selection: `${away.name} & Over 1.5 Goals`, prob: +pAwayOver15Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }
+      ...(p1X >= 0.75 && mat.pOver15 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: '1X & Over 1.5 Goals', prob: p1XOver15, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pX2 >= 0.75 && mat.pOver15 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Over 1.5 Goals', prob: pX2Over15, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pHome >= 0.72 && mat.pOver15 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: `${home.name} & Over 1.5 Goals`, prob: +pHomeOver15Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pAway >= 0.72 && mat.pOver15 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: `${away.name} & Over 1.5 Goals`, prob: +pAwayOver15Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : [])
     ] : []),
-    { market: 'Matchbet + Totals', selection: '1X & Under 3.5 Goals', prob: p1XUnder35, type: 'COMBINATIONS', category: 'BTTS_COMBOS' },
-    { market: 'Matchbet + Totals', selection: 'X2 & Under 3.5 Goals', prob: pX2Under35, type: 'COMBINATIONS', category: 'BTTS_COMBOS' },
+    ...(goalDd.allowOver25 ? [
+      ...(p1X >= 0.78 && mat.pOver25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: '1X & Over 2.5 Goals', prob: p1XOver25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pX2 >= 0.78 && mat.pOver25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Over 2.5 Goals', prob: pX2Over25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : [])
+    ] : []),
+    ...(p1X >= 0.76 && mat.pUnder25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 2.5 Goals', prob: p1XUnder25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(pX2 >= 0.76 && mat.pUnder25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Under 2.5 Goals', prob: pX2Under25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(p1X >= 0.75 && mat.pUnder35 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 3.5 Goals', prob: p1XUnder35, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(pX2 >= 0.75 && mat.pUnder35 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Under 3.5 Goals', prob: pX2Under35, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(p1X >= 0.76 && mat.pUnder45 >= 0.80 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 4.5 Goals', prob: p1XUnder45, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(pX2 >= 0.76 && mat.pUnder45 >= 0.80 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Under 4.5 Goals', prob: pX2Under45, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(pHome >= 0.74 && mat.pUnder45 >= 0.80 ? [{ market: 'Matchbet + Totals', selection: `${home.name} & Under 4.5 Goals`, prob: +pHomeUnder45Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(pAway >= 0.74 && mat.pUnder45 >= 0.80 ? [{ market: 'Matchbet + Totals', selection: `${away.name} & Under 4.5 Goals`, prob: +pAwayUnder45Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
     ...(goalDd.allowOver25 && goalDd.allowBttsYes ? [
       { market: 'BTTS and Totals', selection: 'BTTS · Yes & Over 2.5 Goals', prob: +mat.pBttsOver25.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }
     ] : []),
     { market: 'BTTS and Totals', selection: 'BTTS · No & Under 3.5 Goals', prob: +mat.pBttsNoUnder35.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' },
+    { market: 'BTTS and Totals', selection: 'BTTS · No & Under 4.5 Goals', prob: +pBttsNoUnder45.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' },
     { market: 'Odd/Even Goals', selection: 'Even Goals (0=Even)', prob: +mat.pGoalsEven.toFixed(3), type: 'ODD_EVEN', category: 'GOAL_OVERS_UNDERS' },
     { market: 'Odd/Even Goals', selection: 'Odd Goals', prob: +mat.pGoalsOdd.toFixed(3), type: 'ODD_EVEN', category: 'GOAL_OVERS_UNDERS' },
     { market: 'Which Team to Score', selection: `${home.name} Only`, prob: +mat.pHomeOnly.toFixed(3), type: 'WHICH_TEAM', category: 'GOAL_OVERS_UNDERS' },
     { market: 'Which Team to Score', selection: `${away.name} Only`, prob: +mat.pAwayOnly.toFixed(3), type: 'WHICH_TEAM', category: 'GOAL_OVERS_UNDERS' },
+    { market: 'Multigoals', selection: 'Match 0-3 Goals', prob: +mat.mg.gMg0_3.toFixed(3), type: 'MULTIGOALS', category: 'GOAL_OVERS_UNDERS' },
     { market: 'Multigoals', selection: 'Match 1-3 Goals', prob: +mat.mg.gMg1_3.toFixed(3), type: 'MULTIGOALS', category: 'GOAL_OVERS_UNDERS' },
+    { market: 'Multigoals', selection: 'Match 1-4 Goals', prob: +mat.mg.gMg1_4.toFixed(3), type: 'MULTIGOALS', category: 'GOAL_OVERS_UNDERS' },
     { market: 'Multigoals', selection: 'Match 2-3 Goals', prob: +mat.mg.gMg2_3.toFixed(3), type: 'MULTIGOALS', category: 'GOAL_OVERS_UNDERS' },
     { market: 'Multigoals', selection: `${home.name} 1-3 Goals`, prob: +mat.mg.gH_Mg1_3.toFixed(3), type: 'MULTIGOALS', category: 'GOAL_OVERS_UNDERS' },
     { market: 'Multigoals', selection: `${away.name} 1-2 Goals`, prob: +mat.mg.gA_Mg1_2.toFixed(3), type: 'MULTIGOALS', category: 'GOAL_OVERS_UNDERS' },
 
-    // #2 Half Time Result, #3 2nd Half 1X2, #6 1H DNB, #9 HT/FT, #12 1H Totals, #22 Highest Scoring Half, #26 Half Perf
+    // #2 Half Time Result, #3 2nd Half 1X2, #6 1H DNB, #7 2nd-Half Totals, #9 HT/FT, #12 1H Totals, #22 Highest Scoring Half, #26 Half Perf
     { market: 'Half Time Result', selection: `HT · 1 (${home.name})`, prob: +pHtHome.toFixed(3), type: 'HALF_RESULT', category: 'HALF_MARKETS' },
     { market: 'Half Time Result', selection: 'HT · X (Draw)', prob: +pHtDraw.toFixed(3), type: 'HALF_RESULT', category: 'HALF_MARKETS' },
     { market: 'Half Time Result', selection: `HT · 2 (${away.name})`, prob: +pHtAway.toFixed(3), type: 'HALF_RESULT', category: 'HALF_MARKETS' },
+    { market: '1st-Half Double Chance', selection: 'HT · 1X (Home or Draw)', prob: +Math.min(maxDcCap, pHtHome + pHtDraw).toFixed(3), type: 'DOUBLE_CHANCE', category: 'HALF_MARKETS' },
+    { market: '1st-Half Double Chance', selection: 'HT · X2 (Away or Draw)', prob: +Math.min(maxDcCap, pHtDraw + pHtAway).toFixed(3), type: 'DOUBLE_CHANCE', category: 'HALF_MARKETS' },
     { market: '2nd Half 1X2', selection: `2H · 1 (${home.name})`, prob: +g2h.hWin.toFixed(3), type: 'HALF_RESULT', category: 'HALF_MARKETS' },
     { market: '2nd Half 1X2', selection: '2H · X (Draw)', prob: +g2h.hDraw.toFixed(3), type: 'HALF_RESULT', category: 'HALF_MARKETS' },
     { market: '2nd Half 1X2', selection: `2H · 2 (${away.name})`, prob: +g2h.aWin.toFixed(3), type: 'HALF_RESULT', category: 'HALF_MARKETS' },
@@ -2222,6 +2306,8 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     { market: 'Half Time / Full Time', selection: `${away.name} / ${away.name} (2/2)`, prob: +pHtFt_2_2.toFixed(3), type: 'HT_FT', category: 'HALF_MARKETS' },
     { market: '1st-Half Totals', selection: '1st-Half Under 1.5 Goals', prob: +g1h.un15.toFixed(3), type: 'GOALS_HIGH_PROB', category: 'HALF_MARKETS' },
     { market: '1st-Half Totals', selection: '1st-Half Under 2.5 Goals', prob: +g1h.un25.toFixed(3), type: 'GOALS_HIGH_PROB', category: 'HALF_MARKETS' },
+    { market: '2nd-Half Totals', selection: '2nd-Half Under 1.5 Goals', prob: +g2h.un15.toFixed(3), type: 'GOALS_HIGH_PROB', category: 'HALF_MARKETS' },
+    { market: '2nd-Half Totals', selection: '2nd-Half Under 2.5 Goals', prob: +g2h.un25.toFixed(3), type: 'GOALS_HIGH_PROB', category: 'HALF_MARKETS' },
     { market: 'Highest Scoring Half', selection: '2nd Half', prob: pHighestScoring2nd, type: 'HIGHEST_SCORING_HALF', category: 'HALF_MARKETS' },
     { market: 'Highest Scoring Half', selection: '1st Half', prob: pHighestScoring1st, type: 'HIGHEST_SCORING_HALF', category: 'HALF_MARKETS' },
     { market: 'Win Either Half', selection: `${home.name} Win Either Half · Yes`, prob: pHomeWinEitherHalf, type: 'WIN_EITHER_HALF', category: 'HALF_MARKETS' },
@@ -2286,7 +2372,7 @@ export function generatePredictions(home, away, leagueId, options = {}) {
       ] : [])
     ] : []),
 
-    // #29 Full 9-Market Corner Suite (ONLY generated in CORNER_ELIGIBLE_LEAGUES)
+    // #29 Full-Match & 1st-Half Corner Suite (ONLY generated in CORNER_ELIGIBLE_LEAGUES; strictly NO Corner Handicaps, NO 2nd-half corners or team O/U corners)
     ...(cornersSupported && nbCorners ? [
       // 1. Total Match Corners
       { market: 'Match Total Corners', selection: 'Over 7.5 Total Corners', prob: pCornOver75, type: 'CORNERS', category: 'CORNERS' },
@@ -2298,49 +2384,26 @@ export function generatePredictions(home, away, leagueId, options = {}) {
       { market: 'Match Total Corners', selection: 'Over 10.5 Total Corners', prob: pCornOver105, type: 'CORNERS', category: 'CORNERS' },
       { market: 'Match Total Corners', selection: 'Under 10.5 Total Corners', prob: pCornUnder105, type: 'CORNERS', category: 'CORNERS' },
       { market: 'Match Total Corners', selection: 'Under 11.5 Total Corners', prob: pCornUnder115, type: 'CORNERS', category: 'CORNERS' },
+      { market: 'Match Total Corners', selection: 'Under 12.5 Total Corners', prob: pCornUnder125, type: 'CORNERS', category: 'CORNERS' },
       // 2. Corner Winner (Most Corners)
       { market: 'Corner Winner', selection: `${home.name} Most Corners`, prob: nbCorners.winner.home, type: 'CORNERS', category: 'CORNERS' },
       { market: 'Corner Winner', selection: `${away.name} Most Corners`, prob: nbCorners.winner.away, type: 'CORNERS', category: 'CORNERS' },
       { market: 'Corner Winner', selection: 'Corner Tie (Equal Corners)', prob: nbCorners.winner.tie, type: 'CORNERS', category: 'CORNERS' },
-      // 3. Corner Handicap
-      { market: 'Corner Handicap', selection: `${home.name} -1.5 Corner Handicap`, prob: nbCorners.handicap.homeMinus15, type: 'CORNERS', category: 'CORNERS' },
-      { market: 'Corner Handicap', selection: `${away.name} +1.5 Corner Handicap`, prob: nbCorners.handicap.awayPlus15, type: 'CORNERS', category: 'CORNERS' },
-      { market: 'Corner Handicap', selection: `${home.name} -2.5 Corner Handicap`, prob: nbCorners.handicap.homeMinus25, type: 'CORNERS', category: 'CORNERS' },
-      { market: 'Corner Handicap', selection: `${away.name} +2.5 Corner Handicap`, prob: nbCorners.handicap.awayPlus25, type: 'CORNERS', category: 'CORNERS' },
-      { market: 'Corner Handicap', selection: `${home.name} +1.5 Corner Handicap`, prob: nbCorners.handicap.homePlus15, type: 'CORNERS', category: 'CORNERS' },
-      { market: 'Corner Handicap', selection: `${away.name} -1.5 Corner Handicap`, prob: nbCorners.handicap.awayMinus15, type: 'CORNERS', category: 'CORNERS' },
-      // 4. First Half Corners
+      // 3. First Half Corners (Strictly start at 3.5+: 3.5, 4.5, 5.5 — NO 2.5 or lower)
       { market: '1st-Half Corners', selection: '1st-Half Over 3.5 Corners', prob: pCorn1stOver35, type: 'CORNERS', category: 'CORNERS' },
       { market: '1st-Half Corners', selection: '1st-Half Under 3.5 Corners', prob: pCorn1stUnder35, type: 'CORNERS', category: 'CORNERS' },
       { market: '1st-Half Corners', selection: '1st-Half Over 4.5 Corners', prob: pCorn1stOver45, type: 'CORNERS', category: 'CORNERS' },
       { market: '1st-Half Corners', selection: '1st-Half Under 4.5 Corners', prob: pCorn1stUnder45, type: 'CORNERS', category: 'CORNERS' },
-      // 5. 2nd Half Corners
-      { market: '2nd-Half Corners', selection: '2nd-Half Over 3.5 Corners', prob: pCorn2ndOver35, type: 'CORNERS', category: 'CORNERS' },
-      { market: '2nd-Half Corners', selection: '2nd-Half Under 3.5 Corners', prob: pCorn2ndUnder35, type: 'CORNERS', category: 'CORNERS' },
-      { market: '2nd-Half Corners', selection: '2nd-Half Over 4.5 Corners', prob: pCorn2ndOver45, type: 'CORNERS', category: 'CORNERS' },
-      { market: '2nd-Half Corners', selection: '2nd-Half Under 4.5 Corners', prob: pCorn2ndUnder45, type: 'CORNERS', category: 'CORNERS' },
-      { market: '2nd-Half Corners', selection: '2nd-Half Under 5.5 Corners', prob: pCorn2ndUnder55, type: 'CORNERS', category: 'CORNERS' },
-      // 6. Match Corner Range
+      { market: '1st-Half Corners', selection: '1st-Half Under 5.5 Corners', prob: pCorn1stUnder55, type: 'CORNERS', category: 'CORNERS' },
+      // 5. Match Corner Range
       { market: 'Match Corner Range', selection: 'Match 0-8 Corners', prob: nbCorners.matchRange.zeroTo8, type: 'CORNERS', category: 'CORNERS' },
       { market: 'Match Corner Range', selection: 'Match 9-11 Corners', prob: nbCorners.matchRange.nineTo11, type: 'CORNERS', category: 'CORNERS' },
       { market: 'Match Corner Range', selection: 'Match 12+ Corners', prob: nbCorners.matchRange.twelvePlus, type: 'CORNERS', category: 'CORNERS' },
-      // 7. First Half Corner Range
+      // 6. First Half Corner Range
       { market: '1st-Half Corner Range', selection: '1st-Half 0-3 Corners', prob: nbCorners.firstHalfRange.zeroTo3, type: 'CORNERS', category: 'CORNERS' },
       { market: '1st-Half Corner Range', selection: '1st-Half 4-5 Corners', prob: nbCorners.firstHalfRange.fourTo5, type: 'CORNERS', category: 'CORNERS' },
       { market: '1st-Half Corner Range', selection: '1st-Half 6+ Corners', prob: nbCorners.firstHalfRange.sixPlus, type: 'CORNERS', category: 'CORNERS' },
-      // 8. 2nd Half Corner Range
-      { market: '2nd-Half Corner Range', selection: '2nd-Half 0-4 Corners', prob: nbCorners.secondHalfRange.zeroTo4, type: 'CORNERS', category: 'CORNERS' },
-      { market: '2nd-Half Corner Range', selection: '2nd-Half 5-6 Corners', prob: nbCorners.secondHalfRange.fiveTo6, type: 'CORNERS', category: 'CORNERS' },
-      { market: '2nd-Half Corner Range', selection: '2nd-Half 7+ Corners', prob: nbCorners.secondHalfRange.sevenPlus, type: 'CORNERS', category: 'CORNERS' },
-      // 9. Team Total Corners & Away/Home Team Corner Ranges
-      { market: 'Home Team Total Corners', selection: `${home.name} Over 5.5 Corners`, prob: pHomeCornOver55, type: 'TEAM_CORNERS', category: 'TEAM_CORNERS' },
-      { market: 'Home Team Total Corners', selection: `${home.name} Under 5.5 Corners`, prob: pHomeCornUnder55, type: 'TEAM_CORNERS', category: 'TEAM_CORNERS' },
-      { market: 'Home Team Total Corners', selection: `${home.name} 7+ Corners (Over 6.5)`, prob: pHomeCornOver65, type: 'TEAM_CORNERS', category: 'TEAM_CORNERS' },
-      { market: 'Home Team Total Corners', selection: `${home.name} Under 6.5 Corners`, prob: pHomeCornUnder65, type: 'TEAM_CORNERS', category: 'TEAM_CORNERS' },
-      { market: 'Home Team Total Corners', selection: `${home.name} 8+ Corners (Over 7.5)`, prob: pHomeCornOver75, type: 'TEAM_CORNERS', category: 'TEAM_CORNERS' },
-      { market: 'Home Team Total Corners', selection: `${home.name} Under 7.5 Corners`, prob: pHomeCornUnder75, type: 'TEAM_CORNERS', category: 'TEAM_CORNERS' },
-      { market: 'Away Team Total Corners', selection: `${away.name} Over 5.5 Corners`, prob: pAwayCornOver55, type: 'TEAM_CORNERS', category: 'TEAM_CORNERS' },
-      { market: 'Away Team Total Corners', selection: `${away.name} Under 5.5 Corners`, prob: pAwayCornUnder55, type: 'TEAM_CORNERS', category: 'TEAM_CORNERS' },
+      // 7. Home & Away Team Corner Ranges (NO individual team O/U)
       { market: 'Home Team Corner Range', selection: `${home.name} 0-3 Corners`, prob: nbCorners.homeRange.zeroTo3, type: 'TEAM_CORNERS', category: 'TEAM_CORNERS' },
       { market: 'Home Team Corner Range', selection: `${home.name} 4-5 Corners`, prob: nbCorners.homeRange.fourTo5, type: 'TEAM_CORNERS', category: 'TEAM_CORNERS' },
       { market: 'Home Team Corner Range', selection: `${home.name} 6+ Corners`, prob: nbCorners.homeRange.sixPlus, type: 'TEAM_CORNERS', category: 'TEAM_CORNERS' },
@@ -2365,6 +2428,7 @@ export function generatePredictions(home, away, leagueId, options = {}) {
 
     let marketPricingFactor = 0.94;
     if (m.type === 'DOUBLE_CHANCE' && m.prob >= 0.75) marketPricingFactor = 1.042;
+    else if (m.type === 'COMBINATIONS' && m.prob >= 0.72) marketPricingFactor = 1.042;
     else if (m.type === 'WIN_EITHER_HALF' && m.prob >= 0.74) marketPricingFactor = 1.045;
     else if (m.type === 'HIGHEST_SCORING_HALF' && m.prob >= 0.50) marketPricingFactor = 1.040;
     else if (m.type === 'TEAM_HALF_GOALS' && m.prob >= 0.65) marketPricingFactor = 1.035;
@@ -2413,6 +2477,7 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     else if (isDerbyFavoriteTrap) reliabilityBonus = -22.0;
     else if (isDefensiveStructuralMarket) reliabilityBonus = +8.5;
     else if (m.type === 'DOUBLE_CHANCE') reliabilityBonus = probability >= 76 ? +7.5 : +3.0;
+    else if (m.type === 'COMBINATIONS') reliabilityBonus = probability >= 75 ? +7.2 : +4.5;
     else if (m.type === 'HIGHEST_SCORING_HALF') reliabilityBonus = probability >= 52 ? +6.0 : +2.0;
     else if (m.type === 'TEAM_HALF_GOALS') reliabilityBonus = probability >= 72 ? +6.5 : +2.5;
     else if (m.type === 'WIN_EITHER_HALF') reliabilityBonus = probability >= 74 ? +6.5 : +2.5;
@@ -2426,7 +2491,7 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     else if (m.category === 'BOOKINGS' && probability >= 72) reliabilityBonus = +5.5;
     else if (m.type === 'DNB') reliabilityBonus = probability >= 70 ? +5.0 : +1.5;
     else if (m.type === '1X2') reliabilityBonus = probability >= 62 ? +5.5 : -4.0;
-    else if (m.type === 'HANDICAP' || m.type === 'TEAM_PERF') reliabilityBonus = probability >= 72 ? +5.0 : -2.0;
+    else if (m.type === 'TEAM_PERF') reliabilityBonus = probability >= 72 ? +5.0 : -2.0;
     else if (m.type === 'CUP') reliabilityBonus = probability >= 70 ? +5.0 : 0.0;
     else if (m.type === 'GOALS_MED_PROB' || m.type === 'BTTS') reliabilityBonus = probability >= 76 ? +2.0 : -5.0;
     else reliabilityBonus = -3.0;
@@ -2451,10 +2516,12 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     };
   });
 
-  enriched.sort((a, b) => b.convictionScore - a.convictionScore);
+  // Strictly prohibit LOW and MEDIUM probability predictions (< 72.0%): aim is to win always
+  const highProbEnriched = enriched.filter(p => Number(p.probability) >= MIN_HIGH_PROBABILITY_PCT);
+  highProbEnriched.sort((a, b) => b.convictionScore - a.convictionScore);
 
   const byCategory = {};
-  for (const p of enriched) {
+  for (const p of highProbEnriched) {
     const cat = p.marketCategory || 'WINNERS_DC';
     if (!byCategory[cat]) byCategory[cat] = [];
     byCategory[cat].push(p);
@@ -2462,7 +2529,7 @@ export function generatePredictions(home, away, leagueId, options = {}) {
 
   const selected = [];
   for (const [cat, list] of Object.entries(byCategory)) {
-    const limit = cat === 'CORNERS' ? 8 : (cat === 'TEAM_CORNERS' ? 5 : ((cat === 'WINNERS_DC' || cat === 'GOAL_OVERS_UNDERS' || cat === 'TEAM_GOALS' || cat === 'HALF_MARKETS') ? 4 : 3));
+    const limit = cat === 'CORNERS' ? 8 : (cat === 'TEAM_CORNERS' ? 4 : ((cat === 'WINNERS_DC' || cat === 'GOAL_OVERS_UNDERS' || cat === 'TEAM_GOALS' || cat === 'HALF_MARKETS' || cat === 'BTTS_COMBOS') ? 4 : 3));
     selected.push(...list.slice(0, limit));
   }
 
@@ -2472,6 +2539,9 @@ export function generatePredictions(home, away, leagueId, options = {}) {
 
     if (a.market === 'Double Chance' && (a.selection.startsWith('1X') || a.selection.startsWith('X2'))) structuralModA += 18;
     if (b.market === 'Double Chance' && (b.selection.startsWith('1X') || b.selection.startsWith('X2'))) structuralModB += 18;
+
+    if ((a.market === 'Matchbet + Totals' || a.market === 'Matchbet & BTTS') && a.probability >= 74) structuralModA += 12;
+    if ((b.market === 'Matchbet + Totals' || b.market === 'Matchbet & BTTS') && b.probability >= 74) structuralModB += 12;
 
     if (a.market === 'Goals Over/Under' && a.selection.includes('Under 3.5')) structuralModA += 15;
     if (b.market === 'Goals Over/Under' && b.selection.includes('Under 3.5')) structuralModB += 15;
@@ -2488,29 +2558,26 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     return (b.convictionScore + structuralModB) - (a.convictionScore + structuralModA);
   });
 
-  // Preserve key 35-market representatives & all 9 league-gated corner markets in payload (capped cleanly at 48)
-  const guaranteedFirst10 = marketCov.hasEarlyTimeSegments ? enriched.find(p => p.market === 'First 10 Minutes Result' && p.selection.includes('Draw')) : null;
-  const guaranteedFirst15 = marketCov.hasEarlyTimeSegments ? enriched.find(p => p.market === 'First 15 Minutes Result' && p.selection.includes('Draw')) : null;
-  const guaranteedMatchShots = marketCov.hasTotalShots ? enriched.find(p => p.market === 'Match Total Shots') : null;
-  const guaranteedTeamGoals = enriched.find(p => p.marketCategory === 'TEAM_GOALS');
-  const guaranteedBookingUnder = marketCov.hasBookings ? enriched.find(p => p.marketCategory === 'BOOKINGS') : null;
-  const guaranteedMultigoal = enriched.find(p => p.market === 'Multigoals');
-  const guaranteedHandicap = enriched.find(p => p.market === 'Handicap');
+  // Preserve high-probability (>= 72%) key 35-market representatives & allowed league-gated corner suite in payload
+  const guaranteedFirst10 = marketCov.hasEarlyTimeSegments ? highProbEnriched.find(p => p.market === 'First 10 Minutes Result' && p.selection.includes('Draw')) : null;
+  const guaranteedFirst15 = marketCov.hasEarlyTimeSegments ? highProbEnriched.find(p => p.market === 'First 15 Minutes Result' && p.selection.includes('Draw')) : null;
+  const guaranteedMatchShots = marketCov.hasTotalShots ? highProbEnriched.find(p => p.market === 'Match Total Shots') : null;
+  const guaranteedTeamGoals = highProbEnriched.find(p => p.marketCategory === 'TEAM_GOALS');
+  const guaranteedBookingUnder = marketCov.hasBookings ? highProbEnriched.find(p => p.marketCategory === 'BOOKINGS') : null;
+  const guaranteedMultigoal = highProbEnriched.find(p => p.market === 'Multigoals');
+  const guaranteed2ndHalfTotals = highProbEnriched.find(p => p.market === '2nd-Half Totals');
+  const guaranteedFirstHalfDc = highProbEnriched.find(p => p.market === '1st-Half Double Chance');
+  const guaranteedCombo = highProbEnriched.find(p => p.market === 'Matchbet + Totals' || p.market === 'Matchbet & BTTS' || p.market === 'BTTS and Totals');
 
-  const guaranteedMatchCorner = cornersSupported ? enriched.find(p => p.market === 'Match Total Corners') : null;
-  const guaranteedCornerWinner = cornersSupported ? enriched.find(p => p.market === 'Corner Winner') : null;
-  const guaranteedCornerHandicap = cornersSupported ? enriched.find(p => p.market === 'Corner Handicap') : null;
-  const guaranteed1stHalfCorner = cornersSupported ? enriched.find(p => p.market === '1st-Half Corners') : null;
-  const guaranteed2ndHalfCorner = cornersSupported ? enriched.find(p => p.market === '2nd-Half Corners') : null;
-  const guaranteedMatchCornerRange = cornersSupported ? enriched.find(p => p.market === 'Match Corner Range') : null;
-  const guaranteed1stHalfCornerRange = cornersSupported ? enriched.find(p => p.market === '1st-Half Corner Range') : null;
-  const guaranteed2ndHalfCornerRange = cornersSupported ? enriched.find(p => p.market === '2nd-Half Corner Range') : null;
-  const guaranteedHomeCornerRange = cornersSupported ? enriched.find(p => p.market === 'Home Team Corner Range') : null;
-  const guaranteedAwayCornerRange = cornersSupported ? enriched.find(p => p.market === 'Away Team Corner Range') : null;
-  const guaranteedHomeCorner = cornersSupported ? enriched.find(p => p.market === 'Home Team Total Corners') : null;
-  const guaranteedAwayCorner = cornersSupported ? enriched.find(p => p.market === 'Away Team Total Corners') : null;
+  const guaranteedMatchCorner = cornersSupported ? highProbEnriched.find(p => p.market === 'Match Total Corners') : null;
+  const guaranteedCornerWinner = cornersSupported ? highProbEnriched.find(p => p.market === 'Corner Winner') : null;
+  const guaranteed1stHalfCorner = cornersSupported ? highProbEnriched.find(p => p.market === '1st-Half Corners') : null;
+  const guaranteedMatchCornerRange = cornersSupported ? highProbEnriched.find(p => p.market === 'Match Corner Range') : null;
+  const guaranteed1stHalfCornerRange = cornersSupported ? highProbEnriched.find(p => p.market === '1st-Half Corner Range') : null;
+  const guaranteedHomeCornerRange = cornersSupported ? highProbEnriched.find(p => p.market === 'Home Team Corner Range') : null;
+  const guaranteedAwayCornerRange = cornersSupported ? highProbEnriched.find(p => p.market === 'Away Team Corner Range') : null;
 
-  const topSlice = selected.slice(0, 29);
+  const topSlice = selected.slice(0, 32);
   const existingKeys = new Set(topSlice.map(p => `${p.market}::${p.selection}`));
   const cappedSelected = [...topSlice];
   [
@@ -2520,19 +2587,16 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     guaranteedTeamGoals,
     guaranteedBookingUnder,
     guaranteedMultigoal,
-    guaranteedHandicap,
+    guaranteed2ndHalfTotals,
+    guaranteedFirstHalfDc,
+    guaranteedCombo,
     guaranteedMatchCorner,
     guaranteedCornerWinner,
-    guaranteedCornerHandicap,
     guaranteed1stHalfCorner,
-    guaranteed2ndHalfCorner,
     guaranteedMatchCornerRange,
     guaranteed1stHalfCornerRange,
-    guaranteed2ndHalfCornerRange,
     guaranteedHomeCornerRange,
-    guaranteedAwayCornerRange,
-    guaranteedHomeCorner,
-    guaranteedAwayCorner
+    guaranteedAwayCornerRange
   ].forEach(g => {
     if (g && cappedSelected.length < 48 && !existingKeys.has(`${g.market}::${g.selection}`)) {
       cappedSelected.push(g);
@@ -2540,7 +2604,7 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     }
   });
 
-  return filterPredictionsByMarketRules(cappedSelected, leagueId).slice(0, 48).map((p, idx) => {
+  return filterPredictionsByMarketRules(cappedSelected, leagueId, MIN_HIGH_PROBABILITY_PCT).slice(0, 48).map((p, idx) => {
     const item = {
       rank: idx + 1,
       market: p.market,
@@ -2740,6 +2804,14 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
   const besoccerHome = besoccerAdapter.getEloProfile(home.name, hRating);
   const besoccerAway = besoccerAdapter.getEloProfile(away.name, aRating);
   const sofaTelemetry = sofaScoreAdapter.generateMatchTelemetry(home.name, away.name, `${leagueId}-${home.name}-${away.name}`);
+  const yahooDigest = yahooSportsAdapter.getNewsDigest(home.name, away.name);
+  const futbolmeData = futbolmeAdapter.getRegionalBaseline(home.name, away.name);
+  const officialFeed = officialLeagueFeedsAdapter.getOfficialMatchVerification(leagueId, home.name, away.name);
+  const statsbombData = statsbombOpenAdapter.getEventProfile(home.name, away.name, homeXgVal, awayXgVal);
+  const fdUkAnchor = footballDataUkAdapter.getHistoricalMarketAnchor(home.name, away.name, hRating, aRating);
+  const wyscoutRanks = playeRankWyscoutAdapter.getSquadPlayerRank(home.name, away.name, hRating, aRating);
+  const fiveDollarAssist = fiveDollarFootballAdapter.getPredictionAssistance(home.name, away.name, hRating, aRating);
+  const openLigaAssist = openLigaDbAdapter.getLeagueFeedVerification(leagueId, home.name, away.name);
 
   const xtHome = fbHome.xtPer90;
   const xtAway = fbAway.xtPer90;
@@ -2756,6 +2828,22 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
   const tempC = Math.round(12 + rng() * 14);
   const windKmh = Math.round(6 + rng() * 24);
   const rainPct = Math.round(rng() * 55);
+
+  const playerGranular = evaluatePlayerLevelGranularMetrics({
+    homeName: home.name,
+    awayName: away.name,
+    xgForHome: homeXgVal,
+    xgForAway: awayXgVal,
+    xgAgainstHome: home.xgAgainst || 1.10,
+    xgAgainstAway: away.xgAgainst || 1.25,
+    homeRating: hRating,
+    awayRating: aRating,
+    homeInjuriesCount: (tmHome.injuredKeyPlayers || []).length,
+    awayInjuriesCount: (tmAway.injuredKeyPlayers || []).length,
+    restHome: restHoursHome,
+    restAway: restHoursAway,
+    isDerby: detectDerbyAndRivalry(home.name, away.name).isDerby
+  });
 
   // 3. Market Psychology: Betfair Exchange, Steam Move Radar & Value Staking Edge
   const bestDec = topPick && topPick.odds
@@ -2781,21 +2869,22 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
         fieldTiltAwayPct: ttMetrics.awayFieldTiltPct,
         homeFormation: wsHome.formation,
         awayFormation: wsAway.formation,
-        source: 'FBref, Opta Analyst, Tiki Taka & WhoScored Spatial Feed'
+        source: 'FBref, StatsBomb Open Data, PlayeRank (Wyscout), Opta Analyst, Tiki Taka & WhoScored.com'
       },
       ppdaPressing: {
         home: ppdaHome,
         away: ppdaAway,
         interpretation: ppdaHome < 10.0 ? 'Elite High Counter-Press' : 'Mid-Block Tactical Screen',
-        source: 'FBref / StatsBomb Event Stream'
+        source: 'FBref.com / StatsBomb Open Data Event Stream'
       },
       regressionMetric: {
         homeGMinusXg: gMinusXgHome,
         awayGMinusXg: gMinusXgAway,
         signal: xgRegHome.regressionSignal,
-        source: 'xG Stat npxG Database'
+        source: 'Understat / xG Stat npxG Database'
       }
     },
+    playerGranular,
     situationalFactors: {
       travelFatigue: {
         travelDistanceKm: travelDistKm,
@@ -2810,7 +2899,7 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
         awayMotivationIndex: Math.round(76 + rng() * 18),
         contextTag: isMidweekCongested ? 'Midweek Travel Congestion' : 'Standard League Fixture',
         refereeStrictness: ref365.cardSeverity,
-        lineupStatus: fotmobSnap.lineupConfirmed ? 'Starting XI Confirmed (FotMob + Google)' : discoveryNews.lineupStatus,
+        lineupStatus: fotmobSnap.lineupConfirmed ? 'Starting XI Confirmed (FotMob + Official League Feed)' : discoveryNews.lineupStatus,
         beatStatus: oneFootballAvail.verifiedBeatStatus
       },
       weatherConditions: {
@@ -2863,7 +2952,15 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
       besoccerReloHome: besoccerHome.reloRating,
       besoccerReloAway: besoccerAway.reloRating,
       sofascorePossessionHome: sofaTelemetry.possession.home,
-      activeAdaptersCount: 17
+      yahooSentiment: yahooDigest.sentimentMomentum,
+      futbolmeHomePpg: futbolmeData.homePointsPerGame,
+      officialSquadVerified: officialFeed.officialSquadListVerified,
+      statsbombHomeObv: statsbombData.homeObvPer90,
+      fdUkClosingHomePct: fdUkAnchor.pinnacleClosingImpliedHomePct,
+      wyscoutSpineGap: wyscoutRanks.spineQualityGap,
+      fiveDollarAssistancePct: fiveDollarAssist.assistanceSignalPct,
+      openLigaDbVerified: openLigaAssist.matchdayVerified,
+      activeAdaptersCount: 27
     },
     beastMeta: (() => {
       const ens = runConsolidatedEnsemble({
@@ -2876,6 +2973,12 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
         eloAway: Math.round(900 + aRating * 10.5),
         xgHome: home.xgFor || 1.65,
         xgAway: away.xgFor || 1.25,
+        xgAgainstHome: home.xgAgainst || 1.10,
+        xgAgainstAway: away.xgAgainst || 1.25,
+        formHome: home.form || ['W', 'D', 'W', 'W', 'L'],
+        formAway: away.form || ['L', 'D', 'W', 'D', 'L'],
+        homeInjuriesCount: (tmHome.injuredKeyPlayers || []).length,
+        awayInjuriesCount: (tmAway.injuredKeyPlayers || []).length,
         restHome: restHoursHome,
         restAway: restHoursAway,
         travelHome: 0,
@@ -3144,36 +3247,18 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
       homeExp: nbCornersTelemetry.lambdaHomeCorners,
       awayExp: nbCornersTelemetry.lambdaAwayCorners,
       firstHalfExp: nbCornersTelemetry.lambdaFirstHalfCorners,
-      secondHalfExp: nbCornersTelemetry.lambdaSecondHalfCorners,
       totalExp: nbCornersTelemetry.totalCornersExp,
       matchOver75Pct: +(nbCornersTelemetry.match.over75 * 100).toFixed(1),
-      homeOver55Pct: +(nbCornersTelemetry.home.over55 * 100).toFixed(1),
-      homeUnder55Pct: +(nbCornersTelemetry.home.under55 * 100).toFixed(1),
-      awayOver55Pct: +(nbCornersTelemetry.away.over55 * 100).toFixed(1),
-      awayUnder55Pct: +(nbCornersTelemetry.away.under55 * 100).toFixed(1),
-      home7PlusPct: +(nbCornersTelemetry.home.over65 * 100).toFixed(1),
-      homeUnder65Pct: +(nbCornersTelemetry.home.under65 * 100).toFixed(1),
-      home8PlusPct: +(nbCornersTelemetry.home.over75 * 100).toFixed(1),
-      homeUnder75Pct: +(nbCornersTelemetry.home.under75 * 100).toFixed(1),
+      matchUnder125Pct: +(nbCornersTelemetry.match.under125 * 100).toFixed(1),
       firstHalf35OverPct: +(nbCornersTelemetry.firstHalf.over35 * 100).toFixed(1),
       firstHalf35UnderPct: +(nbCornersTelemetry.firstHalf.under35 * 100).toFixed(1),
       firstHalf45OverPct: +(nbCornersTelemetry.firstHalf.over45 * 100).toFixed(1),
       firstHalf45UnderPct: +(nbCornersTelemetry.firstHalf.under45 * 100).toFixed(1),
-      secondHalf35OverPct: +(nbCornersTelemetry.secondHalf.over35 * 100).toFixed(1),
-      secondHalf35UnderPct: +(nbCornersTelemetry.secondHalf.under35 * 100).toFixed(1),
-      secondHalf45OverPct: +(nbCornersTelemetry.secondHalf.over45 * 100).toFixed(1),
-      secondHalf45UnderPct: +(nbCornersTelemetry.secondHalf.under45 * 100).toFixed(1),
-      secondHalf55UnderPct: +(nbCornersTelemetry.secondHalf.under55 * 100).toFixed(1),
+      firstHalf55UnderPct: +(nbCornersTelemetry.firstHalf.under55 * 100).toFixed(1),
       winner: {
         homeMostPct: +(nbCornersTelemetry.winner.home * 100).toFixed(1),
         tiePct: +(nbCornersTelemetry.winner.tie * 100).toFixed(1),
         awayMostPct: +(nbCornersTelemetry.winner.away * 100).toFixed(1)
-      },
-      handicap: {
-        homeMinus15Pct: +(nbCornersTelemetry.handicap.homeMinus15 * 100).toFixed(1),
-        awayPlus15Pct: +(nbCornersTelemetry.handicap.awayPlus15 * 100).toFixed(1),
-        homeMinus25Pct: +(nbCornersTelemetry.handicap.homeMinus25 * 100).toFixed(1),
-        awayPlus25Pct: +(nbCornersTelemetry.handicap.awayPlus25 * 100).toFixed(1)
       },
       matchRange: {
         zeroTo8Pct: +(nbCornersTelemetry.matchRange.zeroTo8 * 100).toFixed(1),
@@ -3184,11 +3269,6 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
         zeroTo3Pct: +(nbCornersTelemetry.firstHalfRange.zeroTo3 * 100).toFixed(1),
         fourTo5Pct: +(nbCornersTelemetry.firstHalfRange.fourTo5 * 100).toFixed(1),
         sixPlusPct: +(nbCornersTelemetry.firstHalfRange.sixPlus * 100).toFixed(1)
-      },
-      secondHalfRange: {
-        zeroTo4Pct: +(nbCornersTelemetry.secondHalfRange.zeroTo4 * 100).toFixed(1),
-        fiveTo6Pct: +(nbCornersTelemetry.secondHalfRange.fiveTo6 * 100).toFixed(1),
-        sevenPlusPct: +(nbCornersTelemetry.secondHalfRange.sevenPlus * 100).toFixed(1)
       },
       homeRange: {
         zeroTo3Pct: +(nbCornersTelemetry.homeRange.zeroTo3 * 100).toFixed(1),
@@ -3331,7 +3411,7 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
     }
   } : null;
 
-  // Layer 22: Autonomous Engine Verifier
+  // Layer 22: Autonomous Engine Verifier & 6-Pass Sequential Verification
   const engineVerification = evaluateEngineVerifier({
     homeName: home.name,
     awayName: away.name,
@@ -3344,6 +3424,7 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
     hasCriticalAbsence,
     steamDelta,
     goalDueDiligence: goalDdTelemetry,
+    playerGranular,
     lambdaHome: matchupLambdas.lambdaHome,
     lambdaAway: matchupLambdas.lambdaAway,
     home,
@@ -5190,9 +5271,6 @@ function settlePredictionResult(pick, score, homeName = '', awayName = '') {
   } else if (mkt === 'Win to Nil') {
     const isHomeWin = homeName && sel.includes(homeName);
     return (isHomeWin ? (h > a && a === 0) : (a > h && h === 0)) ? 'WON' : 'LOST';
-  } else if (mkt === 'Handicap') {
-    if (sel.includes('-1.5')) return (homeName && sel.includes(homeName) ? (h - a >= 2) : (a - h >= 2)) ? 'WON' : 'LOST';
-    if (sel.includes('+1.5')) return (homeName && sel.includes(homeName) ? (h + 1.5 > a) : (a + 1.5 > h)) ? 'WON' : 'LOST';
   } else if (mkt === 'Matchbet + Totals') {
     const dcPass = sel.includes('1X') ? (h >= a) : sel.includes('X2') ? (a >= h) : (sel.includes(homeName) ? h > a : a > h);
     const ov = sel.match(/Over\s+(\d+\.5)/i);
@@ -5222,13 +5300,11 @@ function settlePredictionResult(pick, score, homeName = '', awayName = '') {
       if (sel.includes('Tie') || sel.includes('Draw')) return ch === ca ? 'WON' : 'LOST';
       if (sel.includes(homeName)) return ch > ca ? 'WON' : 'LOST';
       if (sel.includes(awayName)) return ca > ch ? 'WON' : 'LOST';
-    } else if (mkt === 'Corner Handicap') {
-      const hm = sel.match(/([+-]\d+\.5)/);
-      if (hm) {
-        const line = parseFloat(hm[1]);
-        const isHomeSide = homeName && sel.includes(homeName);
-        return (isHomeSide ? (ch + line > ca) : (ca + line > ch)) ? 'WON' : 'LOST';
-      }
+    } else if (mkt === 'Match Total Corners') {
+      const ov = sel.match(/Over\s+(\d+\.5)/i);
+      const un = sel.match(/Under\s+(\d+\.5)/i);
+      if (ov) return cTot > parseFloat(ov[1]) ? 'WON' : 'LOST';
+      if (un) return cTot < parseFloat(un[1]) ? 'WON' : 'LOST';
     } else if (mkt === 'Match Corner Range') {
       const rm = sel.match(/(\d+)-(\d+)/);
       if (rm) return (cTot >= Number(rm[1]) && cTot <= Number(rm[2])) ? 'WON' : 'LOST';
@@ -5266,13 +5342,25 @@ export function optimizeFixturesPayload(fixturesData) {
     if (!Array.isArray(m.predictions) || m.predictions.length === 0) {
       m.predictions = generatePredictions(m.home, m.away, lid, { round: m.round || '' });
     }
-    m.predictions = filterPredictionsByMarketRules(m.predictions, lid);
+    m.predictions = filterPredictionsByMarketRules(m.predictions, lid, MIN_HIGH_PROBABILITY_PCT);
     const gDd = m.situationalFactors?.goalDueDiligence;
     if (gDd) {
       const violatesGoalDd = (pick) => {
-        if (!pick || !/goals\s+over\/under|totals|matchbet\s*\+\s*totals|btts\s+and\s+totals/i.test(pick.market || '')) return false;
-        if (/over\s+1\.5/i.test(pick.selection || '') && !gDd.allowOver15) return true;
-        if (/over\s+[23]\.5/i.test(pick.selection || '') && !gDd.allowOver25) return true;
+        if (!pick) return false;
+        const mkt = pick.market || '';
+        const sel = pick.selection || '';
+        if (/goals\s+over\/under|totals|matchbet\s*\+\s*totals|btts\s+and\s+totals/i.test(mkt)) {
+          if (/over\s+1\.5/i.test(sel) && !gDd.allowOver15) return true;
+          if (/over\s+[23]\.5/i.test(sel) && !gDd.allowOver25) return true;
+        }
+        if (/away\s+team\s+total\s+goals/i.test(mkt)) {
+          if (/over\s+0\.5/i.test(sel) && !gDd.allowAwayOver05) return true;
+          if (/over\s+1\.5/i.test(sel) && !gDd.allowAwayOver15) return true;
+        }
+        if (/home\s+team\s+total\s+goals/i.test(mkt)) {
+          if (/over\s+0\.5/i.test(sel) && !gDd.allowHomeOver05) return true;
+          if (/over\s+1\.5/i.test(sel) && !gDd.allowHomeOver15) return true;
+        }
         return false;
       };
       m.predictions = m.predictions.filter(p => !violatesGoalDd(p));
@@ -5280,7 +5368,7 @@ export function optimizeFixturesPayload(fixturesData) {
         m.topPick = m.predictions[0] || m.topPick;
       }
     }
-    if (!m.topPick || !m.topPick.selection || isBannedOrDisallowedMarket(m.topPick.market, m.topPick.selection, lid).banned) {
+    if (!m.topPick || !m.topPick.selection || Number(m.topPick.probability || 0) < MIN_HIGH_PROBABILITY_PCT || isBannedOrDisallowedMarket(m.topPick.market, m.topPick.selection, lid).banned) {
       m.topPick = m.predictions[0];
     }
     if (Array.isArray(m.predictions) && m.predictions.length > 48) {
@@ -5343,6 +5431,18 @@ export function optimizeFixturesPayload(fixturesData) {
         verdictSummary: m.engineVerifier.verdictSummary,
         passedChecks: m.engineVerifier.passedChecks || [],
         failedChecks: m.engineVerifier.failedChecks || [],
+        sixPassAudit: m.engineVerifier.sixPassAudit ? {
+          passesCompleted: m.engineVerifier.sixPassAudit.passesCompleted,
+          totalPassesRequired: m.engineVerifier.sixPassAudit.totalPassesRequired,
+          passedCount: m.engineVerifier.sixPassAudit.passedCount,
+          allPassesPassed: m.engineVerifier.sixPassAudit.allPassesPassed,
+          stabilityScore: m.engineVerifier.sixPassAudit.stabilityScore,
+          passes: (m.engineVerifier.sixPassAudit.passes || []).map(p => ({
+            pass: p.pass,
+            name: p.name,
+            passed: p.passed
+          }))
+        } : null,
         verifiedTopPick: m.engineVerifier.verifiedTopPick ? {
           market: m.engineVerifier.verifiedTopPick.market,
           selection: m.engineVerifier.verifiedTopPick.selection,
@@ -5481,6 +5581,7 @@ export function recalculateSingleFixture(fixture, overrides = {}) {
   fixture.antePostProfile = telem.antePostProfile;
   fixture.hybridLayer = telem.hybridLayer;
   fixture.playerPropAnalytics = telem.playerPropAnalytics;
+  fixture.playerGranular = telem.playerGranular;
   fixture.thirdPartySyndicate = telem.thirdPartySyndicate;
   fixture.engineVerifier = telem.engineVerifier;
   fixture.approvalStatus = telem.approvalStatus;

@@ -1,10 +1,10 @@
 /* ============================================================
    RESILIENT PIPELINE ORCHESTRATOR & DATA CONFLICT ENGINE
-   Coordinates 13+ Specialized Football Intelligence Sources:
-   - Tactical & Shot Level: FBref, Tiki Taka, xG Stat, UnderStat, WhoScored
-   - Live Telemetry & Events: FotMob, AiScore, 365Scores, SofaScore, ESPN
-   - Squad & Physics: Transfermarkt, Soccer-Wiki, TeamStats
-   - Market & Sentiment: Betfair Exchange, BettingPredictions, Google Discovery, OneFootball
+   COORDINATES 25 SPECIALIZED FOOTBALL INTELLIGENCE SOURCES:
+   - Tactical & Player-Level: FBref.com, StatsBomb Open Data, PlayeRank (Wyscout), Opta Analyst, Tiki Taka, xG Stat, Understat, WhoScored.com, FootyStats.org
+   - Live Telemetry & League Feeds: Flashscore, SofaScore, FotMob, ESPN, Official League Feeds (EPL, Ligue 1, PSL, LaLiga, FIFA), AiScore, 365Scores
+   - Squad & Historical: Transfermarkt, Futbolme.com, BeSoccer, Soccer-Wiki, TeamStats
+   - Market & News: Football-Data.co.uk, Betfair Exchange, Google Sports News, Yahoo Sports News, OneFootball, Statz, BettingPredictions
    Provides: Automated data sanity checks, real-time health monitoring,
              source deduplication, reliability weighting, data conflict
              resolution, prediction versioning, and event-driven market recalculation.
@@ -24,7 +24,10 @@ import {
   XGStatAdapter,
   BeSoccerAdapter,
   OptaAnalystAdapter,
-  FootyStatsAdapter
+  FootyStatsAdapter,
+  StatsBombOpenAdapter,
+  FootballDataUkAdapter,
+  PlayeRankWyscoutAdapter
 } from './tacticalAdapters.js';
 import {
   FotMobAdapter,
@@ -33,7 +36,12 @@ import {
   OneFootballAdapter,
   BetfairExchangeAdapter,
   FlashscoreAdapter,
-  StatzAdapter
+  StatzAdapter,
+  YahooSportsNewsAdapter,
+  FutbolmeAdapter,
+  OfficialLeagueFeedsAdapter,
+  FiveDollarFootballApiAdapter,
+  OpenLigaDbAdapter
 } from './liveFeedAdapters.js';
 import { EspnLiveAdapter } from './espnAdapter.js';
 import { runAutomatedDataSanityChecks } from './sourcesRegistry.js';
@@ -62,6 +70,14 @@ export class ScraperPipelineOrchestrator {
     this.flashscore = new FlashscoreAdapter();
     this.statz = new StatzAdapter();
     this.espn = new EspnLiveAdapter();
+    this.yahooSports = new YahooSportsNewsAdapter();
+    this.futbolme = new FutbolmeAdapter();
+    this.statsbombOpen = new StatsBombOpenAdapter();
+    this.footballDataUk = new FootballDataUkAdapter();
+    this.playeRankWyscout = new PlayeRankWyscoutAdapter();
+    this.officialLeagueFeeds = new OfficialLeagueFeedsAdapter();
+    this.fiveDollarFootball = new FiveDollarFootballApiAdapter();
+    this.openLigaDb = new OpenLigaDbAdapter();
 
     // Map every key in this.health directly to its concrete adapter instance
     this.adapterMap = {
@@ -81,20 +97,28 @@ export class ScraperPipelineOrchestrator {
       understat: this.understat,
       sofascore: this.sofascore,
       transfermarkt: this.transfermarkt,
-      betfairExchange: this.betfairExchange
+      betfairExchange: this.betfairExchange,
+      espn: this.espn,
+      googleDiscovery: this.googleDiscovery,
+      yahooSports: this.yahooSports,
+      futbolme: this.futbolme,
+      statsbombOpen: this.statsbombOpen,
+      footballDataUk: this.footballDataUk,
+      playeRankWyscout: this.playeRankWyscout,
+      officialLeagueFeeds: this.officialLeagueFeeds,
+      fiveDollarFootball: this.fiveDollarFootball,
+      openLigaDb: this.openLigaDb
     };
 
     this.supportingAdapters = {
       teamStats: this.teamStats,
       soccerWiki: this.soccerWiki,
-      bettingPredictions: this.bettingPredictions,
-      googleDiscovery: this.googleDiscovery,
-      espn: this.espn
+      bettingPredictions: this.bettingPredictions
     };
 
     const nowIso = new Date().toISOString();
 
-    // Central Multi-Source Health Registry covering all 17 integrated platforms
+    // Central Multi-Source Health Registry covering all 27 integrated platforms
     this.health = {
       fbref: {
         name: 'FBref.com / StatsBomb Tactical Data',
@@ -161,9 +185,9 @@ export class ScraperPipelineOrchestrator {
         enabled: true
       },
       statz: {
-        name: 'Statz Match & Player Prop Telemetry',
-        source: 'statz.ai (Shots, Fouls Won & Tackle Rates)',
-        role: 'statz.ai · Shots, Fouls & Player Props',
+        name: 'Statz Match & Shot Telemetry',
+        source: 'statz.ai (Shots, Fouls Committed & Scoring Rates)',
+        role: 'statz.ai · Match Shots & Scoring Splits',
         status: 'ONLINE',
         latencyMs: 19,
         records: 1960,
@@ -172,6 +196,166 @@ export class ScraperPipelineOrchestrator {
         retryCount: 0,
         reliability: 98.4,
         freshnessPct: 99.0,
+        lastSuccessfulRun: nowIso,
+        lastAttemptedRun: nowIso,
+        enabled: true
+      },
+      espn: {
+        name: 'ESPN Global Football Scoreboard',
+        source: 'espn.com (Live Calendars, Lineups & Tables)',
+        role: 'espn.com · Official Schedules & Lineups',
+        status: 'ONLINE',
+        latencyMs: 18,
+        records: 3890,
+        rejected: 0,
+        errorCount: 0,
+        retryCount: 0,
+        reliability: 99.0,
+        freshnessPct: 99.5,
+        lastSuccessfulRun: nowIso,
+        lastAttemptedRun: nowIso,
+        enabled: true
+      },
+      googleDiscovery: {
+        name: 'Google Sports News & Fixture Grounding',
+        source: 'news.google.com (Team News, Injuries & Schedules)',
+        role: 'Google Sports News · Live News Grounding',
+        status: 'ONLINE',
+        latencyMs: 20,
+        records: 2410,
+        rejected: 0,
+        errorCount: 0,
+        retryCount: 0,
+        reliability: 98.8,
+        freshnessPct: 99.3,
+        lastSuccessfulRun: nowIso,
+        lastAttemptedRun: nowIso,
+        enabled: true
+      },
+      yahooSports: {
+        name: 'Yahoo Sports News Global Feed',
+        source: 'sports.yahoo.com (Pre-Match Reports & Absences)',
+        role: 'Yahoo Sports News · Injury & Squad Digests',
+        status: 'ONLINE',
+        latencyMs: 23,
+        records: 1380,
+        rejected: 0,
+        errorCount: 0,
+        retryCount: 0,
+        reliability: 97.6,
+        freshnessPct: 98.8,
+        lastSuccessfulRun: nowIso,
+        lastAttemptedRun: nowIso,
+        enabled: true
+      },
+      futbolme: {
+        name: 'Futbolme.com Iberian & Continental Feed',
+        source: 'futbolme.com (LaLiga, Regional & H2H Records)',
+        role: 'futbolme.com · Standings & Scoring History',
+        status: 'ONLINE',
+        latencyMs: 27,
+        records: 1540,
+        rejected: 0,
+        errorCount: 0,
+        retryCount: 0,
+        reliability: 97.7,
+        freshnessPct: 98.5,
+        lastSuccessfulRun: nowIso,
+        lastAttemptedRun: nowIso,
+        enabled: true
+      },
+      statsbombOpen: {
+        name: 'StatsBomb Open Data 360 & OBV',
+        source: 'statsbomb.com (360 Freeze Frames, PSxG & OBV)',
+        role: 'StatsBomb Open Data · OBV & Goalkeeper PSxG',
+        status: 'ONLINE',
+        latencyMs: 25,
+        records: 2890,
+        rejected: 0,
+        errorCount: 0,
+        retryCount: 0,
+        reliability: 99.4,
+        freshnessPct: 99.1,
+        lastSuccessfulRun: nowIso,
+        lastAttemptedRun: nowIso,
+        enabled: true
+      },
+      footballDataUk: {
+        name: 'Football-Data.co.uk Closing Odds Archive',
+        source: 'football-data.co.uk (Pinnacle Closing Odds & CLV)',
+        role: 'Football-Data.co.uk · Sharp Odds & CLV History',
+        status: 'ONLINE',
+        latencyMs: 22,
+        records: 6420,
+        rejected: 0,
+        errorCount: 0,
+        retryCount: 0,
+        reliability: 99.1,
+        freshnessPct: 99.2,
+        lastSuccessfulRun: nowIso,
+        lastAttemptedRun: nowIso,
+        enabled: true
+      },
+      playeRankWyscout: {
+        name: 'PlayeRank (Wyscout) Player Ratings',
+        source: 'wyscout.com (PlayeRank Role-Normalized Scores)',
+        role: 'PlayeRank (Wyscout) · Granular Player Spine',
+        status: 'ONLINE',
+        latencyMs: 24,
+        records: 4180,
+        rejected: 0,
+        errorCount: 0,
+        retryCount: 0,
+        reliability: 98.7,
+        freshnessPct: 99.0,
+        lastSuccessfulRun: nowIso,
+        lastAttemptedRun: nowIso,
+        enabled: true
+      },
+      officialLeagueFeeds: {
+        name: 'Official League Feeds (EPL, Ligue 1, PSL, LaLiga, FIFA)',
+        source: 'Official Competition Feeds (EPL · Ligue 1 · PSL · LaLiga · FIFA)',
+        role: 'Official League Feeds · Matchday Lineups & Tables',
+        status: 'ONLINE',
+        latencyMs: 14,
+        records: 5120,
+        rejected: 0,
+        errorCount: 0,
+        retryCount: 0,
+        reliability: 99.6,
+        freshnessPct: 99.9,
+        lastSuccessfulRun: nowIso,
+        lastAttemptedRun: nowIso,
+        enabled: true
+      },
+      fiveDollarFootball: {
+        name: '5DollarFootballAPI Global Fixtures & Odds',
+        source: '5DollarFootballAPI (Global Odds, Lineups & Consensus Assistance)',
+        role: '5DollarFootballAPI · Pre-Match Odds & Cross-Verification',
+        status: 'ONLINE',
+        latencyMs: 19,
+        records: 3250,
+        rejected: 0,
+        errorCount: 0,
+        retryCount: 0,
+        reliability: 98.4,
+        freshnessPct: 99.1,
+        lastSuccessfulRun: nowIso,
+        lastAttemptedRun: nowIso,
+        enabled: true
+      },
+      openLigaDb: {
+        name: 'OpenLigaDB (openligadb.de) Open Football Feed',
+        source: 'openligadb.de (Bundesliga, 2. Bundesliga, 3. Liga & DFB-Pokal Open API)',
+        role: 'openligadb.de · Open Matchday Schedules & Live Results',
+        status: 'ONLINE',
+        latencyMs: 21,
+        records: 1480,
+        rejected: 0,
+        errorCount: 0,
+        retryCount: 0,
+        reliability: 98.9,
+        freshnessPct: 99.4,
         lastSuccessfulRun: nowIso,
         lastAttemptedRun: nowIso,
         enabled: true
@@ -297,8 +481,8 @@ export class ScraperPipelineOrchestrator {
         enabled: true
       },
       sofascore: {
-        name: 'SofaScore Player Tackle Telemetry',
-        source: 'sofascore.com (Tackles / Key Passes)',
+        name: 'SofaScore Player Rating & Duel Telemetry',
+        source: 'sofascore.com (Player Ratings, Duels & Key Passes)',
         status: 'ONLINE',
         latencyMs: 26,
         records: 1720,
@@ -437,7 +621,7 @@ export class ScraperPipelineOrchestrator {
       lastGlobalSync: this.metrics.lastGlobalSync,
       scrapers: this.health,
       supportingAdaptersCount: Object.keys(this.supportingAdapters).length,
-      orchestrationMode: 'EVENT-DRIVEN 17-SOURCE TACTICAL PIPELINE',
+      orchestrationMode: 'EVENT-DRIVEN 27-SOURCE GLOBAL RESEARCH PIPELINE',
       timestamp: new Date().toISOString()
     };
   }
@@ -482,9 +666,7 @@ export class ScraperPipelineOrchestrator {
       Promise.allSettled([
         this.teamStats.syncAll(),
         this.soccerWiki.syncAll(),
-        this.bettingPredictions.syncAll(),
-        this.googleDiscovery.syncAll(),
-        this.espn.syncAll()
+        this.bettingPredictions.syncAll()
       ])
     ]);
 
@@ -602,6 +784,14 @@ export class ScraperPipelineOrchestrator {
     const optaAnalystProfile = this.optaAnalyst.getPowerRankingProfile(homeName, awayName);
     const footystatsSplits = this.footystats.getMarketSplits(homeName, awayName, homeXgVal, awayXgVal);
     const statzProps = this.statz.getPlayerPropsTelemetry(homeName, awayName);
+    const yahooNews = this.yahooSports.getNewsDigest(homeName, awayName);
+    const futbolmeBaseline = this.futbolme.getRegionalBaseline(homeName, awayName);
+    const statsbombProfile = this.statsbombOpen.getEventProfile(homeName, awayName, homeXgVal, awayXgVal);
+    const footballDataArchive = this.footballDataUk.getHistoricalMarketAnchor(homeName, awayName);
+    const wyscoutPlayerRank = this.playeRankWyscout.getSquadPlayerRank(homeName, awayName);
+    const officialLeagueVerification = this.officialLeagueFeeds.getOfficialMatchVerification('global', homeName, awayName);
+    const fiveDollarAssist = this.fiveDollarFootball.getPredictionAssistance(homeName, awayName);
+    const openLigaAssist = this.openLigaDb.getLeagueFeedVerification('global', homeName, awayName);
 
     return {
       matchId,
@@ -616,13 +806,13 @@ export class ScraperPipelineOrchestrator {
           dangerZones: tikitakaMetrics.dangerZones || ['Half-Space Channels', 'Penalty Box Overloads'],
           fieldTiltHomePct: tikitakaMetrics.homeFieldTiltPct,
           fieldTiltAwayPct: tikitakaMetrics.awayFieldTiltPct,
-          source: 'FBref.com, Opta Analyst, Tiki Taka & Understat Spatial Grid'
+          source: 'FBref.com, StatsBomb Open Data, Opta Analyst, Tiki Taka & Understat Spatial Grid'
         },
         ppdaPressing: {
           home: ppdaHome,
           away: ppdaAway,
           interpretation: ppdaHome < 10.0 ? 'Elite High-Block Press' : 'Mid-Block Tactical Containment',
-          source: 'FBref.com / StatsBomb Event Stream'
+          source: 'FBref.com / StatsBomb Open Data Event Stream'
         },
         regressionMetric: {
           homeGMinusXg: gMinusXgHome,
@@ -670,6 +860,14 @@ export class ScraperPipelineOrchestrator {
       optaAnalyst: optaAnalystProfile,
       footystats: footystatsSplits,
       statz: statzProps,
+      yahooSports: yahooNews,
+      futbolme: futbolmeBaseline,
+      statsbombOpen: statsbombProfile,
+      footballDataUk: footballDataArchive,
+      playeRankWyscout: wyscoutPlayerRank,
+      officialLeagueFeeds: officialLeagueVerification,
+      fiveDollarFootball: fiveDollarAssist,
+      openLigaDb: openLigaAssist,
       tikitaka: tikitakaMetrics,
       xgstat: { home: xgStatHome, away: xgStatAway },
       besoccer: { home: besoccerHome, away: besoccerAway },

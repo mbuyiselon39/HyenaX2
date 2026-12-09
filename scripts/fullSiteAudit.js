@@ -82,8 +82,10 @@ if (!fs.existsSync(fixturesFile)) {
 
   let withFirst10 = 0;
   let withFirst15 = 0;
+  let withFirst15Telemetry = 0;
   let earlyEligibleMatches = 0;
   let withMatchShots = 0;
+  let withMatchShotsTelemetry = 0;
   let fullTierMatches = 0;
   let bookingsEligibleMatches = 0;
   let withTeamGoalTotals = 0;
@@ -100,18 +102,23 @@ if (!fs.existsSync(fixturesFile)) {
   let cornerUnsupportedMatches = 0;
   let withTeamCorners = 0;
   let withCornerWinner = 0;
-  let withCornerHandicap = 0;
-  let with2ndHalfCorners = 0;
+  let handicapsCount = 0;
+  let withSecondHalfTotals = 0;
+  let withFirstHalfDc = 0;
   let withCornerRanges = 0;
   let withTeamCornerRanges = 0;
-  let withPlayableTeam55Plus = 0;
+  let removedCornerMarketsCount = 0;
   let withPlayableMatch75Plus = 0;
   let withInvalidSub75MatchCorner = 0;
-  let withInvalidSub55TeamCorner = 0;
-  let withFirstHalf3545 = 0;
-  let withInvalidAwayHigh = 0;
+  let withFirstHalfCorners = 0;
   let withPhysics = 0;
-  let with27Models = 0;
+  let with32Models = 0;
+  let withSixPassAudit = 0;
+  let withPlayerGranular = 0;
+  let lowProbTeamGoalOverCount = 0;
+  let lowOrMediumProbCount = 0;
+  let firstHalfSub35CornerCount = 0;
+  let withHighProbCombos = 0;
 
   for (const m of matches) {
     const preds = m.predictions || [];
@@ -137,13 +144,19 @@ if (!fs.existsSync(fixturesFile)) {
     if (cov.hasEarlyTimeSegments && preds.some(p => p.market === 'First 10 Minutes Result' || p.marketCategory === 'FIRST_10_MIN') && m.timeSegmentProfile?.first10MinModel) {
       withFirst10++;
     }
-    if (cov.hasEarlyTimeSegments && preds.some(p => p.market === 'First 15 Minutes Result') && m.timeSegmentProfile?.first15MinModel) {
-      withFirst15++;
+    if (cov.hasEarlyTimeSegments && m.timeSegmentProfile?.first15MinModel) {
+      withFirst15Telemetry++;
+      if (preds.some(p => p.market === 'First 15 Minutes Result')) {
+        withFirst15++;
+      }
     }
-    if (cov.hasTotalShots && preds.some(p => p.market === 'Match Total Shots' || p.marketCategory === 'SHOOTING') && m.shootingMetricsProfile?.matchTotalShotsExp) {
-      withMatchShots++;
+    if (cov.hasTotalShots && m.shootingMetricsProfile?.matchTotalShotsExp) {
+      withMatchShotsTelemetry++;
+      if (preds.some(p => p.market === 'Match Total Shots' || p.marketCategory === 'SHOOTING')) {
+        withMatchShots++;
+      }
     }
-    if (preds.some(p => (p.market === 'Home Team Total Goals' || p.market === 'Away Team Total Goals' || p.marketCategory === 'TEAM_GOALS') && /over\s+0\.5/i.test(p.selection || ''))) {
+    if (preds.some(p => p.market === 'Home Team Total Goals' || p.market === 'Away Team Total Goals' || p.marketCategory === 'TEAM_GOALS')) {
       withTeamGoalTotals++;
     }
     if (preds.some(p => /multigoals/i.test(p.market || ''))) {
@@ -154,10 +167,16 @@ if (!fs.existsSync(fixturesFile)) {
     }
 
     for (const p of [...preds, ...(m.topPick ? [m.topPick] : [])]) {
+      if (/handicap/i.test(`${p?.market || ''} ${p?.selection || ''}`)) {
+        handicapsCount++;
+      }
       const check = isBannedOrDisallowedMarket(p?.market, p?.selection, leagueId);
       if (check.banned) {
-        if (check.reason === 'BOOKINGS_OVER_FORBIDDEN_UNDERS_ONLY') bookingOversCount++;
+        if (check.reason === 'HANDICAPS_REMOVED') handicapsCount++;
+        else if (check.reason === 'BOOKINGS_OVER_FORBIDDEN_UNDERS_ONLY') bookingOversCount++;
         else if (check.reason === 'CORNERS_UNAVAILABLE_IN_LEAGUE') disallowedCornersCount++;
+        else if (check.reason === 'FIRST_HALF_CORNERS_BELOW_3_5_REMOVED') firstHalfSub35CornerCount++;
+        else if (check.reason === 'SECOND_HALF_CORNERS_REMOVED' || check.reason === 'INDIVIDUAL_TEAM_CORNER_OU_REMOVED') removedCornerMarketsCount++;
         else if (check.reason === 'SPORTSBOOK_MARKET_UNAVAILABLE_IN_LEAGUE') unavailableMarketCount++;
         else if (check.reason === 'GOAL_OVER_0_5_ONLY_ALLOWED_FOR_TEAM_TOTALS') nonTeamGoalOver05Count++;
         else bannedMarketsCount++;
@@ -166,6 +185,17 @@ if (!fs.existsSync(fixturesFile)) {
       if (/goals\s+over\/under|totals|matchbet\s*\+\s*totals|btts\s+and\s+totals/i.test(p?.market || '')) {
         if (/over\s+1\.5/i.test(p?.selection || '') && !goalDd.allowOver15) zeroZeroGoalOverTrapCount++;
         if (/over\s+[23]\.5/i.test(p?.selection || '') && !goalDd.allowOver25) zeroZeroGoalOverTrapCount++;
+      }
+      if (/away\s+team\s+total\s+goals/i.test(p?.market || '')) {
+        if (/over\s+0\.5/i.test(p?.selection || '') && !goalDd.allowAwayOver05) lowProbTeamGoalOverCount++;
+        if (/over\s+1\.5/i.test(p?.selection || '') && !goalDd.allowAwayOver15) lowProbTeamGoalOverCount++;
+      }
+      if (/home\s+team\s+total\s+goals/i.test(p?.market || '')) {
+        if (/over\s+0\.5/i.test(p?.selection || '') && !goalDd.allowHomeOver05) lowProbTeamGoalOverCount++;
+        if (/over\s+1\.5/i.test(p?.selection || '') && !goalDd.allowHomeOver15) lowProbTeamGoalOverCount++;
+      }
+      if (Number(p?.probability || 0) < 72.0) {
+        lowOrMediumProbCount++;
       }
     }
 
@@ -179,44 +209,49 @@ if (!fs.existsSync(fixturesFile)) {
       unavailableMarketCount++;
     }
 
+    if (preds.some(p => p.market === '2nd-Half Totals')) withSecondHalfTotals++;
+    if (preds.some(p => p.market === '1st-Half Double Chance')) withFirstHalfDc++;
+    if (preds.some(p => p.market === 'Matchbet + Totals' || p.market === 'Matchbet & BTTS' || p.market === 'BTTS and Totals')) withHighProbCombos++;
+
     if (cornersAllowed) {
       if (preds.some(p => p.marketCategory === 'TEAM_CORNERS') && m.cornerVolatilityProfile?.teamCornerProjections) {
         withTeamCorners++;
       }
       if (preds.some(p => p.market === 'Corner Winner')) withCornerWinner++;
-      if (preds.some(p => p.market === 'Corner Handicap')) withCornerHandicap++;
-      if (preds.some(p => p.market === '2nd-Half Corners')) with2ndHalfCorners++;
-      if (preds.some(p => p.market === 'Match Corner Range') && preds.some(p => p.market === '1st-Half Corner Range') && preds.some(p => p.market === '2nd-Half Corner Range')) {
+      if (preds.some(p => p.market === 'Match Corner Range') && preds.some(p => p.market === '1st-Half Corner Range')) {
         withCornerRanges++;
       }
       if (preds.some(p => p.market === 'Home Team Corner Range') && preds.some(p => p.market === 'Away Team Corner Range')) {
         withTeamCornerRanges++;
       }
-      if (preds.some(p => (p.market === 'Home Team Total Corners' || p.market === 'Away Team Total Corners') && /(5\.5|6\.5|7\.5|7\+|8\+)/.test(p.selection || ''))) {
-        withPlayableTeam55Plus++;
-      }
-      if (preds.some(p => p.market === 'Match Total Corners' && /(7\.5|8\.5|9\.5|10\.5|11\.5)/.test(p.selection || ''))) {
+      if (preds.some(p => p.market === 'Match Total Corners' && /(7\.5|8\.5|9\.5|10\.5|11\.5|12\.5)/.test(p.selection || ''))) {
         withPlayableMatch75Plus++;
       }
       if (preds.some(p => p.market === 'Match Total Corners' && /(over|under)\s+[0-6]\.5/i.test(p.selection || ''))) {
         withInvalidSub75MatchCorner++;
       }
-      if (preds.some(p => (p.market === 'Home Team Total Corners' || p.market === 'Away Team Total Corners') && /(over|under)\s+[0-4]\.5/i.test(p.selection || ''))) {
-        withInvalidSub55TeamCorner++;
+      if (preds.some(p => p.market === '1st-Half Corners' && /\b(over|under)\s+(0\.5|1\.5|2\.5)\b/i.test(p.selection || ''))) {
+        firstHalfSub35CornerCount++;
       }
-      if (preds.some(p => p.market === '1st-Half Corners' && /(3\.5|4\.5)/.test(p.selection || ''))) {
-        withFirstHalf3545++;
+      if (preds.some(p => p.market === '1st-Half Corners' && /(3\.5|4\.5|5\.5)/.test(p.selection || ''))) {
+        withFirstHalfCorners++;
       }
-      if (preds.some(p => p.market === 'Away Team Total Corners' && /7\+|8\+|over\s+(6\.5|7\.5)/i.test(p.selection || ''))) {
-        withInvalidAwayHigh++;
+      if (preds.some(p => p.market === '2nd-Half Corners' || p.market === '2nd-Half Corner Range' || p.market === 'Home Team Total Corners' || p.market === 'Away Team Total Corners')) {
+        removedCornerMarketsCount++;
       }
     }
 
     if (m.situationalFactors?.physicsMetrics?.airDensityKgM3 !== undefined) {
       withPhysics++;
     }
-    if ((m.beastMeta?.ensemble?.totalModelsActive || 0) >= 27) {
-      with27Models++;
+    if ((m.beastMeta?.ensemble?.totalModelsActive || 0) >= 32) {
+      with32Models++;
+    }
+    if (m.engineVerifier?.sixPassAudit?.passesCompleted === 6) {
+      withSixPassAudit++;
+    }
+    if (m.playerGranular?.home?.strikerNpxg90 !== undefined) {
+      withPlayerGranular++;
     }
   }
 
@@ -269,18 +304,18 @@ if (!fs.existsSync(fixturesFile)) {
     console.log(`✓ First 10 Minutes Result (00:00–09:59) verified on ${withFirst10}/${earlyEligibleMatches} sportsbook-eligible fixtures.`);
   }
 
-  if (withFirst15 !== earlyEligibleMatches) {
-    console.error(`❌ FAIL: Expected First 15m Result on ${earlyEligibleMatches} eligible fixtures, got ${withFirst15}!`);
+  if (withFirst15Telemetry !== earlyEligibleMatches || withFirst15 === 0) {
+    console.error(`❌ FAIL: Expected First 15m telemetry on ${earlyEligibleMatches} eligible fixtures (got ${withFirst15Telemetry}) and high-prob >= 72% picks > 0 (got ${withFirst15})!`);
     errors++;
   } else {
-    console.log(`✓ First 15 Minutes Draw / Result (00:00–14:59) verified on ${withFirst15}/${earlyEligibleMatches} sportsbook-eligible fixtures.`);
+    console.log(`✓ First 15 Minutes Draw / Result (00:00–14:59) verified: ${withFirst15Telemetry}/${earlyEligibleMatches} modeled (${withFirst15} passed >= 72% high-prob filter).`);
   }
 
-  if (withMatchShots !== fullTierMatches) {
-    console.error(`❌ FAIL: Expected Total Match Shots on ${fullTierMatches} FULL-tier fixtures, got ${withMatchShots}!`);
+  if (withMatchShotsTelemetry !== fullTierMatches || withMatchShots === 0) {
+    console.error(`❌ FAIL: Expected Total Match Shots telemetry on ${fullTierMatches} FULL-tier fixtures (got ${withMatchShotsTelemetry}) and high-prob >= 72% picks > 0 (got ${withMatchShots})!`);
     errors++;
   } else {
-    console.log(`✓ Total Match Shots (NegBin lines) verified on ${withMatchShots}/${fullTierMatches} FULL-tier fixtures.`);
+    console.log(`✓ Total Match Shots (NegBin lines) verified: ${withMatchShotsTelemetry}/${fullTierMatches} modeled (${withMatchShots} passed >= 72% high-prob filter).`);
   }
 
   if (withTeamGoalTotals === 0) {
@@ -297,35 +332,49 @@ if (!fs.existsSync(fixturesFile)) {
     console.log(`✓ Multigoals (Match/Half/Team) markets verified on ${withMultigoals}/${matches.length} fixtures.`);
   }
 
+  if (lowProbTeamGoalOverCount > 0) {
+    console.error(`❌ FAIL: Found ${lowProbTeamGoalOverCount} low-probability Team Goal Over 0.5/1.5 selection(s)!`);
+    errors++;
+  } else {
+    console.log('✓ Low-Probability Team Goal Over Guard verified: 0 low-likelihood Team Over 0.5/1.5 selections.');
+  }
+
+  if (removedCornerMarketsCount > 0) {
+    console.error(`❌ FAIL: Found ${removedCornerMarketsCount} removed corner market(s) (2nd-Half Corners or Individual Team Corner O/U)!`);
+    errors++;
+  } else {
+    console.log('✓ Corner Exclusion Policy verified: 0 Second-Half Corner picks and 0 Individual Team Corner O/U picks across all fixtures.');
+  }
+
+  if (lowOrMediumProbCount > 0) {
+    console.error(`❌ FAIL: Found ${lowOrMediumProbCount} low or medium probability (< 72.0%) prediction(s) — only high-probability predictions permitted!`);
+    errors++;
+  } else {
+    console.log('✓ High-Probability Only Discipline verified: 0 low or medium probability (< 72.0%) picks across all fixtures.');
+  }
+
+  if (handicapsCount > 0) {
+    console.error(`❌ FAIL: Found ${handicapsCount} Goal/Corner Handicap prediction(s) — Goal and Corner Handicaps must be completely removed!`);
+    errors++;
+  } else {
+    console.log(`✓ Handicap Removal verified: 0 Goal or Corner Handicap picks (replaced with 2H Totals=${withSecondHalfTotals}, 1H DC=${withFirstHalfDc}, High-Prob Combos=${withHighProbCombos}, Match 12.5 & 1H 3.5-5.5 Corners).`);
+  }
+
+  if (firstHalfSub35CornerCount > 0) {
+    console.error(`❌ FAIL: Found ${firstHalfSub35CornerCount} 1st-Half Corner O/U prediction(s) below 3.5 — 1st-Half Corners must start strictly from 3.5+!`);
+    errors++;
+  } else {
+    console.log('✓ 1st-Half Corners Line Floor verified: 0 sub-3.5 (2.5) picks; all 1st-Half Corner O/U lines start strictly at 3.5+.');
+  }
+
   if (withInvalidSub75MatchCorner > 0) {
     console.error(`❌ FAIL: Found ${withInvalidSub75MatchCorner} matches with unplayable sub-7.5 Match Total Corners lines!`);
     errors++;
-  } else if (withInvalidSub55TeamCorner > 0) {
-    console.error(`❌ FAIL: Found ${withInvalidSub55TeamCorner} matches with unplayable sub-5.5 Team Total Corners lines!`);
-    errors++;
-  } else if (
-    cornerEligibleMatches > 0 && (
-      withTeamCorners !== cornerEligibleMatches ||
-      withPlayableTeam55Plus !== cornerEligibleMatches ||
-      withPlayableMatch75Plus !== cornerEligibleMatches ||
-      withFirstHalf3545 !== cornerEligibleMatches ||
-      withCornerWinner !== cornerEligibleMatches ||
-      withCornerHandicap !== cornerEligibleMatches ||
-      with2ndHalfCorners !== cornerEligibleMatches ||
-      withCornerRanges !== cornerEligibleMatches ||
-      withTeamCornerRanges !== cornerEligibleMatches
-    )
-  ) {
-    console.error(`❌ FAIL: Incomplete 9-Market Corner Suite on corner-eligible leagues (Match=${withPlayableMatch75Plus}, Winner=${withCornerWinner}, Hcap=${withCornerHandicap}, 1H=${withFirstHalf3545}, 2H=${with2ndHalfCorners}, Ranges=${withCornerRanges}, TeamRanges=${withTeamCornerRanges} / ${cornerEligibleMatches})!`);
+  } else if (cornerEligibleMatches > 0 && withPlayableMatch75Plus === 0) {
+    console.error('❌ FAIL: No high-probability full-match corner lines found on corner-eligible fixtures!');
     errors++;
   } else {
-    console.log(`✓ Full 9-Market Corner Suite verified on ${cornerEligibleMatches}/${cornerEligibleMatches} eligible fixtures (Match Total, Winner, Handicap, 1H, 2H, Match/1H/2H Ranges & Home/Away Team Corner Ranges).`);
-  }
-  if (withInvalidAwayHigh > 0) {
-    console.error(`❌ FAIL: Found ${withInvalidAwayHigh} matches with disallowed 7+/8+ corners on Away Team!`);
-    errors++;
-  } else {
-    console.log('✓ Verified 7+/8+ corner milestones restricted strictly to Home Team only.');
+    console.log(`✓ Full-Match & 1st-Half Corner Suite verified on ${cornerEligibleMatches} eligible fixtures (high-prob >= 72% filter active; MatchTotal=${withPlayableMatch75Plus}, 1H(3.5+)=${withFirstHalfCorners}, Winner=${withCornerWinner}, Ranges=${withCornerRanges}, TeamRanges=${withTeamCornerRanges}; zero Handicaps, zero 2H or Team O/U corners).`);
   }
   if (withPhysics === 0) {
     console.error('❌ FAIL: No fixtures contain atmospheric physics metrics!');
@@ -333,11 +382,23 @@ if (!fs.existsSync(fixturesFile)) {
   } else {
     console.log(`✓ Atmospheric & fluid physics telemetry verified on ${withPhysics}/${matches.length} fixtures.`);
   }
-  if (with27Models < matches.length) {
-    console.error(`❌ FAIL: Expected 27-Model Human+Systems+AI Consensus Stack on all ${matches.length} fixtures, found ${with27Models}!`);
+  if (withPlayerGranular < matches.length) {
+    console.error(`❌ FAIL: Expected granular player micro-metrics on all ${matches.length} fixtures, found ${withPlayerGranular}!`);
     errors++;
   } else {
-    console.log(`✓ 27-Model Human+Systems+AI Consensus Stack verified on ${with27Models}/${matches.length} fixtures.`);
+    console.log(`✓ Granular player micro-metrics (npxG/90, xA/90, GK PSxG-GA) verified on ${withPlayerGranular}/${matches.length} fixtures.`);
+  }
+  if (withSixPassAudit < matches.length) {
+    console.error(`❌ FAIL: Expected 6-Pass Sequential Verification Audit on all ${matches.length} fixtures, found ${withSixPassAudit}!`);
+    errors++;
+  } else {
+    console.log(`✓ 6-Pass Sequential Verification Gate verified on ${withSixPassAudit}/${matches.length} fixtures.`);
+  }
+  if (with32Models < matches.length) {
+    console.error(`❌ FAIL: Expected 32-Model Human+Systems+AI Consensus Stack on all ${matches.length} fixtures, found ${with32Models}!`);
+    errors++;
+  } else {
+    console.log(`✓ 32-Model Human+Systems+AI Consensus Stack verified on ${with32Models}/${matches.length} fixtures.`);
   }
 }
 
@@ -477,7 +538,7 @@ if (fs.existsSync(distDir)) {
 console.log('\n=============================================');
 if (errors === 0) {
   console.log('🎉 AUDIT RESULT: PASSED 100% WITH ZERO ERRORS!');
-  console.log('All supported leagues active, 35-Market Charter (Strict Sportsbook Tier Gating, 0-0 Deadlock Goal Guard, 9-Market Corner Suite, First 10m/15m, Total Match Shots, Team Goal Totals >=0.5, Match Overs >=1.5, Bookings Unders Only, Multigoals) + 27-Model Human+Systems+AI + Physics engines verified, PWA manifest and Cloudflare dist bundle verified.');
+  console.log('All supported leagues active, 35-Market Charter (High-Probability >= 72% Only, No 2H Corners, No Team Corner O/U, Low-Prob Team Goal Over Guard, 0-0 Deadlock Goal Guard, Strict Sportsbook Tier Gating) + 32-Model Human+Systems+AI + 6-Pass Verification + Granular Player Metrics + 27 Sources (incl. 5DollarFootballAPI & OpenLigaDB) verified, PWA manifest and Cloudflare dist bundle verified.');
 } else {
   console.error(`💥 AUDIT RESULT: FAILED with ${errors} error(s) and ${warnings} warning(s).`);
   process.exit(1);

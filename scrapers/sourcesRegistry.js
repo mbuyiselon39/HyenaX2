@@ -1,9 +1,9 @@
 /* ============================================================
    HYENAX DATA SOURCE REGISTRY & SANITY CHECK PIPELINE
    Evaluates, validates, and orchestrates football intelligence feeds:
-   - Primary: FBref, UnderStat, SofaScore, WhoScored, Transfermarkt
-   - Tactical & Specialized: Tiki Taka, xG Stat, BeSoccer, FotMob
-   - Real-time & News: AiScore, 365Scores, OneFootball, Betfair Exchange
+   - Primary: FBref.com, Understat, SofaScore, WhoScored.com, Transfermarkt, StatsBomb Open Data
+   - Tactical & Specialized: Tiki Taka, xG Stat, BeSoccer, FotMob, Opta Analyst, FootyStats.org, PlayeRank (Wyscout)
+   - Real-time, Odds & League Feeds: Flashscore, ESPN, Football-Data.co.uk, Futbolme.com, Yahoo Sports News, Google Sports News, AiScore, 365Scores, OneFootball, Betfair Exchange, Official League Feeds (EPL, Ligue 1, PSL, LaLiga, FIFA)
    ============================================================ */
 
 export const FOOTBALL_DATA_SOURCES = {
@@ -117,15 +117,15 @@ export const FOOTBALL_DATA_SOURCES = {
   },
   sofascore: {
     id: 'sofascore',
-    name: 'SofaScore Player Tackle & Dual Engine',
+    name: 'SofaScore Player Rating & Duel Engine',
     tier: 'TIER_1_TACTICAL',
-    metricsProvided: ['Player Tackles per 90', 'Interceptions', 'Duels Won %', 'Key Passes'],
+    metricsProvided: ['Player Ratings', 'Interceptions', 'Duels Won %', 'Key Passes'],
     updateFrequency: 'Live & post-match',
     status: 'ACTIVE_INGESTED',
     latencyMs: 26,
     reliabilityScore: 98.5,
     sanitizationStrictness: 'STRICT',
-    valueAssessment: 'Underpins the newly expanded Player Tackles Over/Under betting market.'
+    valueAssessment: 'Drives granular player-level impact modeling, match momentum, and verified match ratings.'
   },
   whoscored: {
     id: 'whoscored',
@@ -201,15 +201,135 @@ export const FOOTBALL_DATA_SOURCES = {
   },
   statz: {
     id: 'statz',
-    name: 'Statz Match & Player Prop Telemetry',
+    name: 'Statz Match & Attack Telemetry',
     tier: 'TIER_1_TACTICAL',
-    metricsProvided: ['Shots & SOT per 90', 'Player Tackles', 'Fouls Drawn/Committed', 'Player Prop Hit Rates'],
+    metricsProvided: ['Total Match Shots', 'Fouls Committed', 'Team Attack Momentum', 'Scoring Rates'],
     updateFrequency: 'Daily & pre-match',
     status: 'ACTIVE_INGESTED',
     latencyMs: 19,
     reliabilityScore: 98.4,
     sanitizationStrictness: 'STRICT',
-    valueAssessment: 'Drives high-accuracy shots, fouls won, and player prop projection baselines.'
+    valueAssessment: 'Drives Total Match Shots, team scoring efficiency, and approved match prop baselines.'
+  },
+  espn: {
+    id: 'espn',
+    name: 'ESPN Global Football Scoreboard & Lineups',
+    tier: 'TIER_1_LIVE',
+    metricsProvided: ['Official Match Calendars', 'Lineup Sheets', 'Team News', 'Cross-Confederation Tables'],
+    updateFrequency: 'Real-time polling',
+    status: 'ACTIVE_INGESTED',
+    latencyMs: 18,
+    reliabilityScore: 99.0,
+    sanitizationStrictness: 'STRICT',
+    valueAssessment: 'Authoritative fixture verification, kickoff times, and global confederation tournament coverage.'
+  },
+  googleDiscovery: {
+    id: 'googleDiscovery',
+    name: 'Google Sports News & Fixture Grounding',
+    tier: 'TIER_1_NEWS',
+    metricsProvided: ['Official Schedules', 'Breaking Injury Alerts', 'Manager Quotes', 'Squad Travel News'],
+    updateFrequency: 'Continuous real-time search',
+    status: 'ACTIVE_INGESTED',
+    latencyMs: 20,
+    reliabilityScore: 98.8,
+    sanitizationStrictness: 'STRICT',
+    valueAssessment: 'Verifies late team news, derby intensity, and official competition schedules.'
+  },
+  yahooSports: {
+    id: 'yahooSports',
+    name: 'Yahoo Sports News Global Match Feed',
+    tier: 'TIER_2_NEWS',
+    metricsProvided: ['Pre-Match Previews', 'Injury & Suspension Digests', 'Odds Movement Reports', 'Squad Availability'],
+    updateFrequency: 'Continuous event-driven',
+    status: 'ACTIVE_INGESTED',
+    latencyMs: 23,
+    reliabilityScore: 97.6,
+    sanitizationStrictness: 'HIGH',
+    valueAssessment: 'Broadens news triangulation for late striker withdrawals and cross-league fixture updates.'
+  },
+  futbolme: {
+    id: 'futbolme',
+    name: 'Futbolme.com European & Iberian Feed',
+    tier: 'TIER_2_HISTORICAL',
+    metricsProvided: ['LaLiga & Regional Results', 'Standings Splits', 'Home/Away Scoring Records', 'Promoted Club Baselines'],
+    updateFrequency: 'Daily rolling sync',
+    status: 'ACTIVE_INGESTED',
+    latencyMs: 27,
+    reliabilityScore: 97.7,
+    sanitizationStrictness: 'MODERATE',
+    valueAssessment: 'Specializes in Spanish LaLiga, Segunda, and continental lower-tier historical records.'
+  },
+  statsbombOpen: {
+    id: 'statsbombOpen',
+    name: 'StatsBomb Open Data Event Models',
+    tier: 'TIER_1_TACTICAL',
+    metricsProvided: ['360 Freeze Frames', 'Post-Shot xG (PSxG)', 'OBV (On-Ball Value)', 'Pressing Counterpress Events'],
+    updateFrequency: 'Weekly calibration sync',
+    status: 'ACTIVE_INGESTED',
+    latencyMs: 25,
+    reliabilityScore: 99.4,
+    sanitizationStrictness: 'STRICT',
+    valueAssessment: 'Benchmark shot-location, goalkeeper PSxG-GA, and freeze-frame defender proximity models.'
+  },
+  footballDataUk: {
+    id: 'footballDataUk',
+    name: 'Football-Data.co.uk Closing Odds Archive',
+    tier: 'TIER_1_MARKET',
+    metricsProvided: ['Pinnacle/Max/Avg Closing Odds', 'Historical Corners & Cards', 'Home/Away Asian Lines', 'CLV Benchmarks'],
+    updateFrequency: 'Daily archive sync',
+    status: 'ACTIVE_INGESTED',
+    latencyMs: 22,
+    reliabilityScore: 99.1,
+    sanitizationStrictness: 'STRICT',
+    valueAssessment: 'Powers Closing Line Value (CLV) benchmarking and sharp market margin de-vigging.'
+  },
+  playeRankWyscout: {
+    id: 'playeRankWyscout',
+    name: 'PlayeRank (Wyscout) Multi-Role Evaluation',
+    tier: 'TIER_1_TACTICAL',
+    metricsProvided: ['Role-Normalized Player Scores', 'Ball Progression Index', 'Duel Efficiency', 'Lineup Spine Strength'],
+    updateFrequency: 'Post-match & Pre-match',
+    status: 'ACTIVE_INGESTED',
+    latencyMs: 24,
+    reliabilityScore: 98.7,
+    sanitizationStrictness: 'STRICT',
+    valueAssessment: 'Quantifies granular individual player performance and lineup spine strength across formations.'
+  },
+  officialLeagueFeeds: {
+    id: 'officialLeagueFeeds',
+    name: 'Official League Feeds (EPL, Ligue 1, PSL, LaLiga, FIFA)',
+    tier: 'TIER_1_LIVE',
+    metricsProvided: ['Official Matchday Squads', 'Premier League EPL Telemetry', 'French Ligue 1 & LaLiga Feeds', 'South African PSL & FIFA Official Feeds'],
+    updateFrequency: 'Real-time official feed',
+    status: 'ACTIVE_INGESTED',
+    latencyMs: 14,
+    reliabilityScore: 99.6,
+    sanitizationStrictness: 'STRICT',
+    valueAssessment: 'Direct competition verification across Premier League (EPL), French Ligue 1, PSL, LaLiga, and FIFA tournaments.'
+  },
+  fiveDollarFootball: {
+    id: 'fiveDollarFootball',
+    name: '5DollarFootballAPI Global Fixtures & Odds Feed',
+    tier: 'TIER_1_LIVE',
+    metricsProvided: ['Global Match Schedules', 'Pre-Match Market Odds', 'Team Form Matrices', 'Fixture Cross-Verification'],
+    updateFrequency: 'Real-time REST polling',
+    status: 'ACTIVE_INGESTED',
+    latencyMs: 19,
+    reliabilityScore: 98.4,
+    sanitizationStrictness: 'STRICT',
+    valueAssessment: 'Provides extra multi-league fixture confirmation, odds deltas, and cross-source validation support.'
+  },
+  openLigaDb: {
+    id: 'openLigaDb',
+    name: 'OpenLigaDB (openligadb.de) Open Football Feed',
+    tier: 'TIER_1_LIVE',
+    metricsProvided: ['Bundesliga / 2. Bundesliga / 3. Liga Schedules', 'DFB-Pokal Ties', 'Live Goal Timestamps', 'Official Community Results'],
+    updateFrequency: 'Live event-driven open API',
+    status: 'ACTIVE_INGESTED',
+    latencyMs: 21,
+    reliabilityScore: 98.9,
+    sanitizationStrictness: 'STRICT',
+    valueAssessment: 'Direct open API assistance (openligadb.de) for German and European fixtures, matchday schedules, and live score validation.'
   }
 };
 

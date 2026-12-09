@@ -114,7 +114,7 @@ export const AdminCentreView: React.FC = () => {
       if (res.ok && res.data) {
         await refreshFixtures(true);
         await fetchScraperHealth();
-        addToast('Pipeline Synchronized', `Regenerated ${res.data.fixturesGenerated || 0} fixtures across ${res.data.leaguesCount || 54} leagues`, 'success');
+        addToast('Pipeline Synchronized', `Regenerated ${res.data.fixturesGenerated || 0} fixtures across ${res.data.leaguesCount || 69} leagues`, 'success');
       } else {
         await refreshFixtures(true);
       }
@@ -148,70 +148,65 @@ export const AdminCentreView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Banner */}
-      <div className="rounded-2xl border border-[#00E5FF]/30 bg-gradient-to-r from-[#0C1222] to-[#0E131F] p-5 sm:p-6 shadow-xl">
-        <div className="flex items-center gap-2 mb-1">
-          <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-[#00E5FF] text-[#041118]">
-            System Orchestrator
-          </span>
-          <span className="text-xs text-[#00E5FF] font-semibold">
-            Pipeline Health &amp; Telemetry Controls
-          </span>
+      <div className="card p-6 space-y-1.5">
+        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          <span className="badge badge-primary">System Orchestrator</span>
+          <span>·</span>
+          <span>Pipeline Health &amp; Telemetry Controls</span>
         </div>
-        <h1 className="text-2xl font-display font-black text-white">
-          Admin Control Centre
-        </h1>
-        <p className="text-xs text-slate-300 mt-1 max-w-2xl">
-          Manage all {scrapers.length || 17} data scrapers (including Flashscore, FBref.com, WhoScored.com, Opta Analyst, FootyStats, and Statz), trigger live fixture regeneration, purge stale caches, and audit real-time pipeline latency and sanity checks.
+        <h1 className="fb-page-title">Admin Control Centre</h1>
+        <p className="text-[15px] text-[var(--text-muted)] max-w-2xl">
+          Manage all {scrapers.length || 27} continuous research adapters (including 5DollarFootballAPI, OpenLigaDB at openligadb.de, Flashscore, SofaScore, ESPN, WhoScored.com, FBref.com, FotMob, FootyStats.org, Google &amp; Yahoo Sports News, Opta Analyst, Transfermarkt, Futbolme.com, Understat, StatsBomb Open Data, Football-Data.co.uk, PlayeRank Wyscout, and Official League Feeds).
         </p>
       </div>
 
       {/* Pipeline Summary KPIs */}
       {pipelineStatus && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-4 rounded-2xl border border-[#222E46] bg-[#0E131F] space-y-1">
-            <span className="text-[10px] uppercase font-bold text-slate-400">Active Adapters</span>
-            <div className="text-xl font-black font-num text-emerald-400">
+        <div className="grid grid-cols-1 min-[560px]:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="card p-4 space-y-1">
+            <span className="fb-label">Active Adapters</span>
+            <div className="fb-figure text-[var(--success)] font-num">
               {pipelineStatus.activeSources} / {pipelineStatus.totalSources}
             </div>
-            <span className="text-[10px] text-slate-400 font-num">{pipelineStatus.overallHealth}</span>
+            <span className="text-xs text-[var(--text-muted)] font-num">{pipelineStatus.overallHealth}</span>
           </div>
 
-          <div className="p-4 rounded-2xl border border-[#222E46] bg-[#0E131F] space-y-1">
-            <span className="text-[10px] uppercase font-bold text-slate-400">Avg Adapter Latency</span>
-            <div className="text-xl font-black font-num text-[#00E5FF]">
+          <div className="card p-4 space-y-1">
+            <span className="fb-label">Avg Adapter Latency</span>
+            <div className="fb-figure text-[var(--primary)] font-num">
               {pipelineStatus.averageLatencyMs ?? 0}ms
             </div>
-            <span className="text-[10px] text-slate-400 font-num">Freshness: {pipelineStatus.dataFreshnessPct ?? 100}%</span>
+            <span className="text-xs text-[var(--text-muted)] font-num">Freshness: {pipelineStatus.dataFreshnessPct ?? 100}%</span>
           </div>
 
-          <div className="p-4 rounded-2xl border border-[#222E46] bg-[#0E131F] space-y-1">
-            <span className="text-[10px] uppercase font-bold text-slate-400">Sanity Checks Passed</span>
-            <div className="text-xl font-black font-num text-emerald-300">
+          <div className="card p-4 space-y-1">
+            <span className="fb-label">Sanity Checks Passed</span>
+            <div className="fb-figure text-[var(--success)] font-num">
               {pipelineStatus.sanityChecksPassed ?? 0}
             </div>
-            <span className="text-[10px] text-slate-400 font-num">
+            <span className="text-xs text-[var(--text-muted)] font-num">
               Flagged Anomalies: {pipelineStatus.sanityAnomaliesFlagged ?? 0}
             </span>
           </div>
 
-          <div className="p-4 rounded-2xl border border-[#222E46] bg-[#0E131F] space-y-1">
-            <span className="text-[10px] uppercase font-bold text-slate-400">Conflicts Resolved</span>
-            <div className="text-xl font-black font-num text-white">
+          <div className="card p-4 space-y-1">
+            <span className="fb-label">Conflicts Resolved</span>
+            <div className="fb-figure text-[var(--text)] font-num">
               {pipelineStatus.dataConflictsResolved ?? 0}
             </div>
-            <span className="text-[10px] text-slate-400 font-num">
+            <span className="text-xs text-[var(--text-muted)] font-num">
               Updated: {pipelineStatus.timestamp ? new Date(pipelineStatus.timestamp).toLocaleTimeString() : '—'}
             </span>
           </div>
         </div>
       )}
 
-      {/* Control Buttons */}
+      {/* Actions */}
       <div className="flex flex-wrap gap-3">
         <button
           onClick={forcePipelineSync}
           disabled={isSyncing || isPipelineSyncing}
-          className="btn-primary px-4 py-2.5 font-display text-xs font-bold flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          className="button"
         >
           <RefreshCw className={`w-4 h-4 ${(isSyncing || isPipelineSyncing) ? 'animate-spin' : ''}`} />
           <span>{isPipelineSyncing ? 'Syncing Pipeline...' : 'Force Live Feed Sync'}</span>
@@ -220,56 +215,53 @@ export const AdminCentreView: React.FC = () => {
         <button
           onClick={clearCache}
           disabled={isPurging}
-          className="px-4 py-2.5 rounded-xl border border-[#222E46] bg-[#0E131F] hover:bg-[#141C2E] text-slate-200 font-display text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          className="btn-secondary"
         >
-          <Trash2 className="w-4 h-4 text-rose-400" />
+          <Trash2 className="w-4 h-4 text-[var(--danger)]" />
           <span>{isPurging ? 'Purging...' : 'Purge & Re-anchor Cache'}</span>
         </button>
       </div>
 
       {/* Scrapers Status Grid */}
-      <div className="rounded-2xl border border-[#222E46] bg-[#0E131F] p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display font-bold text-sm text-white uppercase tracking-wider">
-            Individual Scraper Engine Status ({scrapers.length})
+      <div className="card p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <h3 className="fb-section-title">
+            Individual Research Adapter Status ({scrapers.length})
           </h3>
         </div>
 
         {statusLoading ? (
-          <div className="p-8 text-center text-xs text-slate-400">Querying scraper pipeline telemetry...</div>
+          <div className="p-8 text-center text-sm text-[var(--text-muted)]">Querying adapter pipeline telemetry...</div>
         ) : statusError ? (
-          <div className="p-6 text-center rounded-xl border border-rose-500/40 bg-rose-500/10 text-xs text-rose-300 space-y-2">
+          <div className="p-6 text-center rounded-[var(--radius-sm)] border border-[var(--danger)] text-sm text-[var(--danger)] space-y-3">
             <div>{statusError}</div>
-            <button onClick={fetchScraperHealth} className="px-3 py-1.5 rounded-lg bg-rose-500/20 text-white font-semibold cursor-pointer">
+            <button onClick={fetchScraperHealth} className="btn-secondary mx-auto">
               Retry Connection
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {scrapers.map(([key, item]: any) => {
-              const statusColor =
+              const badgeClass =
                 item.status === 'ONLINE'
-                  ? 'bg-emerald-400'
+                  ? 'badge-paid'
                   : item.status === 'PAUSED'
-                  ? 'bg-slate-500'
-                  : item.status === 'DEGRADED'
-                  ? 'bg-amber-400'
-                  : 'bg-rose-500';
+                  ? 'badge-due'
+                  : 'badge-overdue';
 
               return (
                 <div
                   key={key}
-                  className="p-4 rounded-xl border border-[#222E46] bg-[#0A0E17] flex items-center justify-between gap-3 text-xs"
+                  className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between gap-3 text-xs"
                 >
                   <div className="space-y-1 min-w-0">
-                    <div className="font-display font-bold text-white truncate">{item.name || key}</div>
-                    <div className="text-[11px] text-slate-400 truncate">
+                    <div className="font-bold text-sm text-[var(--text)] truncate">{item.name || key}</div>
+                    <div className="text-xs text-[var(--text-muted)] truncate">
                       {item.role || item.source || 'Telemetry Adapter'}
                     </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${statusColor}`} />
-                      <span className="text-[10px] text-slate-300 font-num font-bold">{item.status}</span>
-                      <span className="text-[10px] text-slate-400 font-num">
+                    <div className="flex items-center gap-2 flex-wrap pt-0.5">
+                      <span className={`badge ${badgeClass}`}>{item.status}</span>
+                      <span className="text-xs text-[var(--text-muted)] font-num">
                         {item.latencyMs ? `${item.latencyMs}ms` : '0ms'} · {item.records ?? 0} rec
                       </span>
                     </div>
@@ -277,12 +269,13 @@ export const AdminCentreView: React.FC = () => {
 
                   <button
                     onClick={() => toggleScraper(key, item.enabled !== false)}
-                    className={`p-2 rounded-xl border transition-all cursor-pointer shrink-0 ${
+                    className={`p-2 rounded-[var(--radius-sm)] border transition-colors cursor-pointer shrink-0 ${
                       item.enabled !== false
-                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
-                        : 'border-slate-700 bg-slate-800 text-slate-400 hover:text-white'
+                        ? 'border-[var(--success)]/40 bg-[var(--surface)] text-[var(--success)] hover:border-[var(--success)]'
+                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
                     }`}
-                    title={item.enabled !== false ? 'Pause Scraper' : 'Enable Scraper'}
+                    title={item.enabled !== false ? 'Pause Adapter' : 'Enable Adapter'}
+                    aria-label={item.enabled !== false ? `Pause ${item.name || key}` : `Enable ${item.name || key}`}
                   >
                     <Power className="w-4 h-4" />
                   </button>
