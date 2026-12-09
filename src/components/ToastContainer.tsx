@@ -8,7 +8,7 @@ export const ToastContainer: React.FC = () => {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-6 right-4 sm:right-6 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none">
+    <div className="fixed bottom-[72px] lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 z-50 flex flex-col gap-2.5 sm:max-w-sm sm:w-full pointer-events-none">
       {toasts.map(t => {
         let accentColor = 'text-[var(--primary)]';
         let borderColor = 'border-[var(--border)]';
@@ -42,7 +42,7 @@ export const ToastContainer: React.FC = () => {
             <button
               onClick={() => removeToast(t.id)}
               aria-label="Dismiss notification"
-              className="text-[var(--text-muted)] hover:text-[var(--text)] shrink-0 p-1 cursor-pointer rounded-[var(--radius-sm)]"
+              className="text-[var(--text-muted)] hover:text-[var(--text)] shrink-0 min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1 cursor-pointer rounded-[var(--radius-sm)]"
             >
               <X className="w-3.5 h-3.5" />
             </button>

@@ -49,22 +49,22 @@ export const RealityCheckView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Banner */}
-      <div className="card p-6 space-y-1.5">
+      <div className="card p-4 sm:p-6 space-y-1.5">
         <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
           <span className="badge badge-overdue">Anti-Loss Shield</span>
           <span>·</span>
           <span>Responsible Quantitative Staking &amp; Ruin Prevention</span>
         </div>
         <h1 className="fb-page-title">Reality Check &amp; Ruin Calculator</h1>
-        <p className="text-[15px] text-[var(--text-muted)] max-w-2xl">
+        <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
           Expose hidden compounding margins that drain accumulators and simulate true survival rates alongside our strict &ge; 72.0% high-probability selection floor.
         </p>
       </div>
 
       {/* Ruin Simulator Card */}
-      <div className="card p-6 space-y-5">
+      <div className="card p-4 sm:p-6 space-y-4 sm:space-y-5">
         <h3 className="fb-section-title flex items-center gap-2">
           <Sliders className="w-4 h-4 text-[var(--primary)]" />
           <span>Interactive Accumulator Ruin Simulator</span>
@@ -119,23 +119,23 @@ export const RealityCheckView: React.FC = () => {
         </div>
 
         {/* Output Metrics */}
-        <div className="grid grid-cols-1 min-[560px]:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-          <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-center space-y-1">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 pt-2">
+          <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-center space-y-1">
             <div className="fb-label">Total Compound Odds</div>
             <div className="fb-figure text-[var(--text)] font-num">@{compoundOdds.toFixed(2)}</div>
           </div>
 
-          <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-center space-y-1">
+          <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-center space-y-1">
             <div className="fb-label text-[var(--danger)]">Ticket Failure Prob</div>
             <div className="fb-figure text-[var(--danger)] font-num">{(bustProb * 100).toFixed(1)}%</div>
           </div>
 
-          <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-center space-y-1">
+          <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-center space-y-1">
             <div className="fb-label text-[var(--success)]">True Win Probability</div>
             <div className="fb-figure text-[var(--success)] font-num">{(winProb * 100).toFixed(1)}%</div>
           </div>
 
-          <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-center space-y-1">
+          <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-center space-y-1">
             <div className="fb-label text-[var(--warning)]">Compound House Margin</div>
             <div className="fb-figure text-[var(--warning)] font-num">+{houseVigPct.toFixed(1)}%</div>
           </div>

@@ -205,48 +205,48 @@ export const DailyTop20View: React.FC = () => {
   }, [filteredPicks]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header Banner */}
-      <div className="card p-6 space-y-5">
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+      <div className="card p-4 sm:p-6 space-y-4 sm:space-y-5">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 sm:gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-[var(--text-muted)]">
               <span className="badge badge-primary">Ndlela GoldPack</span>
               <span>·</span>
-              <span>{dataSource}</span>
-              <span>·</span>
-              <span>High-Probability Threshold (&ge; 72.0%)</span>
+              <span className="truncate max-w-[180px] sm:max-w-none">{dataSource}</span>
+              <span className="hidden sm:inline">·</span>
+              <span className="hidden sm:inline">High-Probability Threshold (&ge; 72.0%)</span>
             </div>
             <h1 className="fb-page-title">
               Daily Top 20 Banker Predictions
             </h1>
-            <p className="text-[15px] text-[var(--text-muted)] leading-relaxed">
+            <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] leading-relaxed">
               Every selection passes a 32-Model Human, Systems, and AI consensus stack, 6-pass sequential verification, granular player micro-metrics, and 27 live global research feeds including 5DollarFootballAPI and OpenLigaDB. Low and medium probability markets are automatically rejected.
             </p>
           </div>
         </div>
 
         {/* Summary KPI Cards */}
-        <div className="grid grid-cols-1 min-[560px]:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-[var(--border)]">
-          <div className="p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 pt-3 border-t border-[var(--border)]">
+          <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
             <div className="fb-label">Qualified Bankers</div>
             <div className="fb-figure text-[var(--primary)] font-num mt-1">{filteredPicks.length}</div>
-            <div className="text-xs text-[var(--text-muted)] mt-0.5">Strict &ge; 72.0% floor active</div>
+            <div className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">&ge; 72.0% floor active</div>
           </div>
-          <div className="p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
-            <div className="fb-label">Average Confidence</div>
+          <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
+            <div className="fb-label">Avg Confidence</div>
             <div className="fb-figure text-[var(--success)] font-num mt-1">{avgProb > 0 ? `${avgProb}%` : '—'}</div>
-            <div className="text-xs text-[var(--text-muted)] mt-0.5">Empirically calibrated</div>
+            <div className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">Empirically calibrated</div>
           </div>
-          <div className="p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
-            <div className="fb-label">Consensus Architecture</div>
+          <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
+            <div className="fb-label">Consensus Stack</div>
             <div className="fb-figure text-[var(--text)] font-num mt-1">32</div>
-            <div className="text-xs text-[var(--text-muted)] mt-0.5">6-pass verified engines</div>
+            <div className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">6-pass verified engines</div>
           </div>
-          <div className="p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
+          <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
             <div className="fb-label">Research Feeds</div>
             <div className="fb-figure text-[var(--text)] font-num mt-1">27</div>
-            <div className="text-xs text-[var(--text-muted)] mt-0.5">Incl. 5DollarFootball &amp; OpenLigaDB</div>
+            <div className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">Incl. 5Dollar &amp; OpenLigaDB</div>
           </div>
         </div>
       </div>
@@ -268,7 +268,7 @@ export const DailyTop20View: React.FC = () => {
       )}
 
       {/* Date Carousel & Filter Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {days.slice(0, 14).map(day => {
             const isSelected = selectedDate === day.key;
@@ -277,7 +277,7 @@ export const DailyTop20View: React.FC = () => {
               <button
                 key={day.key}
                 onClick={() => setSelectedDate(day.key)}
-                className={`day-chip shrink-0 px-3 py-2 text-xs flex flex-col items-center justify-center min-w-[84px] cursor-pointer ${
+                className={`day-chip shrink-0 px-3 py-2 text-xs flex flex-col items-center justify-center min-w-[82px] min-h-[56px] cursor-pointer ${
                   isSelected ? 'active' : ''
                 }`}
               >
@@ -299,11 +299,11 @@ export const DailyTop20View: React.FC = () => {
           })}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="grid grid-cols-1 sm:flex sm:items-center gap-2 w-full md:w-auto shrink-0">
           <select
             value={marketFilter}
             onChange={(e) => setMarketFilter(e.target.value)}
-            className="fieldbook-input text-xs font-semibold"
+            className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
             aria-label="Filter by market category"
           >
             {marketOptions.map(m => (
@@ -314,7 +314,7 @@ export const DailyTop20View: React.FC = () => {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="fieldbook-input text-xs font-semibold"
+            className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
             aria-label="Sort banker predictions"
           >
             <option value="probability">Sort by Probability</option>
@@ -347,7 +347,7 @@ export const DailyTop20View: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
           {filteredPicks.map((pick) => {
             const isAlreadyInAcca = accumulatorLegs.some(
               l => l.matchId === pick.matchId && l.selection === pick.selection
@@ -360,11 +360,11 @@ export const DailyTop20View: React.FC = () => {
                   setSelectedMatchId(pick.matchId);
                   setDrawerOpen(true);
                 }}
-                className="card card-interactive p-5 flex flex-col justify-between gap-4 cursor-pointer"
+                className="card card-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5 sm:gap-4 cursor-pointer"
               >
                 {/* Card Header */}
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-                  <div className="flex items-center gap-2 min-w-0 text-xs">
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5 sm:pb-3">
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-xs">
                     <span className="font-bold text-[var(--primary)] shrink-0 font-num">
                       {pick.rankLabel}
                     </span>
@@ -398,7 +398,7 @@ export const DailyTop20View: React.FC = () => {
                   </div>
 
                   <div className="flex flex-col items-end shrink-0">
-                    <span className="text-2xl font-bold font-num text-[var(--success)]">
+                    <span className="text-xl sm:text-2xl font-bold font-num text-[var(--success)]">
                       {pick.probability.toFixed(1)}%
                     </span>
                     <span className="badge badge-paid mt-0.5">
@@ -411,7 +411,7 @@ export const DailyTop20View: React.FC = () => {
                 <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface-alt)] border border-[var(--border)] flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="fb-label">{pick.market}</div>
-                    <div className="font-bold text-[15px] text-[var(--primary)] truncate">
+                    <div className="font-bold text-[14px] sm:text-[15px] text-[var(--primary)] truncate">
                       {pick.selection}
                     </div>
                   </div>
@@ -426,7 +426,7 @@ export const DailyTop20View: React.FC = () => {
 
                 {/* Card Footer */}
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-                  <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] font-num">
+                  <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-xs text-[var(--text-muted)] font-num min-w-0">
                     <span>HW {pick.allOdds?.hollywoodbets ?? pick.odds}</span>
                     <span>·</span>
                     <span>BW {pick.allOdds?.betway ?? pick.odds}</span>
@@ -450,7 +450,7 @@ export const DailyTop20View: React.FC = () => {
                         });
                       }
                     }}
-                    className={`px-3 py-1.5 rounded-[var(--radius-sm)] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 border ${
+                    className={`min-h-[42px] sm:min-h-0 px-3.5 sm:px-3 py-2 sm:py-1.5 rounded-[var(--radius-sm)] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 border ${
                       isAlreadyInAcca
                         ? 'bg-[var(--surface-alt)] text-[var(--success)] border-[var(--success)]/40'
                         : 'bg-[var(--primary)] text-[var(--on-primary)] border-transparent hover:bg-[var(--primary-hover)]'

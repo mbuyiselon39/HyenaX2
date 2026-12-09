@@ -224,17 +224,22 @@ export const MatchDrawer: React.FC = () => {
   return (
     <div
       onClick={() => setDrawerOpen(false)}
-      className="fixed inset-0 z-50 overflow-hidden bg-black/50 backdrop-blur-[2px] flex justify-end"
+      className="fixed inset-0 z-50 overflow-hidden bg-black/55 backdrop-blur-[2px] flex items-end sm:items-stretch justify-end"
     >
       <div
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label={`${m.home.name} vs ${m.away.name} match analysis`}
-        className="w-full max-w-2xl bg-[var(--surface)] border-l border-[var(--border)] h-full overflow-y-auto flex flex-col shadow-xl animate-in slide-in-from-right"
+        className="w-full sm:max-w-2xl bg-[var(--surface)] border-t sm:border-t-0 sm:border-l border-[var(--border)] h-[92dvh] sm:h-full rounded-t-2xl sm:rounded-none overflow-y-auto overscroll-contain flex flex-col shadow-xl animate-in slide-in-from-bottom-sheet sm:slide-in-from-right pb-safe"
       >
+        {/* Mobile Drag Handle */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-[var(--surface)] shrink-0">
+          <div className="w-10 h-1 rounded-full bg-white/20" />
+        </div>
+
         {/* Drawer Header */}
-        <div className="sticky top-0 z-20 bg-[var(--surface)] p-5 border-b border-[var(--border)] flex items-center justify-between">
+        <div className="sticky top-0 z-20 bg-[var(--surface)] px-4 py-3 sm:p-5 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-lg shrink-0">{m.league.flag}</span>
             <span className="font-bold text-sm text-[var(--text)] truncate">
@@ -248,28 +253,28 @@ export const MatchDrawer: React.FC = () => {
           <button
             onClick={() => setDrawerOpen(false)}
             aria-label="Close match drawer"
-            className="p-2 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-alt)] transition-colors cursor-pointer shrink-0"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-alt)] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Match Header Box */}
-        <div className="p-5 border-b border-[var(--border)] bg-[var(--surface-alt)] space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
+        <div className="p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--surface-alt)] space-y-3.5 sm:space-y-4 shrink-0">
+          <div className="flex items-center justify-between gap-2 sm:gap-4">
+            <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
               <TeamCrest logo={m.home.logo} name={m.home.name} />
               <div className="min-w-0">
-                <div className="font-bold text-base text-[var(--text)] truncate">{m.home.name}</div>
+                <div className="font-bold text-sm sm:text-base text-[var(--text)] truncate">{m.home.name}</div>
                 <div className="text-xs text-[var(--text-muted)] font-num">Rating: {m.home.rating || 80}</div>
               </div>
             </div>
 
             <span className="font-bold text-xs text-[var(--primary)] shrink-0">VS</span>
 
-            <div className="flex items-center gap-3 flex-1 justify-end text-right min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 flex-1 justify-end text-right min-w-0">
               <div className="min-w-0">
-                <div className="font-bold text-base text-[var(--text)] truncate">{m.away.name}</div>
+                <div className="font-bold text-sm sm:text-base text-[var(--text)] truncate">{m.away.name}</div>
                 <div className="text-xs text-[var(--text-muted)] font-num">Rating: {m.away.rating || 76}</div>
               </div>
               <TeamCrest logo={m.away.logo} name={m.away.name} />
@@ -277,7 +282,7 @@ export const MatchDrawer: React.FC = () => {
           </div>
 
           {top && (
-            <div className="p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] flex items-center justify-between gap-3">
+            <div className="p-3 sm:p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-2.5 sm:gap-3">
               <div className="min-w-0">
                 <div className="fb-label text-[var(--primary)]">Consensus Top Pick (&ge; 72% Gate)</div>
                 <div className="font-bold text-sm text-[var(--text)] truncate">
@@ -303,7 +308,7 @@ export const MatchDrawer: React.FC = () => {
                     });
                   }
                 }}
-                className={`px-3 py-2 rounded-[var(--radius-sm)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 border ${
+                className={`min-h-[42px] sm:min-h-0 px-3 py-2 rounded-[var(--radius-sm)] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 border ${
                   isAccaAdded
                     ? 'bg-[var(--surface-alt)] text-[var(--success)] border-[var(--success)]/40'
                     : 'bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] border-transparent'
@@ -317,7 +322,7 @@ export const MatchDrawer: React.FC = () => {
         </div>
 
         {/* Drawer Tabs */}
-        <div className="flex items-center gap-2 px-5 py-2.5 border-b border-[var(--border)] overflow-x-auto no-scrollbar bg-[var(--surface)]">
+        <div className="flex items-center gap-2 px-4 sm:px-5 py-2.5 border-b border-[var(--border)] overflow-x-auto no-scrollbar bg-[var(--surface)] shrink-0">
           {[
             { id: 'ensemble', label: `${models.length || ens.totalModelsActive || 32}-Model Consensus` },
             { id: 'layer18', label: '6-Pass, Players & Physics' },
@@ -332,7 +337,7 @@ export const MatchDrawer: React.FC = () => {
                 setActiveTab(tab.id as any);
                 if (tab.id === 'ai') fetchAiReport();
               }}
-              className={`chip px-3 py-1.5 text-xs font-semibold shrink-0 whitespace-nowrap cursor-pointer ${
+              className={`chip min-h-[38px] sm:min-h-0 px-3 py-1.5 text-xs font-semibold shrink-0 whitespace-nowrap cursor-pointer ${
                 activeTab === tab.id ? 'active' : ''
               }`}
             >
@@ -342,7 +347,7 @@ export const MatchDrawer: React.FC = () => {
         </div>
 
         {/* Drawer Body */}
-        <div className="p-5 flex-1 space-y-4">
+        <div className="p-4 sm:p-5 flex-1 space-y-4">
           {activeTab === 'ensemble' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between text-xs">
@@ -683,7 +688,7 @@ export const MatchDrawer: React.FC = () => {
                                 });
                               }
                             }}
-                            className={`p-2 rounded-[var(--radius-sm)] border text-xs font-semibold transition-colors cursor-pointer ${
+                            className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-[var(--radius-sm)] border text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
                               isLegAdded
                                 ? 'border-[var(--success)]/40 bg-[var(--surface)] text-[var(--success)]'
                                 : 'border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] hover:border-[var(--primary)]'

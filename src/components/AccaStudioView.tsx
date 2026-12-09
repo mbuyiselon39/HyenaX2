@@ -88,10 +88,10 @@ export const AccaStudioView: React.FC = () => {
   const weakestProb = Number(weakestLink?.calibratedProbability ?? weakestLink?.probability ?? localWeakest?.probability ?? 75);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Top Banner */}
-      <div className="card p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="card p-4 sm:p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
               <span className="badge badge-primary">Survival Engine</span>
@@ -101,7 +101,7 @@ export const AccaStudioView: React.FC = () => {
             <h1 className="fb-page-title">
               Accumulator Studio &amp; Optimizer
             </h1>
-            <p className="text-[15px] text-[var(--text-muted)] max-w-2xl">
+            <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
               Calculates calibrated compound survival probabilities across your high-probability selections (&ge; 72.0% threshold) and isolates the weakest link before staking.
             </p>
           </div>
@@ -127,9 +127,9 @@ export const AccaStudioView: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
           {/* Left 2 Cols: Ticket Legs */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="lg:col-span-2 space-y-3.5 sm:space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="fb-section-title flex items-center gap-2">
                 <span>Selected Match Legs</span>
@@ -138,7 +138,7 @@ export const AccaStudioView: React.FC = () => {
                 </span>
               </h2>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
                 {[
                   { id: 'full', label: `Full (${legs.length})` },
                   { id: 'best3', label: 'Best 3 EV' },
@@ -147,7 +147,7 @@ export const AccaStudioView: React.FC = () => {
                   <button
                     key={p.id}
                     onClick={() => handlePreset(p.id as any)}
-                    className={`chip px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                    className={`chip min-h-[38px] sm:min-h-0 px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                       activePreset === p.id ? 'active' : ''
                     }`}
                   >
@@ -166,16 +166,16 @@ export const AccaStudioView: React.FC = () => {
                 return (
                   <div
                     key={leg.id}
-                    className={`card p-4 flex items-center justify-between gap-4 ${
+                    className={`card p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 ${
                       isWeakest ? 'border-[var(--danger)]' : ''
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-7 h-7 rounded-full bg-[var(--surface-alt)] border border-[var(--border)] text-xs font-num font-bold flex items-center justify-center text-[var(--text)] shrink-0">
+                    <div className="flex items-start sm:items-center gap-3 min-w-0">
+                      <span className="w-7 h-7 rounded-full bg-[var(--surface-alt)] border border-[var(--border)] text-xs font-num font-bold flex items-center justify-center text-[var(--text)] shrink-0 mt-0.5 sm:mt-0">
                         {index + 1}
                       </span>
 
-                      <div className="space-y-0.5 min-w-0">
+                      <div className="space-y-0.5 min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-[15px] text-[var(--text)] truncate">
                             {leg.fixture}
@@ -196,19 +196,19 @@ export const AccaStudioView: React.FC = () => {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                           <span className="text-[var(--primary)] font-semibold">{leg.market}:</span>
                           <span className="text-[var(--text)] font-bold">{leg.selection}</span>
                         </div>
 
-                        <div className="text-xs text-[var(--text-muted)]">
+                        <div className="text-xs text-[var(--text-muted)] truncate">
                           {leg.league}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 shrink-0">
-                      <div className="text-right">
+                    <div className="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t border-[var(--border)]/60 sm:border-t-0 shrink-0 pl-10 sm:pl-0">
+                      <div className="text-left sm:text-right">
                         <div className="text-sm font-bold font-num text-[var(--text)]">
                           @{leg.odds.toFixed(2)}
                         </div>
@@ -219,7 +219,7 @@ export const AccaStudioView: React.FC = () => {
 
                       <button
                         onClick={() => removeAccaLeg(leg.id)}
-                        className="p-2 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--surface-alt)] transition-colors cursor-pointer"
+                        className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--surface-alt)] border border-[var(--border)] sm:border-transparent transition-colors cursor-pointer"
                         title="Remove leg"
                         aria-label={`Remove ${leg.selection}`}
                       >

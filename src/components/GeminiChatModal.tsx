@@ -58,33 +58,38 @@ export const GeminiChatModal: React.FC = () => {
   return (
     <div
       onClick={() => setAiChatOpen(false)}
-      className="fixed inset-0 z-50 overflow-hidden bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-50 overflow-hidden bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label="HyenaX Quantitative Oracle"
-        className="w-full max-w-2xl bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-md)] h-[85vh] max-h-[750px] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95"
+        className="w-full max-w-2xl bg-[var(--surface)] border-t sm:border border-[var(--border)] rounded-t-2xl sm:rounded-[var(--radius-md)] h-[92dvh] sm:h-[85vh] sm:max-h-[750px] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom-sheet sm:zoom-in-95"
       >
+        {/* Mobile Drag Handle */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-[var(--surface-alt)] shrink-0">
+          <div className="w-10 h-1 rounded-full bg-white/20" />
+        </div>
+
         {/* Header */}
-        <div className="p-4 border-b border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] text-[var(--primary)]">
+        <div className="px-4 py-3 sm:p-4 border-b border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] text-[var(--primary)] shrink-0">
               <Bot className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-sm text-[var(--text)]">HyenaX Quantitative Oracle</span>
-                <span className="badge badge-paid">Grounded</span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-bold text-sm text-[var(--text)] truncate">HyenaX Quantitative Oracle</span>
+                <span className="badge badge-paid shrink-0">Grounded</span>
               </div>
-              <div className="text-xs text-[var(--text-muted)]">
-                27-Source Strategist &amp; High-Probability Risk Gatekeeper
+              <div className="text-xs text-[var(--text-muted)] truncate">
+                27-Source Strategist &amp; High-Probability Gatekeeper
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <select
               value={model}
               onChange={(e) => setModel(e.target.value)}
@@ -99,43 +104,58 @@ export const GeminiChatModal: React.FC = () => {
             <button
               onClick={() => setAiChatOpen(false)}
               aria-label="Close AI Oracle"
-              className="p-2 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        {/* Grounding Controls Strip */}
-        <div className="px-4 py-2 border-b border-[var(--border)] bg-[var(--surface)] flex items-center justify-between gap-2 text-xs">
-          <span className="fb-label">Grounding Tools:</span>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                setEnableSearch(!enableSearch);
-                if (!enableSearch) setEnableMaps(false);
-              }}
-              className={`chip px-2.5 py-1 text-xs font-semibold flex items-center gap-1 cursor-pointer ${
-                enableSearch ? 'active' : ''
-              }`}
+        {/* Grounding Controls Strip (includes mobile model picker) */}
+        <div className="px-4 py-2 border-b border-[var(--border)] bg-[var(--surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs shrink-0">
+          <div className="sm:hidden">
+            <select
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              className="fieldbook-input w-full text-xs font-semibold"
+              aria-label="Select reasoning model"
             >
-              <Search className="w-3.5 h-3.5" />
-              <span>Google Search</span>
-            </button>
+              <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (Recommended)</option>
+              <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite (Fast)</option>
+              <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Deep Math)</option>
+            </select>
+          </div>
 
-            <button
-              onClick={() => {
-                setEnableMaps(!enableMaps);
-                if (!enableMaps) setEnableSearch(false);
-              }}
-              className={`chip px-2.5 py-1 text-xs font-semibold flex items-center gap-1 cursor-pointer ${
-                enableMaps ? 'active' : ''
-              }`}
-            >
-              <MapPin className="w-3.5 h-3.5" />
-              <span>Google Maps</span>
-            </button>
+          <div className="flex items-center justify-between gap-2 w-full">
+            <span className="fb-label">Grounding Tools:</span>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  setEnableSearch(!enableSearch);
+                  if (!enableSearch) setEnableMaps(false);
+                }}
+                className={`chip min-h-[38px] sm:min-h-0 px-2.5 py-1 text-xs font-semibold flex items-center gap-1 cursor-pointer ${
+                  enableSearch ? 'active' : ''
+                }`}
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>Google Search</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setEnableMaps(!enableMaps);
+                  if (!enableMaps) setEnableSearch(false);
+                }}
+                className={`chip min-h-[38px] sm:min-h-0 px-2.5 py-1 text-xs font-semibold flex items-center gap-1 cursor-pointer ${
+                  enableMaps ? 'active' : ''
+                }`}
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                <span>Google Maps</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -242,7 +262,7 @@ export const GeminiChatModal: React.FC = () => {
         )}
 
         {/* Input Bar */}
-        <div className="p-3 border-t border-[var(--border)] bg-[var(--surface)]">
+        <div className="p-3 border-t border-[var(--border)] bg-[var(--surface)] pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -254,15 +274,15 @@ export const GeminiChatModal: React.FC = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask anything about today's matches, bankers, or tactical distributions..."
-              className="fieldbook-input flex-1"
+              placeholder="Ask about matches, bankers, or odds..."
+              className="fieldbook-input flex-1 min-w-0"
             />
 
             <button
               type="submit"
               disabled={!input.trim() || aiChatLoading}
               aria-label="Send message"
-              className="button shrink-0"
+              className="button min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[40px] shrink-0"
             >
               <Send className="w-4 h-4" />
             </button>

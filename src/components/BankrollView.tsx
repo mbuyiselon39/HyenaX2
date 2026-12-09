@@ -137,23 +137,23 @@ export const BankrollView: React.FC = () => {
   const maxDailyCap = bankrollData?.maxDailyExposure ?? +(bankroll * 0.15).toFixed(2);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="card p-6 space-y-1.5">
+      <div className="card p-4 sm:p-6 space-y-1.5">
         <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
           <span className="badge badge-primary">Capital Preservation</span>
           <span>·</span>
           <span>Fractional Kelly Allocation &amp; Anti-Chasing Shield</span>
         </div>
         <h1 className="fb-page-title">Bankroll Risk Manager</h1>
-        <p className="text-[15px] text-[var(--text-muted)] max-w-2xl">
+        <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
           Protects capital with live fractional Kelly sizing across today&apos;s Daily Top 20 high-probability bankers while enforcing automatic 50% drawdown tapering after 3 consecutive losses.
         </p>
       </div>
 
       {/* Controls */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="card p-5 space-y-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-6">
+        <div className="card p-4 sm:p-5 space-y-3">
           <label className="fb-label block">Active Bankroll Capital</label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--primary)]">R</span>
@@ -170,7 +170,7 @@ export const BankrollView: React.FC = () => {
           </div>
         </div>
 
-        <div className="card p-5 space-y-3">
+        <div className="card p-4 sm:p-5 space-y-3">
           <label className="fb-label block">Staking Strategy</label>
           <select
             value={modelType}
@@ -185,7 +185,7 @@ export const BankrollView: React.FC = () => {
           </div>
         </div>
 
-        <div className="card p-5 space-y-3">
+        <div className="card p-4 sm:p-5 space-y-3">
           <div className="flex justify-between items-center">
             <label className="fb-label">Consecutive Losses</label>
             {isLossGuarded && (
@@ -198,7 +198,7 @@ export const BankrollView: React.FC = () => {
               <button
                 key={n}
                 onClick={() => setConsecutiveLosses(n)}
-                className={`chip flex-1 py-2 text-xs font-bold font-num cursor-pointer ${
+                className={`chip flex-1 min-h-[44px] sm:min-h-0 py-2 text-xs font-bold font-num cursor-pointer ${
                   consecutiveLosses === n ? 'active' : ''
                 }`}
               >
@@ -272,10 +272,10 @@ export const BankrollView: React.FC = () => {
         </div>
       </div>
 
-      {/* Live Daily Qualified Stake Table */}
+      {/* Live Daily Qualified Stake Table / Mobile Cards */}
       {recommendations.length > 0 && (
         <div className="card overflow-hidden">
-          <div className="p-4 border-b border-[var(--border)] flex items-center justify-between">
+          <div className="p-4 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
             <h3 className="fb-section-title flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-[var(--primary)]" />
               <span>Daily Qualified Banker Stake Plan</span>
@@ -283,7 +283,35 @@ export const BankrollView: React.FC = () => {
             <span className="text-xs text-[var(--text-muted)] font-num">5.0% Single-Bet Cap Enforced</span>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="sm:hidden divide-y divide-[var(--border)]">
+            {recommendations.map((rec, i) => (
+              <div key={`${rec.match}-${i}`} className="p-3.5 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-sm text-[var(--text)] truncate">{rec.match}</span>
+                  <span className={`badge shrink-0 ${rec.isPositiveExpectation ? 'badge-paid' : 'badge-due'}`}>
+                    {rec.wasCappedAtCeiling ? 'Capped 5%' : rec.isPositiveExpectation ? '+EV Sized' : 'Monitor'}
+                  </span>
+                </div>
+                <div className="text-[var(--primary)] font-semibold">{rec.selection}</div>
+                <div className="grid grid-cols-3 gap-2 font-num bg-[var(--surface-alt)] p-2.5 rounded-[var(--radius-sm)]">
+                  <div>
+                    <span className="text-[var(--text-muted)] block text-[11px]">Prob</span>
+                    <strong className="text-[var(--success)]">{rec.calibratedProbability}%</strong>
+                  </div>
+                  <div>
+                    <span className="text-[var(--text-muted)] block text-[11px]">Odds</span>
+                    <strong className="text-[var(--text)]">@{Number(rec.odds).toFixed(2)}</strong>
+                  </div>
+                  <div>
+                    <span className="text-[var(--text-muted)] block text-[11px]">Stake</span>
+                    <strong className="text-[var(--text)]">R {Number(rec.recommendedStakeZAR).toLocaleString()}</strong>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden sm:block overflow-x-auto">
             <table className="table text-sm">
               <thead>
                 <tr>
@@ -342,37 +370,61 @@ export const BankrollView: React.FC = () => {
             No pre-kickoff audit records logged yet for the active cycle.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="table text-sm">
-              <thead>
-                <tr>
-                  <th>Audit ID</th>
-                  <th>Fixture</th>
-                  <th>Pick</th>
-                  <th className="!text-right">Calibrated Prob</th>
-                  <th className="!text-right">Odds</th>
-                  <th className="!text-right">Signal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ledger.map(row => (
-                  <tr key={row.id}>
-                    <td className="font-num text-xs text-[var(--primary)] font-semibold">{row.id}</td>
-                    <td>
-                      <div className="font-semibold text-[var(--text)]">{row.match}</div>
-                      <div className="text-xs text-[var(--text-muted)]">{row.league}</div>
-                    </td>
-                    <td className="font-semibold text-[var(--text)]">{row.selection || row.pick}</td>
-                    <td className="!text-right font-num font-bold text-[var(--success)]">{row.calibratedProbability || row.calProb}%</td>
-                    <td className="!text-right font-num">@{row.availableOdds || row.marketOdds}</td>
-                    <td className="!text-right">
-                      <span className="badge badge-primary">{row.recommendation || row.signal}</span>
-                    </td>
+          <>
+            <div className="sm:hidden divide-y divide-[var(--border)]">
+              {ledger.map(row => (
+                <div key={row.id} className="p-3.5 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-num text-[11px] text-[var(--primary)] font-semibold">{row.id}</span>
+                    <span className="badge badge-primary shrink-0">{row.recommendation || row.signal}</span>
+                  </div>
+                  <div>
+                    <div className="font-bold text-sm text-[var(--text)] truncate">{row.match}</div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">{row.league}</div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 bg-[var(--surface-alt)] p-2.5 rounded-[var(--radius-sm)] font-num">
+                    <span className="font-sans font-semibold text-[var(--text)] truncate">{row.selection || row.pick}</span>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <strong className="text-[var(--success)]">{row.calibratedProbability || row.calProb}%</strong>
+                      <strong className="text-[var(--text)]">@{row.availableOdds || row.marketOdds}</strong>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="table text-sm">
+                <thead>
+                  <tr>
+                    <th>Audit ID</th>
+                    <th>Fixture</th>
+                    <th>Pick</th>
+                    <th className="!text-right">Calibrated Prob</th>
+                    <th className="!text-right">Odds</th>
+                    <th className="!text-right">Signal</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {ledger.map(row => (
+                    <tr key={row.id}>
+                      <td className="font-num text-xs text-[var(--primary)] font-semibold">{row.id}</td>
+                      <td>
+                        <div className="font-semibold text-[var(--text)]">{row.match}</div>
+                        <div className="text-xs text-[var(--text-muted)]">{row.league}</div>
+                      </td>
+                      <td className="font-semibold text-[var(--text)]">{row.selection || row.pick}</td>
+                      <td className="!text-right font-num font-bold text-[var(--success)]">{row.calibratedProbability || row.calProb}%</td>
+                      <td className="!text-right font-num">@{row.availableOdds || row.marketOdds}</td>
+                      <td className="!text-right">
+                        <span className="badge badge-primary">{row.recommendation || row.signal}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

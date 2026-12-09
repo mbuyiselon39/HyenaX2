@@ -84,12 +84,12 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[#090d16]/90 backdrop-blur-md">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 h-[60px] flex items-center justify-between gap-4">
+      <div className="mx-auto max-w-[1280px] px-3 sm:px-6 h-[54px] lg:h-[60px] flex items-center justify-between gap-2 sm:gap-4">
 
         {/* Brand Zone */}
         <button
           onClick={() => navigateTo('daily-top15')}
-          className="flex items-center gap-2.5 shrink-0 cursor-pointer whitespace-nowrap"
+          className="flex items-center gap-2 sm:gap-2.5 shrink-0 cursor-pointer whitespace-nowrap min-h-[44px]"
           title="HyenaX · The Ndlela Millionaires GoldPack"
         >
           <div className="w-8 h-8 rounded-[var(--radius-sm)] overflow-hidden border border-amber-500/40 bg-[#0e1320] flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(245,158,11,0.18)]">
@@ -192,13 +192,13 @@ export const Header: React.FC = () => {
         </nav>
 
         {/* Right Utility Zone */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             onClick={() => setSearchOpen(prev => !prev)}
             aria-expanded={searchOpen}
             aria-label="Toggle quick search"
             title={query ? `Filtering: "${query}"` : 'Search teams & competitions'}
-            className={`relative p-2 rounded-[var(--radius-sm)] border transition-colors cursor-pointer shrink-0 ${
+            className={`relative min-w-[42px] min-h-[42px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-2 rounded-[var(--radius-sm)] border transition-colors cursor-pointer shrink-0 ${
               searchOpen || query
                 ? 'border-[var(--primary)] bg-[var(--surface-alt)] text-[var(--primary)]'
                 : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-alt)]'
@@ -220,11 +220,20 @@ export const Header: React.FC = () => {
           <button
             onClick={() => refreshFixtures(true)}
             disabled={isSyncing}
-            className="p-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--surface-alt)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+            className="min-w-[42px] min-h-[42px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--surface-alt)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
             title={`Force sync live fixture feed (${dataSource})`}
             aria-label="Synchronize live fixtures"
           >
             <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin text-[var(--primary)]' : ''}`} />
+          </button>
+
+          <button
+            onClick={() => setAiChatOpen(true)}
+            aria-label="Open AI Oracle"
+            title="Open the Quantitative AI Oracle"
+            className="sm:hidden min-w-[42px] min-h-[42px] flex items-center justify-center p-2 rounded-[var(--radius-sm)] bg-gradient-to-br from-amber-500 to-yellow-500 text-[var(--on-primary)] shadow-[0_3px_12px_rgba(245,158,11,0.35)] cursor-pointer shrink-0"
+          >
+            <Bot className="w-4 h-4" />
           </button>
 
           <button
@@ -238,7 +247,7 @@ export const Header: React.FC = () => {
 
           <button
             onClick={() => setMobileMenuOpen(prev => !prev)}
-            className="lg:hidden p-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-alt)] cursor-pointer shrink-0"
+            className="lg:hidden min-w-[42px] min-h-[42px] flex items-center justify-center p-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-alt)] cursor-pointer shrink-0"
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
           >
@@ -250,8 +259,8 @@ export const Header: React.FC = () => {
       {/* Expandable Search Drawer Strip */}
       {searchOpen && (
         <div className="border-t border-[var(--border)] bg-[var(--surface-alt)]">
-          <div className="mx-auto max-w-[1280px] px-4 sm:px-6 py-2.5 flex items-center gap-2">
-            <div className="relative flex-1">
+          <div className="mx-auto max-w-[1280px] px-3 sm:px-6 py-2.5 flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
               <input
                 ref={searchInputRef}
@@ -262,13 +271,13 @@ export const Header: React.FC = () => {
                     setActiveView('fixtures');
                   }
                 }}
-                placeholder="Search club, league, or country across all competitions..."
-                className="fieldbook-input w-full pl-9 pr-9"
+                placeholder="Search club, league, or country..."
+                className="fieldbook-input w-full pl-9 pr-10"
               />
               {query && (
                 <button
                   onClick={() => setQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
                   aria-label="Clear search"
                 >
                   <X className="w-4 h-4" />
@@ -287,16 +296,16 @@ export const Header: React.FC = () => {
 
       {/* Mobile Expandable Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-[var(--border)] bg-[var(--surface)]">
-          <div className="px-4 py-3 space-y-3">
-            <div className="grid grid-cols-1 min-[560px]:grid-cols-2 gap-1.5">
+        <div className="lg:hidden border-t border-[var(--border)] bg-[var(--surface)] max-h-[75dvh] overflow-y-auto overscroll-contain">
+          <div className="px-3 sm:px-4 py-3 space-y-3">
+            <div className="grid grid-cols-1 min-[520px]:grid-cols-2 gap-1.5">
               {allItems.map(item => {
                 const active = activeView === item.id;
                 return (
                   <button
                     key={item.id}
                     onClick={() => navigateTo(item.id)}
-                    className={`text-left px-3 py-2.5 rounded-[var(--radius-sm)] text-sm font-semibold flex items-center justify-between gap-2 cursor-pointer border ${
+                    className={`text-left px-3 py-2.5 min-h-[44px] rounded-[var(--radius-sm)] text-sm font-semibold flex items-center justify-between gap-2 cursor-pointer border ${
                       active
                         ? 'bg-[var(--surface-alt)] text-[var(--primary)] border-[var(--primary)]'
                         : 'text-[var(--text)] bg-[var(--surface)] hover:bg-[var(--surface-alt)] border-[var(--border)]'

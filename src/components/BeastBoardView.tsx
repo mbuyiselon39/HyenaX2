@@ -97,26 +97,26 @@ export const BeastBoardView: React.FC = () => {
   }, [candidates, filterType, sortBy]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header Card */}
-      <div className="card p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="card p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
             <span className="badge badge-primary">Beast Engine</span>
             <span>·</span>
-            <span>Algorithmic +EV &amp; High-Probability Opportunities (&ge; 72.0%)</span>
+            <span>Algorithmic +EV &amp; High-Prob (&ge; 72.0%)</span>
           </div>
           <h1 className="fb-page-title">The Beast Board</h1>
-          <p className="text-[15px] text-[var(--text-muted)] max-w-xl">
+          <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-xl">
             Ranked mathematical opportunities evaluating Bivariate Poisson dependency, Shin fair odds, and sharp closing market consensus.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="grid grid-cols-1 sm:flex items-center gap-2 w-full md:w-auto shrink-0">
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
-            className="fieldbook-input text-xs font-semibold"
+            className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
             aria-label="Filter opportunities"
           >
             <option value="all">All Opportunities</option>
@@ -129,7 +129,7 @@ export const BeastBoardView: React.FC = () => {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="fieldbook-input text-xs font-semibold"
+            className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
             aria-label="Sort opportunities"
           >
             <option value="beastScore">Sort by Beast Score</option>
@@ -160,7 +160,7 @@ export const BeastBoardView: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
           {filteredPicks.map((pick, idx) => {
             const isAccaAdded = accumulatorLegs.some(
               l => l.matchId === pick.matchId && l.selection === pick.selection
@@ -173,10 +173,10 @@ export const BeastBoardView: React.FC = () => {
                   setSelectedMatchId(pick.matchId);
                   setDrawerOpen(true);
                 }}
-                className="card card-interactive p-5 flex flex-col justify-between gap-4 cursor-pointer"
+                className="card card-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5 sm:gap-4 cursor-pointer"
               >
                 {/* Header */}
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5 sm:pb-3">
                   <div className="flex items-center gap-2 min-w-0 text-xs">
                     <span className="font-bold text-[var(--primary)] shrink-0 font-num">
                       #{idx + 1}
@@ -263,7 +263,7 @@ export const BeastBoardView: React.FC = () => {
                       });
                     }
                   }}
-                  className={`w-full py-2 rounded-[var(--radius-sm)] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer border ${
+                  className={`w-full min-h-[44px] sm:min-h-0 py-2.5 sm:py-2 rounded-[var(--radius-sm)] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer border ${
                     isAccaAdded
                       ? 'border-[var(--success)]/40 bg-[var(--surface-alt)] text-[var(--success)]'
                       : 'border-transparent bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-hover)]'

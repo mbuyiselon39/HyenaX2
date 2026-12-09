@@ -146,55 +146,55 @@ export const AdminCentreView: React.FC = () => {
   const scrapers = pipelineStatus?.scrapers ? Object.entries(pipelineStatus.scrapers) : [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Banner */}
-      <div className="card p-6 space-y-1.5">
+      <div className="card p-4 sm:p-6 space-y-1.5">
         <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
           <span className="badge badge-primary">System Orchestrator</span>
           <span>·</span>
           <span>Pipeline Health &amp; Telemetry Controls</span>
         </div>
         <h1 className="fb-page-title">Admin Control Centre</h1>
-        <p className="text-[15px] text-[var(--text-muted)] max-w-2xl">
+        <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
           Manage all {scrapers.length || 27} continuous research adapters (including 5DollarFootballAPI, OpenLigaDB at openligadb.de, Flashscore, SofaScore, ESPN, WhoScored.com, FBref.com, FotMob, FootyStats.org, Google &amp; Yahoo Sports News, Opta Analyst, Transfermarkt, Futbolme.com, Understat, StatsBomb Open Data, Football-Data.co.uk, PlayeRank Wyscout, and Official League Feeds).
         </p>
       </div>
 
       {/* Pipeline Summary KPIs */}
       {pipelineStatus && (
-        <div className="grid grid-cols-1 min-[560px]:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="card p-4 space-y-1">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          <div className="card p-3 sm:p-4 space-y-1">
             <span className="fb-label">Active Adapters</span>
             <div className="fb-figure text-[var(--success)] font-num">
               {pipelineStatus.activeSources} / {pipelineStatus.totalSources}
             </div>
-            <span className="text-xs text-[var(--text-muted)] font-num">{pipelineStatus.overallHealth}</span>
+            <span className="text-[11px] sm:text-xs text-[var(--text-muted)] font-num truncate block">{pipelineStatus.overallHealth}</span>
           </div>
 
-          <div className="card p-4 space-y-1">
+          <div className="card p-3 sm:p-4 space-y-1">
             <span className="fb-label">Avg Adapter Latency</span>
             <div className="fb-figure text-[var(--primary)] font-num">
               {pipelineStatus.averageLatencyMs ?? 0}ms
             </div>
-            <span className="text-xs text-[var(--text-muted)] font-num">Freshness: {pipelineStatus.dataFreshnessPct ?? 100}%</span>
+            <span className="text-[11px] sm:text-xs text-[var(--text-muted)] font-num">Freshness: {pipelineStatus.dataFreshnessPct ?? 100}%</span>
           </div>
 
-          <div className="card p-4 space-y-1">
-            <span className="fb-label">Sanity Checks Passed</span>
+          <div className="card p-3 sm:p-4 space-y-1">
+            <span className="fb-label">Sanity Checks</span>
             <div className="fb-figure text-[var(--success)] font-num">
               {pipelineStatus.sanityChecksPassed ?? 0}
             </div>
-            <span className="text-xs text-[var(--text-muted)] font-num">
-              Flagged Anomalies: {pipelineStatus.sanityAnomaliesFlagged ?? 0}
+            <span className="text-[11px] sm:text-xs text-[var(--text-muted)] font-num">
+              Anomalies: {pipelineStatus.sanityAnomaliesFlagged ?? 0}
             </span>
           </div>
 
-          <div className="card p-4 space-y-1">
+          <div className="card p-3 sm:p-4 space-y-1">
             <span className="fb-label">Conflicts Resolved</span>
             <div className="fb-figure text-[var(--text)] font-num">
               {pipelineStatus.dataConflictsResolved ?? 0}
             </div>
-            <span className="text-xs text-[var(--text-muted)] font-num">
+            <span className="text-[11px] sm:text-xs text-[var(--text-muted)] font-num truncate block">
               Updated: {pipelineStatus.timestamp ? new Date(pipelineStatus.timestamp).toLocaleTimeString() : '—'}
             </span>
           </div>
@@ -202,11 +202,11 @@ export const AdminCentreView: React.FC = () => {
       )}
 
       {/* Actions */}
-      <div className="flex flex-wrap gap-3">
+      <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5 sm:gap-3">
         <button
           onClick={forcePipelineSync}
           disabled={isSyncing || isPipelineSyncing}
-          className="button"
+          className="button w-full sm:w-auto"
         >
           <RefreshCw className={`w-4 h-4 ${(isSyncing || isPipelineSyncing) ? 'animate-spin' : ''}`} />
           <span>{isPipelineSyncing ? 'Syncing Pipeline...' : 'Force Live Feed Sync'}</span>
@@ -215,7 +215,7 @@ export const AdminCentreView: React.FC = () => {
         <button
           onClick={clearCache}
           disabled={isPurging}
-          className="btn-secondary"
+          className="btn-secondary w-full sm:w-auto"
         >
           <Trash2 className="w-4 h-4 text-[var(--danger)]" />
           <span>{isPurging ? 'Purging...' : 'Purge & Re-anchor Cache'}</span>
@@ -269,7 +269,7 @@ export const AdminCentreView: React.FC = () => {
 
                   <button
                     onClick={() => toggleScraper(key, item.enabled !== false)}
-                    className={`p-2 rounded-[var(--radius-sm)] border transition-colors cursor-pointer shrink-0 ${
+                    className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-[var(--radius-sm)] border transition-colors cursor-pointer shrink-0 ${
                       item.enabled !== false
                         ? 'border-[var(--success)]/40 bg-[var(--surface)] text-[var(--success)] hover:border-[var(--success)]'
                         : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'

@@ -162,11 +162,11 @@ export const DiscoveryView: React.FC = () => {
   }, [movementsData, fixtures]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="card p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
             <span className="badge badge-paid">Live Feed Active</span>
             <span>·</span>
             <span>27-Source Grounding &amp; Ingestion Pipeline</span>
@@ -174,7 +174,7 @@ export const DiscoveryView: React.FC = () => {
           <h1 className="fb-page-title">
             Discovery &amp; Conflict Resolution
           </h1>
-          <p className="text-[15px] text-[var(--text-muted)] max-w-2xl">
+          <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
             Continuous cross-referencing across 27 sources including 5DollarFootballAPI, OpenLigaDB (openligadb.de), Flashscore, SofaScore, ESPN, WhoScored.com, FBref.com, FotMob, FootyStats.org, Google &amp; Yahoo Sports News, Opta Analyst, Transfermarkt, Futbolme.com, Understat, StatsBomb Open Data, Football-Data.co.uk, PlayeRank (Wyscout), and Official League Feeds.
           </p>
         </div>
@@ -182,7 +182,7 @@ export const DiscoveryView: React.FC = () => {
         <button
           onClick={loadDiscoveryData}
           disabled={loading}
-          className="btn-secondary self-start shrink-0"
+          className="btn-secondary w-full sm:w-auto self-start shrink-0"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[var(--primary)]' : ''}`} />
           <span>Refresh Feeds</span>

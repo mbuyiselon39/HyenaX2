@@ -158,16 +158,16 @@ export const ValidationView: React.FC = () => {
   const clvBets = clvData?.analyzedBets || [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="card p-6 space-y-1.5">
+      <div className="card p-4 sm:p-6 space-y-1.5">
         <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
           <span className="badge badge-paid">Master Audit Suite</span>
           <span>·</span>
           <span>Zero-Leakage Out-of-Sample Verification</span>
         </div>
         <h1 className="fb-page-title">Statistical Validation Suite</h1>
-        <p className="text-[15px] text-[var(--text-muted)] max-w-2xl">
+        <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
           Empirical verification proving zero future data leakage, Closing Line Value (CLV) advantage against sharp closers, Monte Carlo fragility stress-testing, and all {totalSourcesCount} live research adapters.
         </p>
       </div>
@@ -184,7 +184,7 @@ export const ValidationView: React.FC = () => {
           <button
             key={t.id}
             onClick={() => setActiveTab(t.id as any)}
-            className={`chip px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
+            className={`chip min-h-[40px] sm:min-h-0 px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
               activeTab === t.id ? 'active' : ''
             }`}
           >
@@ -352,7 +352,7 @@ export const ValidationView: React.FC = () => {
           <button
             onClick={runStressTest}
             disabled={isSimulatingStress}
-            className="button"
+            className="button w-full sm:w-auto"
           >
             {isSimulatingStress ? 'Simulating...' : 'Run Perturbation Stress Test'}
           </button>
@@ -435,7 +435,7 @@ export const ValidationView: React.FC = () => {
             </div>
           </div>
 
-          <button onClick={calculateVig} className="button">
+          <button onClick={calculateVig} className="button w-full sm:w-auto">
             Calculate Fair Margin
           </button>
 

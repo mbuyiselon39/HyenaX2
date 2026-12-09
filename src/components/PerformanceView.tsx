@@ -118,9 +118,9 @@ export const PerformanceView: React.FC = () => {
   const m = data?.metrics;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Banner */}
-      <div className="card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="card p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
             <span className="badge badge-primary">Audited Track Record</span>
@@ -128,7 +128,7 @@ export const PerformanceView: React.FC = () => {
             <span>Longitudinal Statistical Evaluation</span>
           </div>
           <h1 className="fb-page-title">Historical Model Performance</h1>
-          <p className="text-[15px] text-[var(--text-muted)] max-w-2xl">
+          <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
             Transparent ledger metrics across tracked competitions evaluating Brier loss calibration, Log-Loss, Return on Investment (ROI), Max Drawdown, and closing price margins.
           </p>
         </div>
@@ -162,29 +162,29 @@ export const PerformanceView: React.FC = () => {
       ) : m ? (
         <>
           {/* 4 Summary Cards */}
-          <div className="grid grid-cols-1 min-[560px]:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="card p-4 space-y-1">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="card p-3 sm:p-4 space-y-1">
               <span className="fb-label">Overall Win Rate</span>
               <div className="fb-figure text-[var(--success)] font-num">{m.accuracyPct}%</div>
-              <span className="text-xs text-[var(--text-muted)] font-num">{m.totalPredictionsTracked} Tracked</span>
+              <span className="text-[11px] sm:text-xs text-[var(--text-muted)] font-num">{m.totalPredictionsTracked} Tracked</span>
             </div>
 
-            <div className="card p-4 space-y-1">
+            <div className="card p-3 sm:p-4 space-y-1">
               <span className="fb-label">Simulated ROI</span>
               <div className="fb-figure text-[var(--primary)] font-num">+{m.simulatedROI}%</div>
-              <span className="text-xs text-[var(--text-muted)]">Quarter-Kelly Staking</span>
+              <span className="text-[11px] sm:text-xs text-[var(--text-muted)]">Quarter-Kelly Staking</span>
             </div>
 
-            <div className="card p-4 space-y-1">
+            <div className="card p-3 sm:p-4 space-y-1">
               <span className="fb-label">Brier Score</span>
               <div className="fb-figure text-[var(--text)] font-num">{m.brierScore}</div>
-              <span className="text-xs text-[var(--text-muted)]">Benchmark &le; 0.160</span>
+              <span className="text-[11px] sm:text-xs text-[var(--text-muted)]">Benchmark &le; 0.160</span>
             </div>
 
-            <div className="card p-4 space-y-1">
+            <div className="card p-3 sm:p-4 space-y-1">
               <span className="fb-label">CLV Edge</span>
               <div className="fb-figure text-[var(--success)] font-num">+{m.closingLineValueEdgePct}%</div>
-              <span className="text-xs text-[var(--text-muted)]">vs Pinnacle Closing</span>
+              <span className="text-[11px] sm:text-xs text-[var(--text-muted)]">vs Pinnacle Closing</span>
             </div>
           </div>
 
@@ -204,13 +204,46 @@ export const PerformanceView: React.FC = () => {
             </div>
           </div>
 
-          {/* Performance Table */}
+          {/* Performance Table / Mobile Cards */}
           <div className="card overflow-hidden">
             <div className="p-4 border-b border-[var(--border)]">
               <h3 className="fb-section-title">Performance Breakdown by Competition</h3>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Card List (< 640px) */}
+            <div className="sm:hidden divide-y divide-[var(--border)]">
+              {(data?.byLeague || []).map((row: any, i: number) => (
+                <div key={i} className="p-3.5 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 font-bold text-sm text-[var(--text)] min-w-0">
+                      <span className="shrink-0">{row.flag || '⚽'}</span>
+                      <span className="truncate">{row.league}</span>
+                    </div>
+                    <span className="badge badge-paid font-num shrink-0">{row.winRate}% Win</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 font-num bg-[var(--surface-alt)] p-2.5 rounded-[var(--radius-sm)]">
+                    <div>
+                      <span className="text-[var(--text-muted)] block text-[11px]">Tracked</span>
+                      <strong className="text-[var(--text)]">{row.predictions}</strong>
+                    </div>
+                    <div>
+                      <span className="text-[var(--text-muted)] block text-[11px]">ROI</span>
+                      <strong className="text-[var(--primary)]">+{row.roi}%</strong>
+                    </div>
+                    <div>
+                      <span className="text-[var(--text-muted)] block text-[11px]">CLV Edge</span>
+                      <strong className="text-[var(--success)]">+{row.clv}%</strong>
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)] truncate">
+                    Optimal Market: <strong className="text-[var(--text)]">{row.bestMarket}</strong>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table (>= 640px) */}
+            <div className="hidden sm:block overflow-x-auto">
               <table className="table text-sm">
                 <thead>
                   <tr>
