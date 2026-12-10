@@ -72,15 +72,37 @@ export const ELITE_FULL_SPORTSBOOK_LEAGUES = new Set([
 ]);
 
 /**
+ * Competitions where sportsbooks DO NOT price Corner markets:
+ * English League One, English League Two, Women's FA Cup (England),
+ * Barclays Women's Super League (WSL), and Liga F / Primera División Femenina.
+ */
+export const SPORTSBOOK_NO_CORNERS_LEAGUES = new Set([
+  'eng_l1', 'eng.3',
+  'eng_l2', 'eng.4',
+  'womens_fa_cup', 'eng.w.fa',
+  'wsl', 'eng.w.1',
+  'liga_f', 'esp.w.1'
+]);
+
+/**
+ * Tier 2/3 domestic competitions that retain Bookings & Early Time Segment coverage
+ * but do NOT offer Corners markets on mainstream sportsbooks.
+ */
+export const STANDARD_NO_CORNERS_LEAGUES = new Set([
+  'eng_l1', 'eng_l2'
+]);
+
+/**
  * Authoritative Corner-Eligible Leagues Set (Tier 1 + Tier 2):
  * Betting apps reliably offer standard Corner markets (Winner, Match/1H Totals, Ranges)
  * in these Tier 1/2, continental, major women's, and established leagues.
- * Friendlies, college NCAA, micro-leagues, and unsupported women's/regional leagues are EXCLUDED.
+ * Friendlies, college NCAA, micro-leagues, English League One/Two, WSL, Liga F,
+ * Women's FA Cup, and unsupported regional leagues are EXCLUDED.
  */
 export const CORNER_ELIGIBLE_LEAGUES = new Set([
-  // Top European & UK
+  // Top European & UK (excluding eng_l1 & eng_l2 which lack bookmaker corners)
   'epl', 'laliga', 'seriea', 'bundesliga', 'ligue1',
-  'championship', 'eng_l1', 'eng_l2', 'laliga2', 'serieb', 'bundesliga2', 'ligue2',
+  'championship', 'laliga2', 'serieb', 'bundesliga2', 'ligue2',
   'eredivisie', 'ligaportugal', 'jupiler', 'scotprem', 'superlig', 'greece',
   'austria', 'superliga', 'swiss', 'ekstraklasa', 'czech', 'croatia', 'serbia',
   'romania', 'hungary', 'russia', 'ukraine', 'eliteserien', 'allsvenskan',
@@ -94,15 +116,17 @@ export const CORNER_ELIGIBLE_LEAGUES = new Set([
   'brasileirao', 'brasileiro_serieb', 'argliga', 'mls', 'usl_championship', 'ligamx',
   'colombia', 'chile', 'ecuador', 'uruguay', 'paraguay', 'peru',
   'saudi', 'j1', 'kleague1', 'aleague', 'csl',
-  // Major Women's & FA Cup Competitions with Bookmaker Corner Coverage
-  'wsl', 'nwsl', 'liga_f', 'frauen_bundesliga', 'premiere_ligue',
+  // Major Women's & Cup Competitions with Bookmaker Corner Coverage (excluding wsl, liga_f, womens_fa_cup)
+  'nwsl', 'frauen_bundesliga', 'premiere_ligue',
   'uwcl', 'fifa_wwc', 'uefa_w_euro', 'uefa_w_nations', 'olympic_w_football',
-  'mens_fa_cup', 'womens_fa_cup'
+  'mens_fa_cup'
 ]);
 
 export function isCornerMarketAvailable(leagueId) {
   if (!leagueId) return false;
-  return CORNER_ELIGIBLE_LEAGUES.has(String(leagueId).toLowerCase());
+  const id = String(leagueId).toLowerCase();
+  if (SPORTSBOOK_NO_CORNERS_LEAGUES.has(id)) return false;
+  return CORNER_ELIGIBLE_LEAGUES.has(id);
 }
 
 /**
@@ -111,10 +135,12 @@ export function isCornerMarketAvailable(leagueId) {
  */
 export function getLeagueMarketCoverage(leagueId = '') {
   const id = String(leagueId || '').toLowerCase();
+  const hasCorners = !SPORTSBOOK_NO_CORNERS_LEAGUES.has(id) && CORNER_ELIGIBLE_LEAGUES.has(id);
+
   if (ELITE_FULL_SPORTSBOOK_LEAGUES.has(id)) {
     return {
       tier: 'FULL',
-      hasCorners: true,
+      hasCorners,
       hasTotalShots: true,
       hasGoalscorersAndMatchflow: true,
       hasBookings: true,
@@ -123,10 +149,22 @@ export function getLeagueMarketCoverage(leagueId = '') {
       hasEarlyTimeSegments: true
     };
   }
-  if (CORNER_ELIGIBLE_LEAGUES.has(id)) {
+  if (CORNER_ELIGIBLE_LEAGUES.has(id) && hasCorners) {
     return {
       tier: 'CORNER_STANDARD',
       hasCorners: true,
+      hasTotalShots: false,
+      hasGoalscorersAndMatchflow: false,
+      hasBookings: true,
+      hasFirstTeamBooked: false,
+      hasFirstHalfBookings: false,
+      hasEarlyTimeSegments: true
+    };
+  }
+  if (STANDARD_NO_CORNERS_LEAGUES.has(id)) {
+    return {
+      tier: 'STANDARD_NO_CORNERS',
+      hasCorners: false,
       hasTotalShots: false,
       hasGoalscorersAndMatchflow: false,
       hasBookings: true,

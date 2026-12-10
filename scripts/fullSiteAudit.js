@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { LEAGUES } from './generateFixtures.js';
-import { isCornerMarketAvailable, isBannedOrDisallowedMarket, getLeagueMarketCoverage } from '../src/marketRules.js';
+import { isCornerMarketAvailable, isBannedOrDisallowedMarket, getLeagueMarketCoverage, SPORTSBOOK_NO_CORNERS_LEAGUES } from '../src/marketRules.js';
 import { evaluateGoalOverDueDiligence } from '../src/physicsMathModels.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -166,7 +166,7 @@ if (!fs.existsSync(fixturesFile)) {
       withBookingUnders++;
     }
 
-    for (const p of [...preds, ...(m.topPick ? [m.topPick] : [])]) {
+    for (const p of [...preds, ...(m.topPick ? [m.topPick] : []), ...(m.engineVerifier?.verifiedTopPick ? [m.engineVerifier.verifiedTopPick] : [])]) {
       if (/handicap/i.test(`${p?.market || ''} ${p?.selection || ''}`)) {
         handicapsCount++;
       }
@@ -199,7 +199,10 @@ if (!fs.existsSync(fixturesFile)) {
       }
     }
 
-    if (!cornersAllowed && m.cornerVolatilityProfile?.teamCornerProjections) {
+    if (SPORTSBOOK_NO_CORNERS_LEAGUES.has(String(leagueId).toLowerCase()) && (cornersAllowed || m.cornerVolatilityProfile?.cornersSupported)) {
+      disallowedCornersCount++;
+    }
+    if (!cornersAllowed && (m.cornerVolatilityProfile?.teamCornerProjections || m.cornerVolatilityProfile?.cornersSupported)) {
       disallowedCornersCount++;
     }
     if (!cov.hasTotalShots && (m.shootingMetricsProfile?.matchShotLines || m.shootingMetricsProfile?.matchTotalShotsExp)) {

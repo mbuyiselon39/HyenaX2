@@ -5421,6 +5421,9 @@ export function optimizeFixturesPayload(fixturesData) {
       };
     }
     if (m.engineVerifier) {
+      const vtp = m.engineVerifier.verifiedTopPick;
+      const vtpBanned = vtp && (isBannedOrDisallowedMarket(vtp.market, vtp.selection, lid).banned || Number(vtp.probability || 0) < MIN_HIGH_PROBABILITY_PCT);
+      const safeVerifiedPick = vtpBanned ? m.topPick : vtp;
       m.engineVerifier = {
         status: m.engineVerifier.status,
         isVerifiedApproved: m.engineVerifier.isVerifiedApproved,
@@ -5443,12 +5446,12 @@ export function optimizeFixturesPayload(fixturesData) {
             passed: p.passed
           }))
         } : null,
-        verifiedTopPick: m.engineVerifier.verifiedTopPick ? {
-          market: m.engineVerifier.verifiedTopPick.market,
-          selection: m.engineVerifier.verifiedTopPick.selection,
-          probability: m.engineVerifier.verifiedTopPick.probability,
-          odds: m.engineVerifier.verifiedTopPick.odds,
-          verifierScore: m.engineVerifier.verifiedTopPick.verifierScore
+        verifiedTopPick: safeVerifiedPick ? {
+          market: safeVerifiedPick.market,
+          selection: safeVerifiedPick.selection,
+          probability: safeVerifiedPick.probability,
+          odds: safeVerifiedPick.odds,
+          verifierScore: safeVerifiedPick.verifierScore ?? m.engineVerifier.verifierScore
         } : null
       };
     }
