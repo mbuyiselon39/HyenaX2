@@ -33,7 +33,8 @@ import {
   calculateEntropyAndSkellam,
   calculateTotalMatchShotsDistribution,
   evaluateGoalOverDueDiligence,
-  evaluatePlayerLevelGranularMetrics
+  evaluatePlayerLevelGranularMetrics,
+  negativeBinomialPm
 } from './physicsMathModels.js';
 import {
   isBannedOrDisallowedMarket,
@@ -1736,10 +1737,13 @@ export function calculateExpandedMarkets({
   }) : null;
   const pHomeOver05Goals = +((1 - poissonPm(lambdaHome, 0)) * 100).toFixed(1);
   const pHomeOver15Goals = +((1 - poissonPm(lambdaHome, 0) - poissonPm(lambdaHome, 1)) * 100).toFixed(1);
-  const pHomeUnder25Goals = +((poissonPm(lambdaHome, 0) + poissonPm(lambdaHome, 1) + poissonPm(lambdaHome, 2)) * 100).toFixed(1);
+  const nbHomeUnder25 = negativeBinomialPm(lambdaHome, 0, 4.8) + negativeBinomialPm(lambdaHome, 1, 4.8) + negativeBinomialPm(lambdaHome, 2, 4.8);
+  const pHomeUnder25Goals = +(Math.min(poissonPm(lambdaHome, 0) + poissonPm(lambdaHome, 1) + poissonPm(lambdaHome, 2), nbHomeUnder25) * 100).toFixed(1);
   const pAwayOver05Goals = +((1 - poissonPm(lambdaAway, 0)) * 100).toFixed(1);
-  const pAwayUnder15Goals = +((poissonPm(lambdaAway, 0) + poissonPm(lambdaAway, 1)) * 100).toFixed(1);
-  const pAwayUnder25Goals = +((poissonPm(lambdaAway, 0) + poissonPm(lambdaAway, 1) + poissonPm(lambdaAway, 2)) * 100).toFixed(1);
+  const nbAwayUnder15 = negativeBinomialPm(lambdaAway, 0, 4.8) + negativeBinomialPm(lambdaAway, 1, 4.8);
+  const nbAwayUnder25 = nbAwayUnder15 + negativeBinomialPm(lambdaAway, 2, 4.8);
+  const pAwayUnder15Goals = +(Math.min(poissonPm(lambdaAway, 0) + poissonPm(lambdaAway, 1), nbAwayUnder15) * 100).toFixed(1);
+  const pAwayUnder25Goals = +(Math.min(poissonPm(lambdaAway, 0) + poissonPm(lambdaAway, 1) + poissonPm(lambdaAway, 2), nbAwayUnder25) * 100).toFixed(1);
 
   // 4. Win Either Half (1EH / 2EH)
   const pHomeWinHalf = Math.min(89, Math.round((1 - Math.pow(1 - (lambdaHome / (lambdaHome + lambdaAway) * 0.55), 2)) * 100));
@@ -3119,12 +3123,30 @@ export function evaluateEngineVerifier({
     } else if (/away\s+team\s+total\s+goals/i.test(mkt) && /over\s+1\.5/i.test(sel) && !dd.allowAwayOver15) {
       verifierPenalty += 120;
       disqualifications.push('TEAM_GOAL_LOW_PROB_OVER_VETOED');
+    } else if (/away\s+team\s+total\s+goals/i.test(mkt) && /under\s+2\.5/i.test(sel) && !dd.allowAwayUnder25) {
+      verifierPenalty += 180;
+      disqualifications.push('TEAM_GOAL_UNDER25_OUTCOME_VETOED');
+    } else if (/away\s+team\s+total\s+goals/i.test(mkt) && /under\s+1\.5/i.test(sel) && !dd.allowAwayUnder15) {
+      verifierPenalty += 180;
+      disqualifications.push('TEAM_GOAL_UNDER15_OUTCOME_VETOED');
     } else if (/home\s+team\s+total\s+goals/i.test(mkt) && /over\s+0\.5/i.test(sel) && !dd.allowHomeOver05) {
       verifierPenalty += 150;
       disqualifications.push('TEAM_GOAL_LOW_PROB_OVER_VETOED');
     } else if (/home\s+team\s+total\s+goals/i.test(mkt) && /over\s+1\.5/i.test(sel) && !dd.allowHomeOver15) {
       verifierPenalty += 120;
       disqualifications.push('TEAM_GOAL_LOW_PROB_OVER_VETOED');
+    } else if (/home\s+team\s+total\s+goals/i.test(mkt) && /under\s+2\.5/i.test(sel) && !dd.allowHomeUnder25) {
+      verifierPenalty += 180;
+      disqualifications.push('TEAM_GOAL_UNDER25_OUTCOME_VETOED');
+    } else if (/home\s+team\s+total\s+goals/i.test(mkt) && /under\s+1\.5/i.test(sel) && !dd.allowHomeUnder15) {
+      verifierPenalty += 180;
+      disqualifications.push('TEAM_GOAL_UNDER15_OUTCOME_VETOED');
+    } else if (/goals\s+over\/under|matchbet\s*\+\s*totals/i.test(mkt) && /under\s+2\.5/i.test(sel) && !dd.allowMatchUnder25) {
+      verifierPenalty += 160;
+      disqualifications.push('MATCH_UNDER25_OUTCOME_VETOED');
+    } else if (/goals\s+over\/under/i.test(mkt) && /under\s+1\.5/i.test(sel) && !dd.allowMatchUnder15) {
+      verifierPenalty += 160;
+      disqualifications.push('MATCH_UNDER15_OUTCOME_VETOED');
     } else if ((mkt === 'Home Team Total Goals' || mkt === 'Away Team Total Goals') && prob >= 72.0) {
       verifierBonus += 12;
       safetyChecksPassed.push('TEAM_GOAL_TOTAL_VALIDATED');

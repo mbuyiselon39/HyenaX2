@@ -116,6 +116,8 @@ if (!fs.existsSync(fixturesFile)) {
   let withSixPassAudit = 0;
   let withPlayerGranular = 0;
   let lowProbTeamGoalOverCount = 0;
+  let riskyTeamUnderCount = 0;
+  let riskyMatchUnderCount = 0;
   let lowOrMediumProbCount = 0;
   let firstHalfSub35CornerCount = 0;
   let withHighProbCombos = 0;
@@ -185,14 +187,22 @@ if (!fs.existsSync(fixturesFile)) {
       if (/goals\s+over\/under|totals|matchbet\s*\+\s*totals|btts\s+and\s+totals/i.test(p?.market || '')) {
         if (/over\s+1\.5/i.test(p?.selection || '') && !goalDd.allowOver15) zeroZeroGoalOverTrapCount++;
         if (/over\s+[23]\.5/i.test(p?.selection || '') && !goalDd.allowOver25) zeroZeroGoalOverTrapCount++;
+        if (!/1st[- ]?half|2nd[- ]?half|team\s+total/i.test(p?.market || '') && !/1st[- ]?half|2nd[- ]?half/i.test(p?.selection || '')) {
+          if (/under\s+1\.5/i.test(p?.selection || '') && !goalDd.allowMatchUnder15) riskyMatchUnderCount++;
+          if (/under\s+2\.5/i.test(p?.selection || '') && !goalDd.allowMatchUnder25) riskyMatchUnderCount++;
+        }
       }
       if (/away\s+team\s+total\s+goals/i.test(p?.market || '')) {
         if (/over\s+0\.5/i.test(p?.selection || '') && !goalDd.allowAwayOver05) lowProbTeamGoalOverCount++;
         if (/over\s+1\.5/i.test(p?.selection || '') && !goalDd.allowAwayOver15) lowProbTeamGoalOverCount++;
+        if (/under\s+1\.5/i.test(p?.selection || '') && !goalDd.allowAwayUnder15) riskyTeamUnderCount++;
+        if (/under\s+2\.5/i.test(p?.selection || '') && !goalDd.allowAwayUnder25) riskyTeamUnderCount++;
       }
       if (/home\s+team\s+total\s+goals/i.test(p?.market || '')) {
         if (/over\s+0\.5/i.test(p?.selection || '') && !goalDd.allowHomeOver05) lowProbTeamGoalOverCount++;
         if (/over\s+1\.5/i.test(p?.selection || '') && !goalDd.allowHomeOver15) lowProbTeamGoalOverCount++;
+        if (/under\s+1\.5/i.test(p?.selection || '') && !goalDd.allowHomeUnder15) riskyTeamUnderCount++;
+        if (/under\s+2\.5/i.test(p?.selection || '') && !goalDd.allowHomeUnder25) riskyTeamUnderCount++;
       }
       if (Number(p?.probability || 0) < 72.0) {
         lowOrMediumProbCount++;
@@ -340,6 +350,13 @@ if (!fs.existsSync(fixturesFile)) {
     errors++;
   } else {
     console.log('✓ Low-Probability Team Goal Over Guard verified: 0 low-likelihood Team Over 0.5/1.5 selections.');
+  }
+
+  if (riskyTeamUnderCount > 0 || riskyMatchUnderCount > 0) {
+    console.error(`❌ FAIL: Found ${riskyTeamUnderCount} unverified Team Under 1.5/2.5 and ${riskyMatchUnderCount} unverified Match Under 1.5/2.5 pick(s) — must satisfy NB outcome-lock!`);
+    errors++;
+  } else {
+    console.log('✓ Team & Match Under 2.5/1.5 Outcome-Lock verified: 0 guessed Team/Match Under picks across all fixtures.');
   }
 
   if (removedCornerMarketsCount > 0) {

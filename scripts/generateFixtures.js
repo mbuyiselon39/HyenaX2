@@ -2217,33 +2217,45 @@ export function generatePredictions(home, away, leagueId, options = {}) {
       category: 'EXACT_SCORE'
     })),
 
-    // #11 Totals (Match Goal Overs strictly start from Over 1.5 Goals + 0-0 Stalemate Deadlock Guard; Unders 1.5 - 4.5)
+    // #11 Totals (Match Goal Overs strictly start from Over 1.5 Goals + 0-0 Stalemate Deadlock Guard; Match Under 2.5/1.5 Outcome-Locked)
     ...(goalDd.allowOver15 ? [
       { market: 'Goals Over/Under', selection: 'Over 1.5 Goals', prob: +mat.pOver15.toFixed(3), type: 'GOALS_HIGH_PROB', category: 'GOAL_OVERS_UNDERS' }
     ] : []),
-    { market: 'Goals Over/Under', selection: 'Under 1.5 Goals', prob: +mat.pUnder15.toFixed(3), type: 'GOALS_MED_PROB', category: 'GOAL_OVERS_UNDERS' },
+    ...(goalDd.allowMatchUnder15 ? [
+      { market: 'Goals Over/Under', selection: 'Under 1.5 Goals', prob: +Math.min(mat.pUnder15, goalDd.pMatchUnder15).toFixed(3), type: 'GOALS_MED_PROB', category: 'GOAL_OVERS_UNDERS' }
+    ] : []),
     ...(goalDd.allowOver25 ? [
       { market: 'Goals Over/Under', selection: 'Over 2.5 Goals', prob: +mat.pOver25.toFixed(3), type: 'GOALS_MED_PROB', category: 'GOAL_OVERS_UNDERS' },
       { market: 'Goals Over/Under', selection: 'Over 3.5 Goals', prob: +mat.pOver35.toFixed(3), type: 'GOALS_MED_PROB', category: 'GOAL_OVERS_UNDERS' }
     ] : []),
-    { market: 'Goals Over/Under', selection: 'Under 2.5 Goals', prob: +mat.pUnder25.toFixed(3), type: 'GOALS_MED_PROB', category: 'GOAL_OVERS_UNDERS' },
+    ...(goalDd.allowMatchUnder25 ? [
+      { market: 'Goals Over/Under', selection: 'Under 2.5 Goals', prob: +Math.min(mat.pUnder25, goalDd.pMatchUnder25).toFixed(3), type: 'GOALS_MED_PROB', category: 'GOAL_OVERS_UNDERS' }
+    ] : []),
     { market: 'Goals Over/Under', selection: 'Under 3.5 Goals', prob: +mat.pUnder35.toFixed(3), type: 'GOALS_HIGH_PROB', category: 'GOAL_OVERS_UNDERS' },
     { market: 'Goals Over/Under', selection: 'Under 4.5 Goals', prob: +mat.pUnder45.toFixed(3), type: 'GOALS_HIGH_PROB', category: 'GOAL_OVERS_UNDERS' },
 
-    // #35 Team Goal Totals (Team Goal Overs can start from Over 0.5 ONLY when team scoring probability is high)
+    // #35 Team Goal Totals (Overs from Over 0.5 ONLY on proven scorers; Team Under 2.5/1.5 strictly Outcome-Locked via NB fat-tail & defensive mismatch)
     ...(goalDd.allowHomeOver05 ? [
       { market: 'Home Team Total Goals', selection: `${home.name} Over 0.5 Goals`, prob: +mat.teamTotals.pHomeOver05.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' }
     ] : []),
     ...(goalDd.allowHomeOver15 ? [
       { market: 'Home Team Total Goals', selection: `${home.name} Over 1.5 Goals`, prob: +mat.teamTotals.pHomeOver15.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' }
     ] : []),
-    { market: 'Home Team Total Goals', selection: `${home.name} Under 1.5 Goals`, prob: +mat.teamTotals.pHomeUnder15.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' },
-    { market: 'Home Team Total Goals', selection: `${home.name} Under 2.5 Goals`, prob: +mat.teamTotals.pHomeUnder25.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' },
+    ...(goalDd.allowHomeUnder15 ? [
+      { market: 'Home Team Total Goals', selection: `${home.name} Under 1.5 Goals`, prob: +Math.min(mat.teamTotals.pHomeUnder15, goalDd.pHomeUnder15).toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' }
+    ] : []),
+    ...(goalDd.allowHomeUnder25 ? [
+      { market: 'Home Team Total Goals', selection: `${home.name} Under 2.5 Goals`, prob: +Math.min(mat.teamTotals.pHomeUnder25, goalDd.pHomeUnder25).toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' }
+    ] : []),
     ...(goalDd.allowAwayOver05 ? [
       { market: 'Away Team Total Goals', selection: `${away.name} Over 0.5 Goals`, prob: +mat.teamTotals.pAwayOver05.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' }
     ] : []),
-    { market: 'Away Team Total Goals', selection: `${away.name} Under 1.5 Goals`, prob: +mat.teamTotals.pAwayUnder15.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' },
-    { market: 'Away Team Total Goals', selection: `${away.name} Under 2.5 Goals`, prob: +mat.teamTotals.pAwayUnder25.toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' },
+    ...(goalDd.allowAwayUnder15 ? [
+      { market: 'Away Team Total Goals', selection: `${away.name} Under 1.5 Goals`, prob: +Math.min(mat.teamTotals.pAwayUnder15, goalDd.pAwayUnder15).toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' }
+    ] : []),
+    ...(goalDd.allowAwayUnder25 ? [
+      { market: 'Away Team Total Goals', selection: `${away.name} Under 2.5 Goals`, prob: +Math.min(mat.teamTotals.pAwayUnder25, goalDd.pAwayUnder25).toFixed(3), type: 'TEAM_TOTAL_GOALS', category: 'TEAM_GOALS' }
+    ] : []),
 
     // #13 BTTS & #14-#16 High-Conviction Combos & #17 Odd/Even & #18 Which Team to Score & #23 Multigoals
     ...(goalDd.allowBttsYes ? [
@@ -2266,8 +2278,10 @@ export function generatePredictions(home, away, leagueId, options = {}) {
       ...(p1X >= 0.78 && mat.pOver25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: '1X & Over 2.5 Goals', prob: p1XOver25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
       ...(pX2 >= 0.78 && mat.pOver25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Over 2.5 Goals', prob: pX2Over25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : [])
     ] : []),
-    ...(p1X >= 0.76 && mat.pUnder25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 2.5 Goals', prob: p1XUnder25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-    ...(pX2 >= 0.76 && mat.pUnder25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Under 2.5 Goals', prob: pX2Under25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(goalDd.allowMatchUnder25 ? [
+      ...(p1X >= 0.76 && mat.pUnder25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 2.5 Goals', prob: p1XUnder25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pX2 >= 0.76 && mat.pUnder25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Under 2.5 Goals', prob: pX2Under25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : [])
+    ] : []),
     ...(p1X >= 0.75 && mat.pUnder35 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 3.5 Goals', prob: p1XUnder35, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
     ...(pX2 >= 0.75 && mat.pUnder35 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Under 3.5 Goals', prob: pX2Under35, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
     ...(p1X >= 0.76 && mat.pUnder45 >= 0.80 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 4.5 Goals', prob: p1XUnder45, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
@@ -5350,22 +5364,32 @@ export function optimizeFixturesPayload(fixturesData) {
         const mkt = pick.market || '';
         const sel = pick.selection || '';
         if (/goals\s+over\/under|totals|matchbet\s*\+\s*totals|btts\s+and\s+totals/i.test(mkt)) {
+          const isHalfTotal = /1st[- ]?half|2nd[- ]?half/i.test(mkt) || /1st[- ]?half|2nd[- ]?half/i.test(sel);
           if (/over\s+1\.5/i.test(sel) && !gDd.allowOver15) return true;
           if (/over\s+[23]\.5/i.test(sel) && !gDd.allowOver25) return true;
+          if (!isHalfTotal && /under\s+1\.5/i.test(sel) && !gDd.allowMatchUnder15) return true;
+          if (!isHalfTotal && /under\s+2\.5/i.test(sel) && !gDd.allowMatchUnder25) return true;
         }
         if (/away\s+team\s+total\s+goals/i.test(mkt)) {
           if (/over\s+0\.5/i.test(sel) && !gDd.allowAwayOver05) return true;
           if (/over\s+1\.5/i.test(sel) && !gDd.allowAwayOver15) return true;
+          if (/under\s+1\.5/i.test(sel) && !gDd.allowAwayUnder15) return true;
+          if (/under\s+2\.5/i.test(sel) && !gDd.allowAwayUnder25) return true;
         }
         if (/home\s+team\s+total\s+goals/i.test(mkt)) {
           if (/over\s+0\.5/i.test(sel) && !gDd.allowHomeOver05) return true;
           if (/over\s+1\.5/i.test(sel) && !gDd.allowHomeOver15) return true;
+          if (/under\s+1\.5/i.test(sel) && !gDd.allowHomeUnder15) return true;
+          if (/under\s+2\.5/i.test(sel) && !gDd.allowHomeUnder25) return true;
         }
         return false;
       };
       m.predictions = m.predictions.filter(p => !violatesGoalDd(p));
       if (violatesGoalDd(m.topPick)) {
         m.topPick = m.predictions[0] || m.topPick;
+      }
+      if (m.engineVerifier?.verifiedTopPick && violatesGoalDd(m.engineVerifier.verifiedTopPick)) {
+        m.engineVerifier.verifiedTopPick = m.topPick;
       }
     }
     if (!m.topPick || !m.topPick.selection || Number(m.topPick.probability || 0) < MIN_HIGH_PROBABILITY_PCT || isBannedOrDisallowedMarket(m.topPick.market, m.topPick.selection, lid).banned) {

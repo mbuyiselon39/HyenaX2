@@ -209,7 +209,7 @@ export const DailyTop20View: React.FC = () => {
       {/* Header Banner */}
       <div className="card p-4 sm:p-6 space-y-4 sm:space-y-5">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 sm:gap-4">
-          <div className="space-y-1.5 max-w-2xl">
+          <div className="space-y-1.5 w-full">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-[var(--text-muted)]">
               <span className="badge badge-primary">Ndlela GoldPack</span>
               <span>·</span>
@@ -220,7 +220,7 @@ export const DailyTop20View: React.FC = () => {
             <h1 className="fb-page-title">
               Daily Top 20 Banker Predictions
             </h1>
-            <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] leading-relaxed">
+            <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] leading-relaxed text-justify [text-justify:inter-word]">
               Every selection passes a 32-Model Human, Systems, and AI consensus stack, 6-pass sequential verification, granular player micro-metrics, and 27 live global research feeds including 5DollarFootballAPI and OpenLigaDB. Low and medium probability markets are automatically rejected.
             </p>
           </div>

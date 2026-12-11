@@ -611,16 +611,24 @@ export function evaluateTeamGoalDueDiligence({
   let norm = 0;
   let pHOver05Raw = 0;
   let pHOver15Raw = 0;
+  let pHUnder15Raw = 0;
+  let pHUnder25Raw = 0;
   let pAOver05Raw = 0;
   let pAOver15Raw = 0;
+  let pAUnder15Raw = 0;
+  let pAUnder25Raw = 0;
   for (let x = 0; x <= 7; x++) {
     for (let y = 0; y <= 7; y++) {
       const val = poissonPm(effLh, x) * poissonPm(effLa, y) * dixonColesTau(x, y, effLh, effLa, rho);
       norm += val;
       if (x >= 1) pHOver05Raw += val;
       if (x >= 2) pHOver15Raw += val;
+      if (x <= 1) pHUnder15Raw += val;
+      if (x <= 2) pHUnder25Raw += val;
       if (y >= 1) pAOver05Raw += val;
       if (y >= 2) pAOver15Raw += val;
+      if (y <= 1) pAUnder15Raw += val;
+      if (y <= 2) pAUnder25Raw += val;
     }
   }
   const inv = norm > 0 ? 1 / norm : 1;
@@ -629,11 +637,33 @@ export function evaluateTeamGoalDueDiligence({
   const pAwayOver05 = +(pAOver05Raw * inv).toFixed(3);
   const pAwayOver15 = +(pAOver15Raw * inv).toFixed(3);
 
+  // Fat-tailed Negative Binomial (r = 4.8) captures 3+ goal surges & late-game overdispersion
+  // so Team Under 2.5 / 1.5 are treated strictly as deterministic outcomes, never Poisson guesses.
+  const nbHomeUnder15 = negativeBinomialPm(effLh, 0, 4.8) + negativeBinomialPm(effLh, 1, 4.8);
+  const nbHomeUnder25 = nbHomeUnder15 + negativeBinomialPm(effLh, 2, 4.8);
+  const nbAwayUnder15 = negativeBinomialPm(effLa, 0, 4.8) + negativeBinomialPm(effLa, 1, 4.8);
+  const nbAwayUnder25 = nbAwayUnder15 + negativeBinomialPm(effLa, 2, 4.8);
+
+  const dcHomeUnder15 = pHUnder15Raw * inv;
+  const dcHomeUnder25 = pHUnder25Raw * inv;
+  const dcAwayUnder15 = pAUnder15Raw * inv;
+  const dcAwayUnder25 = pAUnder25Raw * inv;
+
+  const pHomeUnder15 = +Math.min(dcHomeUnder15, 0.40 * dcHomeUnder15 + 0.60 * nbHomeUnder15).toFixed(3);
+  const pHomeUnder25 = +Math.min(dcHomeUnder25, 0.40 * dcHomeUnder25 + 0.60 * nbHomeUnder25).toFixed(3);
+  const pAwayUnder15 = +Math.min(dcAwayUnder15, 0.40 * dcAwayUnder15 + 0.60 * nbAwayUnder15).toFixed(3);
+  const pAwayUnder25 = +Math.min(dcAwayUnder25, 0.40 * dcAwayUnder25 + 0.60 * nbAwayUnder25).toFixed(3);
+
   const homeXg = Number(home?.xgFor ?? lh);
   const awayXg = Number(away?.xgFor ?? la);
   const homeDef = Number(home?.xgAgainst ?? 1.15);
   const awayDef = Number(away?.xgAgainst ?? 1.25);
+  const homeRating = Number(home?.rating ?? 75);
+  const awayRating = Number(away?.rating ?? 75);
+  const homeWins = Array.isArray(home?.form) ? home.form.filter(r => r === 'W').length : 0;
+  const awayWins = Array.isArray(away?.form) ? away.form.filter(r => r === 'W').length : 0;
   const isLowGoalLeague = Number(leagueAvgGoals || 2.65) < 2.35;
+  const isHighScoringLeague = Number(leagueAvgGoals || 2.65) >= 2.95;
 
   const allowAwayOver05 =
     pAwayOver05 >= 0.72 &&
@@ -650,6 +680,49 @@ export function evaluateTeamGoalDueDiligence({
     awayDef >= 0.85;
   const allowHomeOver15 = allowHomeOver05 && pHomeOver15 >= 0.58 && effLh >= 1.72;
 
+  // Outcome-Lock Gates for Team Under 2.5 & Team Under 1.5 Goals (never gamble against attacking teams or soft defenses)
+  const allowHomeUnder25 =
+    nbHomeUnder25 >= 0.91 &&
+    pHomeUnder25 >= 0.91 &&
+    effLh <= 0.95 &&
+    homeXg <= 1.15 &&
+    awayDef <= 1.20 &&
+    homeRating <= awayRating &&
+    homeWins <= 3 &&
+    !(homeWins >= 3 && effLh > 0.82) &&
+    (!isHighScoringLeague || (effLh <= 0.85 && homeXg <= 1.05 && awayDef <= 1.10));
+
+  const allowAwayUnder25 =
+    nbAwayUnder25 >= 0.91 &&
+    pAwayUnder25 >= 0.91 &&
+    effLa <= 0.95 &&
+    awayXg <= 1.15 &&
+    homeDef <= 1.20 &&
+    awayRating <= homeRating &&
+    awayWins <= 3 &&
+    !(awayWins >= 3 && effLa > 0.82) &&
+    (!isHighScoringLeague || (effLa <= 0.85 && awayXg <= 1.05 && homeDef <= 1.10));
+
+  const allowHomeUnder15 =
+    allowHomeUnder25 &&
+    nbHomeUnder15 >= 0.88 &&
+    pHomeUnder15 >= 0.88 &&
+    effLh <= 0.62 &&
+    homeXg <= 0.95 &&
+    awayDef <= 1.05 &&
+    (homeRating - awayRating) <= -5 &&
+    homeWins <= 2;
+
+  const allowAwayUnder15 =
+    allowAwayUnder25 &&
+    nbAwayUnder15 >= 0.88 &&
+    pAwayUnder15 >= 0.88 &&
+    effLa <= 0.62 &&
+    awayXg <= 0.95 &&
+    homeDef <= 1.05 &&
+    (awayRating - homeRating) <= -5 &&
+    awayWins <= 2;
+
   const teamReasons = [];
   if (!allowAwayOver05) {
     teamReasons.push(`Away Over 0.5 vetoed: P(Away>=1)=${(pAwayOver05 * 100).toFixed(1)}%, λAway=${effLa.toFixed(2)}, HomeDef=${homeDef.toFixed(2)}`);
@@ -657,30 +730,47 @@ export function evaluateTeamGoalDueDiligence({
   if (!allowHomeOver05) {
     teamReasons.push(`Home Over 0.5 vetoed: P(Home>=1)=${(pHomeOver05 * 100).toFixed(1)}%, λHome=${effLh.toFixed(2)}`);
   }
+  if (!allowHomeUnder25) {
+    teamReasons.push(`Home Under 2.5 outcome-locked OFF: NB=${(nbHomeUnder25 * 100).toFixed(1)}%, λH=${effLh.toFixed(2)}, xG=${homeXg.toFixed(2)}`);
+  }
+  if (!allowAwayUnder25) {
+    teamReasons.push(`Away Under 2.5 outcome-locked OFF: NB=${(nbAwayUnder25 * 100).toFixed(1)}%, λA=${effLa.toFixed(2)}, xG=${awayXg.toFixed(2)}`);
+  }
 
   return {
     effLh,
     effLa,
     pHomeOver05,
     pHomeOver15,
+    pHomeUnder15,
+    pHomeUnder25,
     pAwayOver05,
     pAwayOver15,
+    pAwayUnder15,
+    pAwayUnder25,
     pHomeOver05Pct: +(pHomeOver05 * 100).toFixed(1),
     pHomeOver15Pct: +(pHomeOver15 * 100).toFixed(1),
+    pHomeUnder25Pct: +(pHomeUnder25 * 100).toFixed(1),
     pAwayOver05Pct: +(pAwayOver05 * 100).toFixed(1),
+    pAwayUnder25Pct: +(pAwayUnder25 * 100).toFixed(1),
     allowHomeOver05,
     allowHomeOver15,
+    allowHomeUnder15,
+    allowHomeUnder25,
     allowAwayOver05,
     allowAwayOver15,
-    teamGoalReason: teamReasons.length > 0 ? teamReasons.join(' · ') : 'Team scoring intensity satisfies threshold.'
+    allowAwayUnder15,
+    allowAwayUnder25,
+    teamGoalReason: teamReasons.length > 0 ? teamReasons.join(' · ') : 'Team scoring & defensive outcome bounds verified.'
   };
 }
 
 /**
- * 9. Goal-Over Due-Diligence & Zero-Zero (0-0) Deadlock Gatekeeper
+ * 9. Goal-Over & Under Outcome Due-Diligence Gatekeeper
  * Ensures the engine NEVER pushes Over 1.5 or Over 2.5 Goals on matches with
- * genuine 0-0 stalemate risk, AND NEVER pushes Over 0.5 Goals for an away/home team
- * when statistical scoring probability is below strict reliability thresholds.
+ * genuine 0-0 stalemate risk, NEVER pushes Over 0.5 Goals for a low-probability side,
+ * and NEVER guesses Team Under 2.5 / Under 1.5 or Match Under 2.5 unless strict
+ * overdispersed Negative Binomial outcome-lock criteria are met.
  */
 export function evaluateGoalOverDueDiligence({
   lambdaHome = 1.45,
@@ -704,6 +794,8 @@ export function evaluateGoalOverDueDiligence({
   let p00Raw = 0;
   let pOver15Raw = 0;
   let pOver25Raw = 0;
+  let pUnder15Raw = 0;
+  let pUnder25Raw = 0;
   for (let x = 0; x <= 7; x++) {
     for (let y = 0; y <= 7; y++) {
       const val = poissonPm(effLh, x) * poissonPm(effLa, y) * dixonColesTau(x, y, effLh, effLa, rho);
@@ -711,12 +803,16 @@ export function evaluateGoalOverDueDiligence({
       if (x === 0 && y === 0) p00Raw = val;
       if (x + y >= 2) pOver15Raw += val;
       if (x + y >= 3) pOver25Raw += val;
+      if (x + y <= 1) pUnder15Raw += val;
+      if (x + y <= 2) pUnder25Raw += val;
     }
   }
   const inv = norm > 0 ? 1 / norm : 1;
   const pZeroZero = +(p00Raw * inv).toFixed(4);
   const pOver15 = +(pOver15Raw * inv).toFixed(3);
   const pOver25 = +(pOver25Raw * inv).toFixed(3);
+  const dcUnder15 = pUnder15Raw * inv;
+  const dcUnder25 = pUnder25Raw * inv;
 
   const teamGuard = evaluateTeamGoalDueDiligence({
     lambdaHome: lh,
@@ -729,12 +825,18 @@ export function evaluateGoalOverDueDiligence({
   });
 
   const totalLambda = +(effLh + effLa).toFixed(2);
+  const nbTotalUnder15 = negativeBinomialPm(totalLambda, 0, 5.5) + negativeBinomialPm(totalLambda, 1, 5.5);
+  const nbTotalUnder25 = nbTotalUnder15 + negativeBinomialPm(totalLambda, 2, 5.5);
+  const pMatchUnder15 = +Math.min(dcUnder15, 0.45 * dcUnder15 + 0.55 * nbTotalUnder15).toFixed(3);
+  const pMatchUnder25 = +Math.min(dcUnder25, 0.45 * dcUnder25 + 0.55 * nbTotalUnder25).toFixed(3);
+
   const homeXg = Number(home?.xgFor ?? lh);
   const awayXg = Number(away?.xgFor ?? la);
   const homeDef = Number(home?.xgAgainst ?? 1.15);
   const awayDef = Number(away?.xgAgainst ?? 1.25);
 
   const isLowGoalLeague = Number(leagueAvgGoals || 2.65) < 2.35;
+  const isHighScoringLeague = Number(leagueAvgGoals || 2.65) >= 2.90;
   const bothLowAttack = homeXg < 1.25 && awayXg < 1.15;
   const doubleTightDefence = homeDef <= 0.95 && awayDef <= 1.05;
   const h2hLowScoring = h2hAvgGoals !== null && Number(h2hAvgGoals) > 0 && Number(h2hAvgGoals) < 2.15;
@@ -747,6 +849,21 @@ export function evaluateGoalOverDueDiligence({
   const allowOver35 = allowOver25 && totalLambda >= 3.35 && pZeroZero <= 0.038;
   const allowBttsYes = !deadlockRisk && homeXg >= 1.15 && awayXg >= 1.05 && pZeroZero <= 0.065 && teamGuard.pAwayOver05 >= 0.62 && teamGuard.pHomeOver05 >= 0.65;
 
+  const allowMatchUnder25 =
+    !isHighScoringLeague &&
+    totalLambda <= 2.00 &&
+    pMatchUnder25 >= 0.78 &&
+    homeXg <= 1.30 &&
+    awayXg <= 1.20 &&
+    homeDef <= 1.15 &&
+    awayDef <= 1.20;
+  const allowMatchUnder15 =
+    allowMatchUnder25 &&
+    totalLambda <= 1.55 &&
+    pMatchUnder15 >= 0.76 &&
+    homeXg <= 1.05 &&
+    awayXg <= 1.00;
+
   const riskReasons = [];
   if (elevatedZeroZero) riskReasons.push(`0-0 probability ${(pZeroZero * 100).toFixed(1)}% exceeds safety ceiling`);
   if (bothLowAttack) riskReasons.push('Both clubs show sub-1.25 attacking xG');
@@ -754,7 +871,7 @@ export function evaluateGoalOverDueDiligence({
   if (isLowGoalLeague) riskReasons.push(`Low-scoring league baseline (${leagueAvgGoals} goals/match)`);
   if (isDerby) riskReasons.push('Derby tactical caution dampens early open play');
   if (isKnockout) riskReasons.push('Knockout elimination pressure increases deadlock risk');
-  if (!teamGuard.allowAwayOver05) riskReasons.push(teamGuard.teamGoalReason);
+  if (!teamGuard.allowAwayOver05 || !teamGuard.allowHomeUnder25 || !teamGuard.allowAwayUnder25) riskReasons.push(teamGuard.teamGoalReason);
 
   return {
     totalLambda,
@@ -762,16 +879,30 @@ export function evaluateGoalOverDueDiligence({
     pZeroZeroPct: +(pZeroZero * 100).toFixed(1),
     pOver15Pct: +(pOver15 * 100).toFixed(1),
     pOver25Pct: +(pOver25 * 100).toFixed(1),
+    pMatchUnder15,
+    pMatchUnder25,
     pHomeOver05: teamGuard.pHomeOver05,
     pHomeOver05Pct: teamGuard.pHomeOver05Pct,
     pHomeOver15: teamGuard.pHomeOver15,
+    pHomeUnder15: teamGuard.pHomeUnder15,
+    pHomeUnder25: teamGuard.pHomeUnder25,
+    pHomeUnder25Pct: teamGuard.pHomeUnder25Pct,
     pAwayOver05: teamGuard.pAwayOver05,
     pAwayOver05Pct: teamGuard.pAwayOver05Pct,
     pAwayOver15: teamGuard.pAwayOver15,
+    pAwayUnder15: teamGuard.pAwayUnder15,
+    pAwayUnder25: teamGuard.pAwayUnder25,
+    pAwayUnder25Pct: teamGuard.pAwayUnder25Pct,
     allowHomeOver05: teamGuard.allowHomeOver05,
     allowHomeOver15: teamGuard.allowHomeOver15,
+    allowHomeUnder15: teamGuard.allowHomeUnder15,
+    allowHomeUnder25: teamGuard.allowHomeUnder25,
     allowAwayOver05: teamGuard.allowAwayOver05,
     allowAwayOver15: teamGuard.allowAwayOver15,
+    allowAwayUnder15: teamGuard.allowAwayUnder15,
+    allowAwayUnder25: teamGuard.allowAwayUnder25,
+    allowMatchUnder15,
+    allowMatchUnder25,
     teamGoalReason: teamGuard.teamGoalReason,
     deadlockRisk,
     allowOver15,
@@ -779,7 +910,7 @@ export function evaluateGoalOverDueDiligence({
     allowOver35,
     allowBttsYes,
     verdict: allowOver25 ? 'HIGH_TEMPO_GOALS_VERIFIED' : allowOver15 ? 'OVER15_CLEARED_OVER25_CAUTIOUS' : 'ZERO_ZERO_STALEMATE_PROTECTED',
-    verdictReason: riskReasons.length > 0 ? riskReasons.join(' · ') : 'Attacking metrics & low P(0-0) validate Goal Over structures.'
+    verdictReason: riskReasons.length > 0 ? riskReasons.join(' · ') : 'Attacking metrics & outcome-lock probabilities validate Goal structures.'
   };
 }
 

@@ -272,7 +272,7 @@ export function auditFixturePrediction(fixture) {
     bestGoalMarket = 'Goals Over/Under';
     bestGoalSelection = 'Over 2.5 Goals';
     bestGoalConfidence = 'HIGH';
-  } else if (goalDd.deadlockRisk || expTotalGoals <= 2.25) {
+  } else if (goalDd.allowMatchUnder25 && (goalDd.deadlockRisk || expTotalGoals <= 2.00)) {
     bestGoalMarket = 'Goals Over/Under';
     bestGoalSelection = 'Under 2.5 Goals';
     bestGoalConfidence = 'HIGH';
