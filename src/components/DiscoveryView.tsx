@@ -42,7 +42,7 @@ export const DiscoveryView: React.FC = () => {
               type: syn ? 'Syndicate Consensus Variance' : 'Tactical & Atmospheric Calibration',
               resolvedValue: `${m.topPick?.selection || 'Verified'} (${m.topPick?.probability ?? 76}%)`,
               sourceA: { name: 'ESPN, OpenLigaDB & SofaScore', value: `xG ${Number(m.home?.xgFor ?? 1.5).toFixed(2)} vs ${Number(m.away?.xgFor ?? 1.2).toFixed(2)}` },
-              sourceB: { name: '32-Model Human+Systems+AI Stack', value: syn ? `${syn.syndicateAgreementPct ?? 86}% Agreement` : `${m.beastMeta?.modelAgreementScore ?? 88}% Consensus` },
+              sourceB: { name: '36-Model Human+Systems+AI Stack', value: syn ? `${syn.syndicateAgreementPct ?? 86}% Agreement` : `${m.beastMeta?.modelAgreementScore ?? 88}% Consensus` },
               resolutionReason: 'Automated physics, Dixon-Coles & 27-source de-vigging reconciliation passed.'
             };
           });
@@ -58,7 +58,7 @@ export const DiscoveryView: React.FC = () => {
           const steam = m.marketPsychology?.steamMoveRadar;
           const bf = m.marketPsychology?.betfairExchange;
           const top = m.topPick || (m.predictions && m.predictions[0]);
-          if (!steam || !top || Number(top.probability) < 72.0) return;
+          if (!steam || !top || Number(top.probability) < 78.0) return;
           const shift = Number(steam.shiftPct || 0);
           if (Math.abs(shift) < 1.2 && !steam.alertTriggered) return;
           const currentOdds = Number(

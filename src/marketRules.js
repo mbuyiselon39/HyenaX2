@@ -6,7 +6,8 @@
    and cross-league coefficient calibration.
    ============================================================ */
 
-export const MIN_HIGH_PROBABILITY_PCT = 72.0;
+export const MIN_HIGH_PROBABILITY_PCT = 78.0;
+export const ELITE_BANKER_THRESHOLD_PCT = 84.0;
 
 export const APPROVED_MARKETS_32 = [
   { id: 1, key: 'FULL_TIME_1X2', name: 'Full Time / Match Result (1X2)', group: 'RESULT', description: 'Home win, Draw, or Away win over 90 minutes plus injury time.' },
@@ -61,7 +62,9 @@ export const ELITE_FULL_SPORTSBOOK_LEAGUES = new Set([
   'superlig', 'greece', 'austria', 'superliga', 'swiss',
   // UEFA & Major Continental / International
   'ucl', 'uel', 'uecl', 'uefa_nations', 'afcon', 'world_cup', 'euro', 'copa_america',
-  'libertadores', 'sudamericana', 'caf_cl',
+  'libertadores', 'sudamericana', 'caf_cl', 'fifa_intercontinental_cup',
+  // Major Domestic Cups with Full Sportsbook Props
+  'eng_efl_cup', 'copa_del_rey', 'dfb_pokal', 'coppa_italia', 'coupe_de_france',
   // Global Tier 1 & South Africa
   'psl', 'egypt', 'botola', 'brasileirao', 'argliga', 'mls', 'ligamx',
   'saudi', 'j1', 'kleague1', 'aleague',
@@ -73,10 +76,13 @@ export const ELITE_FULL_SPORTSBOOK_LEAGUES = new Set([
 
 /**
  * Competitions where sportsbooks DO NOT price Corner markets:
- * English League One, English League Two, Women's FA Cup (England),
+ * Scottish Premiership, English League One, English League Two, Women's FA Cup (England),
  * Barclays Women's Super League (WSL), and Liga F / Primera División Femenina.
  */
 export const SPORTSBOOK_NO_CORNERS_LEAGUES = new Set([
+  'scotprem', 'sco.1',
+  'scot_l1', 'sco.3',
+  'scot_l2', 'sco.4',
   'eng_l1', 'eng.3',
   'eng_l2', 'eng.4',
   'womens_fa_cup', 'eng.w.fa',
@@ -85,37 +91,39 @@ export const SPORTSBOOK_NO_CORNERS_LEAGUES = new Set([
 ]);
 
 /**
- * Tier 2/3 domestic competitions that retain Bookings & Early Time Segment coverage
+ * Tier 2/3 domestic & Scottish cup/championship competitions that retain Bookings & Early Time Segment coverage
  * but do NOT offer Corners markets on mainstream sportsbooks.
  */
 export const STANDARD_NO_CORNERS_LEAGUES = new Set([
-  'eng_l1', 'eng_l2'
+  'eng_l1', 'eng_l2', 'scot_l1', 'scot_l2', 'scottish_championship', 'scottish_league_cup'
 ]);
 
 /**
  * Authoritative Corner-Eligible Leagues Set (Tier 1 + Tier 2):
  * Betting apps reliably offer standard Corner markets (Winner, Match/1H Totals, Ranges)
  * in these Tier 1/2, continental, major women's, and established leagues.
- * Friendlies, college NCAA, micro-leagues, English League One/Two, WSL, Liga F,
- * Women's FA Cup, and unsupported regional leagues are EXCLUDED.
+ * Friendlies, college NCAA, micro-leagues, Scottish Premiership, English League One/Two,
+ * WSL, Liga F, Women's FA Cup, and unsupported regional leagues are EXCLUDED.
  */
 export const CORNER_ELIGIBLE_LEAGUES = new Set([
-  // Top European & UK (excluding eng_l1 & eng_l2 which lack bookmaker corners)
+  // Top European & UK (excluding scotprem, eng_l1 & eng_l2 which lack bookmaker corners)
   'epl', 'laliga', 'seriea', 'bundesliga', 'ligue1',
   'championship', 'laliga2', 'serieb', 'bundesliga2', 'ligue2',
-  'eredivisie', 'ligaportugal', 'jupiler', 'scotprem', 'superlig', 'greece',
-  'austria', 'superliga', 'swiss', 'ekstraklasa', 'czech', 'croatia', 'serbia',
+  'eredivisie', 'ligaportugal', 'jupiler', 'belgium_challenger', 'superlig', 'trendyol_1lig', 'greece',
+  'austria', 'austria_erste', 'superliga', 'swiss', 'swiss_challenge', 'ekstraklasa', 'czech', 'croatia', 'serbia',
   'romania', 'hungary', 'russia', 'ukraine', 'eliteserien', 'allsvenskan',
-  'finland', 'ireland', 'israel', 'cyprus', 'bulgaria', 'slovakia', 'slovenia',
-  'netherlands_eerste', 'germany_3liga', 'iceland_urvalsdeild',
-  // Continental & Major International
+  'finland', 'ireland', 'israel', 'israel_leumit', 'cyprus', 'bulgaria', 'slovakia', 'slovenia',
+  'netherlands_eerste', 'germany_3liga', 'france_national', 'iceland_urvalsdeild', 'liga_portugal_2', 'england_national_league',
+  // Continental, FIFA & Major International / Domestic Cups
   'ucl', 'uel', 'uecl', 'uefa_nations', 'afcon', 'world_cup', 'euro', 'copa_america',
-  'libertadores', 'sudamericana', 'caf_cl', 'caf_cc', 'afc_cl',
+  'libertadores', 'sudamericana', 'caf_cl', 'caf_cc', 'afc_cl', 'asean_cc', 'fifa_intercontinental_cup',
+  'eng_efl_cup', 'copa_del_rey', 'dfb_pokal', 'coppa_italia', 'coupe_de_france',
+  'taca_portugal', 'knvb_beker', 'turkiye_cup', 'dbu_pokalen', 'sa_league_cup', 'copa_colombia',
   // South Africa & Global Tier 1/2
-  'psl', 'egypt', 'botola', 'tunisia', 'algeria',
+  'psl', 'egypt', 'botola', 'tunisia', 'algeria', 'algeria_2',
   'brasileirao', 'brasileiro_serieb', 'argliga', 'mls', 'usl_championship', 'ligamx',
   'colombia', 'chile', 'ecuador', 'uruguay', 'paraguay', 'peru',
-  'saudi', 'j1', 'kleague1', 'aleague', 'csl',
+  'saudi', 'saudi_div1', 'uae_pro_league', 'uae_div1', 'qatar_stars', 'j1', 'j2', 'kleague1', 'aleague', 'csl', 'indian_super_league',
   // Major Women's & Cup Competitions with Bookmaker Corner Coverage (excluding wsl, liga_f, womens_fa_cup)
   'nwsl', 'frauen_bundesliga', 'premiere_ligue',
   'uwcl', 'fifa_wwc', 'uefa_w_euro', 'uefa_w_nations', 'olympic_w_football',
@@ -359,6 +367,10 @@ export function isLowOrMediumProbability(probability, minProbability = MIN_HIGH_
   if (Number.isNaN(num)) return true;
   const pct = num <= 1.0 && num > 0 ? num * 100 : num;
   return pct < minProbability;
+}
+
+export function isGoalOrComboOverMarket(market = '') {
+  return /goals\s+over\/under|totals|matchbet\s*\+\s*totals|btts\s+and\s+totals/i.test(String(market || ''));
 }
 
 export function filterPredictionsByMarketRules(predictions = [], leagueId = null, minProbability = MIN_HIGH_PROBABILITY_PCT) {

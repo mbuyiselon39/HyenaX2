@@ -102,7 +102,7 @@ export const AccaStudioView: React.FC = () => {
               Accumulator Studio &amp; Optimizer
             </h1>
             <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
-              Calculates calibrated compound survival probabilities across your high-probability selections (&ge; 72.0% threshold) and isolates the weakest link before staking.
+              Calculates calibrated compound survival probabilities across your high-probability selections (&ge; 78.0% threshold) and isolates the weakest link before staking.
             </p>
           </div>
 

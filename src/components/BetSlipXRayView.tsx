@@ -73,7 +73,7 @@ export const BetSlipXRayView: React.FC = () => {
         </div>
         <h1 className="fb-page-title">Bet Slip Code X-Ray</h1>
         <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
-          Enter booking codes or paste multi-line bet slip text from Hollywoodbets, Betway, or EasyBet. We de-vig each selection, isolate Dixon-Coles expectation, and flag legs below the 72.0% safety threshold.
+          Enter booking codes or paste multi-line bet slip text from Hollywoodbets, Betway, or EasyBet. We de-vig each selection, isolate Dixon-Coles expectation, and flag legs below the 78.0% safety threshold.
         </p>
       </div>
 
@@ -195,7 +195,7 @@ export const BetSlipXRayView: React.FC = () => {
             <div className="space-y-2.5">
               {(analysisResult.legs || []).map((leg: any, i: number) => {
                 const legProb = Number(leg.calibratedProbability ?? leg.probability ?? leg.trueProb ?? 75);
-                const legStatus = legProb < 72.0 ? 'REMOVE' : (leg.status || 'KEEP');
+                const legStatus = legProb < 78.0 ? 'REMOVE' : (leg.status || 'KEEP');
                 const badgeClass =
                   legStatus === 'REMOVE'
                     ? 'badge-overdue'
@@ -228,7 +228,7 @@ export const BetSlipXRayView: React.FC = () => {
                         <div className="text-sm font-bold text-[var(--text)] font-num">
                           @{Number(leg.odds).toFixed(2)}
                         </div>
-                        <div className={`text-xs font-num font-semibold ${legProb >= 72 ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
+                        <div className={`text-xs font-num font-semibold ${legProb >= 78 ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
                           {legProb.toFixed(1)}% Model Prob
                         </div>
                       </div>
@@ -247,7 +247,7 @@ export const BetSlipXRayView: React.FC = () => {
                 X-Ray Verdict{analysisResult.ticketVerdict?.rating ? ` · ${analysisResult.ticketVerdict.rating}` : ''}
               </span>
               <span className="text-[var(--text-muted)]">
-                {analysisResult.ticketVerdict?.summary || analysisResult.summary || 'Audit complete. Remove any leg below 72.0% calibrated probability.'}
+                {analysisResult.ticketVerdict?.summary || analysisResult.summary || 'Audit complete. Remove any leg below 78.0% calibrated probability.'}
               </span>
             </div>
           </div>

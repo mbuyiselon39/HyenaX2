@@ -40,14 +40,14 @@ export const BeastBoardView: React.FC = () => {
 
   const candidates = useMemo(() => {
     return fixtures.map(f => {
-      const highProbList = (f.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 72.0);
-      const top = (f.topPick && Number(f.topPick.probability) >= 72.0) ? f.topPick : highProbList[0];
+      const highProbList = (f.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 78.0);
+      const top = (f.topPick && Number(f.topPick.probability) >= 78.0) ? f.topPick : highProbList[0];
       if (!top) return null;
 
-      const pRaw = Number(top.probability) || 75;
-      if (pRaw < 72.0) return null;
+      const pRaw = Number(top.probability) || 78;
+      if (pRaw < 78.0) return null;
       const bMeta: any = f.beastMeta || {};
-      const calProb = Math.max(72.0, Number(bMeta.calibratedProbability || pRaw));
+      const calProb = Math.max(78.0, Number(bMeta.calibratedProbability || pRaw));
       const odds = top.odds ? (typeof top.odds === 'object' ? Number(top.odds.betway || top.odds.hollywoodbets || 1.35) : Number(top.odds)) : 1.35;
       const fairOdds = +(100 / calProb).toFixed(2);
       const evPct = bMeta.expectedValuePct !== undefined ? bMeta.expectedValuePct : +(((calProb / 100) * odds - 1) * 100).toFixed(1);
@@ -104,7 +104,7 @@ export const BeastBoardView: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
             <span className="badge badge-primary">Beast Engine</span>
             <span>·</span>
-            <span>Algorithmic +EV &amp; High-Prob (&ge; 72.0%)</span>
+            <span>Algorithmic +EV &amp; High-Prob (&ge; 78.0%)</span>
           </div>
           <h1 className="fb-page-title">The Beast Board</h1>
           <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-xl">
@@ -147,7 +147,7 @@ export const BeastBoardView: React.FC = () => {
           <Zap className="w-10 h-10 text-[var(--primary)] mx-auto" />
           <h3 className="fb-section-title">No Picks Match Active Filter</h3>
           <p className="text-sm text-[var(--text-muted)] max-w-md mx-auto">
-            Relax the +EV or Volatility threshold to display qualified algorithmic opportunities (&ge; 72.0% calibrated confidence).
+            Relax the +EV or Volatility threshold to display qualified algorithmic opportunities (&ge; 78.0% calibrated confidence).
           </p>
           <button
             onClick={() => {

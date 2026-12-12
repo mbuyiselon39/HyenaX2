@@ -178,9 +178,9 @@ export const LEAGUES = [
   { id: 'ucl', espn: 'uefa.champions', name: 'UEFA Champions League', country: 'Europe', flag: '⭐', rho: -0.110, avgGoals: 2.98, homeAdv: 1.15, tierBase: 86, minElo: 79, maxElo: 93 },
   { id: 'uel', espn: 'uefa.europa', name: 'UEFA Europa League', country: 'Europe', flag: '🏆', rho: -0.115, avgGoals: 2.85, homeAdv: 1.18, tierBase: 81, minElo: 74, maxElo: 88 },
   { id: 'uecl', espn: 'uefa.europa.conf', name: 'UEFA Conference League', country: 'Europe', flag: '🌍', rho: -0.120, avgGoals: 2.78, homeAdv: 1.20, tierBase: 76, minElo: 66, maxElo: 84 },
-  { id: 'eredivisie', espn: 'ned.1', name: 'Eredivisie', country: 'Netherlands', flag: '🇳🇱', rho: -0.085, avgGoals: 3.05, homeAdv: 1.21, tierBase: 77, minElo: 70, maxElo: 86 },
+  { id: 'eredivisie', espn: 'ned.1', name: 'VriendenLoterij Eredivisie', country: 'Netherlands', flag: '🇳🇱', rho: -0.085, avgGoals: 3.05, homeAdv: 1.21, tierBase: 77, minElo: 70, maxElo: 86 },
   { id: 'ligaportugal', espn: 'por.1', name: 'Liga Portugal', country: 'Portugal', flag: '🇵🇹', rho: -0.145, avgGoals: 2.58, homeAdv: 1.23, tierBase: 77, minElo: 69, maxElo: 88 },
-  { id: 'jupiler', espn: 'bel.1', name: 'Belgian Pro League', country: 'Belgium', flag: '🇧🇪', rho: -0.110, avgGoals: 2.82, homeAdv: 1.18, tierBase: 76, minElo: 70, maxElo: 83 },
+  { id: 'jupiler', espn: 'bel.1', name: 'Belgium Pro League', country: 'Belgium', flag: '🇧🇪', rho: -0.110, avgGoals: 2.82, homeAdv: 1.18, tierBase: 76, minElo: 70, maxElo: 83 },
   { id: 'brasileirao', espn: 'bra.1', name: 'Brasileirão Série A', country: 'Brazil', flag: '🇧🇷', rho: -0.160, avgGoals: 2.38, homeAdv: 1.28, tierBase: 78, minElo: 70, maxElo: 86 },
   { id: 'mls', espn: 'usa.1', name: 'MLS', country: 'USA', flag: '🇺🇸', rho: -0.100, avgGoals: 2.92, homeAdv: 1.26, tierBase: 76, minElo: 69, maxElo: 82 },
   { id: 'ligamx', espn: 'mex.1', name: 'Liga MX', country: 'Mexico', flag: '🇲🇽', rho: -0.130, avgGoals: 2.70, homeAdv: 1.24, tierBase: 76, minElo: 70, maxElo: 84 },
@@ -192,13 +192,13 @@ export const LEAGUES = [
   { id: 'ekstraklasa', espn: null, name: 'Ekstraklasa', country: 'Poland', flag: '🇵🇱', rho: -0.125, avgGoals: 2.62, homeAdv: 1.24, tierBase: 74, minElo: 68, maxElo: 81 },
   { id: 'eng_l1', espn: 'eng.3', name: 'English League One', country: 'England', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', rho: -0.130, avgGoals: 2.64, homeAdv: 1.23, tierBase: 72, minElo: 66, maxElo: 80 },
   { id: 'eng_l2', espn: 'eng.4', name: 'English League Two', country: 'England', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', rho: -0.125, avgGoals: 2.70, homeAdv: 1.25, tierBase: 70, minElo: 64, maxElo: 77 },
-  { id: 'ligue2', espn: 'fra.2', name: 'French Ligue 2', country: 'France', flag: '🇫🇷', rho: -0.165, avgGoals: 2.35, homeAdv: 1.26, tierBase: 73, minElo: 67, maxElo: 80 },
-  { id: 'bundesliga2', espn: 'ger.2', name: 'German 2. Bundesliga', country: 'Germany', flag: '🇩🇪', rho: -0.095, avgGoals: 3.10, homeAdv: 1.18, tierBase: 75, minElo: 68, maxElo: 82 },
-  { id: 'greece', espn: 'gre.1', name: 'Greek Super League', country: 'Greece', flag: '🇬🇷', rho: -0.150, avgGoals: 2.45, homeAdv: 1.32, tierBase: 75, minElo: 68, maxElo: 82 },
-  { id: 'serieb', espn: 'ita.2', name: 'Italian Serie B', country: 'Italy', flag: '🇮🇹', rho: -0.160, avgGoals: 2.40, homeAdv: 1.25, tierBase: 74, minElo: 68, maxElo: 81 },
+  { id: 'ligue2', espn: 'fra.2', name: 'France Ligue 2', country: 'France', flag: '🇫🇷', rho: -0.165, avgGoals: 2.35, homeAdv: 1.26, tierBase: 73, minElo: 67, maxElo: 80 },
+  { id: 'bundesliga2', espn: 'ger.2', name: 'Germany 2. Bundesliga', country: 'Germany', flag: '🇩🇪', rho: -0.095, avgGoals: 3.10, homeAdv: 1.18, tierBase: 75, minElo: 68, maxElo: 82 },
+  { id: 'greece', espn: 'gre.1', name: 'Stoiximan Super League', country: 'Greece', flag: '🇬🇷', rho: -0.150, avgGoals: 2.45, homeAdv: 1.32, tierBase: 75, minElo: 68, maxElo: 82 },
+  { id: 'serieb', espn: 'ita.2', name: 'Italy Serie B', country: 'Italy', flag: '🇮🇹', rho: -0.160, avgGoals: 2.40, homeAdv: 1.25, tierBase: 74, minElo: 68, maxElo: 81 },
   { id: 'eliteserien', espn: 'nor.1', name: 'Norwegian Eliteserien', country: 'Norway', flag: '🇳🇴', rho: -0.110, avgGoals: 2.90, homeAdv: 1.20, tierBase: 74, minElo: 68, maxElo: 82 },
   { id: 'russia', espn: 'rus.1', name: 'Russian Premier League', country: 'Russia', flag: '🇷🇺', rho: -0.135, avgGoals: 2.65, homeAdv: 1.27, tierBase: 76, minElo: 69, maxElo: 83 },
-  { id: 'laliga2', espn: 'esp.2', name: 'Spanish LALIGA 2', country: 'Spain', flag: '🇪🇸', rho: -0.170, avgGoals: 2.25, homeAdv: 1.28, tierBase: 74, minElo: 68, maxElo: 81 },
+  { id: 'laliga2', espn: 'esp.2', name: 'LaLiga 2', country: 'Spain', flag: '🇪🇸', rho: -0.170, avgGoals: 2.25, homeAdv: 1.28, tierBase: 74, minElo: 68, maxElo: 81 },
   { id: 'allsvenskan', espn: 'swe.1', name: 'Swedish Allsvenskan', country: 'Sweden', flag: '🇸🇪', rho: -0.115, avgGoals: 2.75, homeAdv: 1.21, tierBase: 74, minElo: 68, maxElo: 82 },
   { id: 'swiss', espn: 'sui.1', name: 'Swiss Super League', country: 'Switzerland', flag: '🇨🇭', rho: -0.105, avgGoals: 2.95, homeAdv: 1.21, tierBase: 76, minElo: 68, maxElo: 82 },
   { id: 'ukraine', espn: null, name: 'Ukrainian Premier League', country: 'Ukraine', flag: '🇺🇦', rho: -0.145, avgGoals: 2.50, homeAdv: 1.22, tierBase: 74, minElo: 67, maxElo: 82 },
@@ -207,9 +207,9 @@ export const LEAGUES = [
   { id: 'botola', espn: null, name: 'Botola Pro', country: 'Morocco', flag: '🇲🇦', rho: -0.180, avgGoals: 2.18, homeAdv: 1.29, tierBase: 74, minElo: 68, maxElo: 82 },
   { id: 'egypt', espn: null, name: 'Egyptian Premier League', country: 'Egypt', flag: '🇪🇬', rho: -0.175, avgGoals: 2.22, homeAdv: 1.26, tierBase: 75, minElo: 68, maxElo: 83 },
   { id: 'afc_cl', espn: 'afc.champions', name: 'AFC Champions League Elite', country: 'Asia', flag: '🌏', rho: -0.115, avgGoals: 2.92, homeAdv: 1.25, tierBase: 79, minElo: 71, maxElo: 87 },
-  { id: 'aleague', espn: 'aus.1', name: 'Australian A-League Men', country: 'Australia', flag: '🇦🇺', rho: -0.090, avgGoals: 3.14, homeAdv: 1.20, tierBase: 74, minElo: 67, maxElo: 80 },
+  { id: 'aleague', espn: 'aus.1', name: 'Australia A-League Men', country: 'Australia', flag: '🇦🇺', rho: -0.090, avgGoals: 3.14, homeAdv: 1.20, tierBase: 74, minElo: 67, maxElo: 80 },
   { id: 'csl', espn: 'chn.1', name: 'Chinese Super League', country: 'China', flag: '🇨🇳', rho: -0.105, avgGoals: 2.96, homeAdv: 1.22, tierBase: 74, minElo: 67, maxElo: 82 },
-  { id: 'j1', espn: 'jpn.1', name: 'Japan J1 League', country: 'Japan', flag: '🇯🇵', rho: -0.130, avgGoals: 2.62, homeAdv: 1.18, tierBase: 76, minElo: 69, maxElo: 83 },
+  { id: 'j1', espn: 'jpn.1', name: 'J1 League', country: 'Japan', flag: '🇯🇵', rho: -0.130, avgGoals: 2.62, homeAdv: 1.18, tierBase: 76, minElo: 69, maxElo: 83 },
   { id: 'saudi', espn: 'ksa.1', name: 'Saudi Pro League', country: 'Saudi Arabia', flag: '🇸🇦', rho: -0.105, avgGoals: 2.98, homeAdv: 1.17, tierBase: 78, minElo: 70, maxElo: 87 },
   { id: 'argliga', espn: 'arg.1', name: 'Argentine Liga Profesional', country: 'Argentina', flag: '🇦🇷', rho: -0.175, avgGoals: 2.15, homeAdv: 1.30, tierBase: 77, minElo: 69, maxElo: 85 },
   { id: 'bolivia', espn: 'bol.1', name: 'Bolivian Liga Profesional', country: 'Bolivia', flag: '🇧🇴', rho: -0.110, avgGoals: 3.02, homeAdv: 1.48, tierBase: 72, minElo: 65, maxElo: 81 },
@@ -226,23 +226,23 @@ export const LEAGUES = [
   { id: 'uefa_nations', espn: 'uefa.nations', name: 'UEFA Nations League', country: 'Europe', flag: '🇪🇺', rho: -0.135, avgGoals: 2.24, homeAdv: 1.12, tierBase: 81, minElo: 72, maxElo: 89 },
   { id: 'intl_friendly', espn: 'fifa.friendly', name: 'International Friendlies', country: 'International', flag: '🌐', rho: -0.110, avgGoals: 2.80, homeAdv: 1.05, tierBase: 80, minElo: 65, maxElo: 90 },
   { id: 'afcon', espn: 'caf.nations', name: 'African Cup of Nations', country: 'Africa', flag: '🌍', rho: -0.170, avgGoals: 2.18, homeAdv: 1.10, tierBase: 78, minElo: 68, maxElo: 86 },
-  { id: 'kategoria_superiore', espn: null, name: 'Kategoria Superiore', country: 'Albania', flag: '🇦🇱', rho: -0.160, avgGoals: 2.30, homeAdv: 1.30, tierBase: 71, minElo: 64, maxElo: 78 },
+  { id: 'kategoria_superiore', espn: null, name: 'Albania Abissnet Superiore', country: 'Albania', flag: '🇦🇱', rho: -0.160, avgGoals: 2.30, homeAdv: 1.30, tierBase: 71, minElo: 64, maxElo: 78 },
   { id: 'armenia', espn: null, name: 'Armenian Premier League', country: 'Armenia', flag: '🇦🇲', rho: -0.135, avgGoals: 2.65, homeAdv: 1.25, tierBase: 71, minElo: 64, maxElo: 78 },
-  { id: 'austria_erste', espn: 'aut.2', name: 'Austrian Erste Liga', country: 'Austria', flag: '🇦🇹', rho: -0.100, avgGoals: 2.95, homeAdv: 1.22, tierBase: 72, minElo: 65, maxElo: 79 },
+  { id: 'austria_erste', espn: 'aut.2', name: 'Austria 2. Liga', country: 'Austria', flag: '🇦🇹', rho: -0.100, avgGoals: 2.95, homeAdv: 1.22, tierBase: 72, minElo: 65, maxElo: 79 },
   { id: 'azerbaijan', espn: null, name: 'Misli Premier League', country: 'Azerbaijan', flag: '🇦🇿', rho: -0.155, avgGoals: 2.38, homeAdv: 1.28, tierBase: 72, minElo: 65, maxElo: 80 },
   { id: 'vysshaya_liga', espn: null, name: 'Vysshaya Liga', country: 'Belarus', flag: '🇧🇾', rho: -0.140, avgGoals: 2.52, homeAdv: 1.25, tierBase: 72, minElo: 65, maxElo: 80 },
   { id: 'bosnia', espn: null, name: 'Bosnia and Herzegovina Premijer Liga', country: 'Bosnia & Herzegovina', flag: '🇧🇦', rho: -0.150, avgGoals: 2.45, homeAdv: 1.32, tierBase: 72, minElo: 65, maxElo: 80 },
   { id: 'bulgaria', espn: null, name: 'Bulgarian First Professional League', country: 'Bulgaria', flag: '🇧🇬', rho: -0.145, avgGoals: 2.48, homeAdv: 1.28, tierBase: 73, minElo: 66, maxElo: 81 },
   { id: 'canpl', espn: null, name: 'Canadian Premier League', country: 'Canada', flag: '🇨🇦', rho: -0.120, avgGoals: 2.70, homeAdv: 1.26, tierBase: 72, minElo: 65, maxElo: 79 },
-  { id: 'croatia', espn: null, name: 'Croatian First Football League', country: 'Croatia', flag: '🇭🇷', rho: -0.130, avgGoals: 2.65, homeAdv: 1.24, tierBase: 75, minElo: 68, maxElo: 83 },
-  { id: 'cyprus', espn: 'cyp.1', name: 'Cyprus First Division', country: 'Cyprus', flag: '🇨🇾', rho: -0.125, avgGoals: 2.72, homeAdv: 1.26, tierBase: 73, minElo: 66, maxElo: 81 },
-  { id: 'czech', espn: 'cze.1', name: 'Czech Republic First League', country: 'Czech Republic', flag: '🇨🇿', rho: -0.115, avgGoals: 2.82, homeAdv: 1.22, tierBase: 76, minElo: 69, maxElo: 84 },
+  { id: 'croatia', espn: null, name: 'Croatia HNL', country: 'Croatia', flag: '🇭🇷', rho: -0.130, avgGoals: 2.65, homeAdv: 1.24, tierBase: 75, minElo: 68, maxElo: 83 },
+  { id: 'cyprus', espn: 'cyp.1', name: 'Cyprus League by Stoiximan', country: 'Cyprus', flag: '🇨🇾', rho: -0.125, avgGoals: 2.72, homeAdv: 1.26, tierBase: 73, minElo: 66, maxElo: 81 },
+  { id: 'czech', espn: 'cze.1', name: 'Czech First League', country: 'Czech Republic', flag: '🇨🇿', rho: -0.115, avgGoals: 2.82, homeAdv: 1.22, tierBase: 76, minElo: 69, maxElo: 84 },
   { id: 'estonia', espn: null, name: 'Estonian Premium Liiga', country: 'Estonia', flag: '🇪🇪', rho: -0.105, avgGoals: 2.92, homeAdv: 1.23, tierBase: 70, minElo: 63, maxElo: 77 },
   { id: 'faroe', espn: null, name: 'Faroe Islands Premier League', country: 'Faroe Islands', flag: '🇫🇴', rho: -0.095, avgGoals: 3.10, homeAdv: 1.24, tierBase: 69, minElo: 62, maxElo: 76 },
   { id: 'finland', espn: 'fin.1', name: 'Finnish Veikkausliiga', country: 'Finland', flag: '🇫🇮', rho: -0.120, avgGoals: 2.74, homeAdv: 1.21, tierBase: 72, minElo: 65, maxElo: 79 },
   { id: 'georgia', espn: null, name: 'Georgian Erovnuli Liga', country: 'Georgia', flag: '🇬🇪', rho: -0.140, avgGoals: 2.52, homeAdv: 1.28, tierBase: 71, minElo: 64, maxElo: 78 },
   { id: 'honduras', espn: 'hon.1', name: 'Honduras Liga Nacional Apertura', country: 'Honduras', flag: '🇭🇳', rho: -0.155, avgGoals: 2.42, homeAdv: 1.34, tierBase: 71, minElo: 64, maxElo: 78 },
-  { id: 'hungary', espn: null, name: 'Hungarian NB I', country: 'Hungary', flag: '🇭🇺', rho: -0.115, avgGoals: 2.85, homeAdv: 1.22, tierBase: 74, minElo: 67, maxElo: 82 },
+  { id: 'hungary', espn: null, name: 'Hungary OTP Bank Liga', country: 'Hungary', flag: '🇭🇺', rho: -0.115, avgGoals: 2.85, homeAdv: 1.22, tierBase: 74, minElo: 67, maxElo: 82 },
   { id: 'iceland', espn: null, name: 'Icelandic First Division', country: 'Iceland', flag: '🇮🇸', rho: -0.090, avgGoals: 3.15, homeAdv: 1.23, tierBase: 71, minElo: 64, maxElo: 78 },
   { id: 'iraq', espn: null, name: 'Iraq Stars League', country: 'Iraq', flag: '🇮🇶', rho: -0.170, avgGoals: 2.22, homeAdv: 1.32, tierBase: 72, minElo: 65, maxElo: 79 },
   { id: 'ireland', espn: 'irl.1', name: 'Irish Premier Division', country: 'Republic of Ireland', flag: '🇮🇪', rho: -0.135, avgGoals: 2.58, homeAdv: 1.22, tierBase: 72, minElo: 65, maxElo: 79 },
@@ -254,7 +254,7 @@ export const LEAGUES = [
   { id: 'montenegro', espn: null, name: 'Montenegro First League', country: 'Montenegro', flag: '🇲🇪', rho: -0.155, avgGoals: 2.35, homeAdv: 1.30, tierBase: 70, minElo: 63, maxElo: 77 },
   { id: 'nireland', espn: 'nir.1', name: 'Northern Ireland Premiership', country: 'Northern Ireland', flag: '🇬🇧', rho: -0.115, avgGoals: 2.85, homeAdv: 1.24, tierBase: 71, minElo: 64, maxElo: 78 },
   { id: 'serbia', espn: null, name: 'Serbia Superliga', country: 'Serbia', flag: '🇷🇸', rho: -0.130, avgGoals: 2.68, homeAdv: 1.26, tierBase: 74, minElo: 67, maxElo: 83 },
-  { id: 'slovakia', espn: null, name: 'Slovakia Superliga', country: 'Slovakia', flag: '🇸🇰', rho: -0.120, avgGoals: 2.76, homeAdv: 1.23, tierBase: 73, minElo: 66, maxElo: 81 },
+  { id: 'slovakia', espn: null, name: 'Niké Liga', country: 'Slovakia', flag: '🇸🇰', rho: -0.120, avgGoals: 2.76, homeAdv: 1.23, tierBase: 73, minElo: 66, maxElo: 81 },
   { id: 'slovenia', espn: 'slv.1', name: 'Slovenia prvaliga', country: 'Slovenia', flag: '🇸🇮', rho: -0.125, avgGoals: 2.70, homeAdv: 1.24, tierBase: 73, minElo: 66, maxElo: 80 },
   { id: 'cymru', espn: 'wal.1', name: 'Cymru Premier', country: 'Wales', flag: '🏴󠁧󠁢󠁷󠁬󠁳󠁿', rho: -0.105, avgGoals: 2.98, homeAdv: 1.24, tierBase: 70, minElo: 63, maxElo: 77 },
   { id: 'zimbabwe', espn: null, name: 'Zimbabwe Premier Soccer League', country: 'Zimbabwe', flag: '🇿🇼', rho: -0.170, avgGoals: 2.15, homeAdv: 1.28, tierBase: 71, minElo: 64, maxElo: 79 },
@@ -263,7 +263,7 @@ export const LEAGUES = [
   { id: 'tunisia', espn: null, name: 'Tunisian Ligue Professionnelle 1', country: 'Tunisia', flag: '🇹🇳', rho: -0.180, avgGoals: 2.10, homeAdv: 1.35, tierBase: 74, minElo: 67, maxElo: 82 },
   { id: 'thai_league', espn: 'tha.1', name: 'Thai League 1', country: 'Thailand', flag: '🇹🇭', rho: -0.105, avgGoals: 2.92, homeAdv: 1.24, tierBase: 72, minElo: 65, maxElo: 80 },
   { id: 'sweden_superettan', espn: 'swe.2', name: 'Sweden Superettan', country: 'Sweden', flag: '🇸🇪', rho: -0.115, avgGoals: 2.82, homeAdv: 1.20, tierBase: 71, minElo: 64, maxElo: 78 },
-  { id: 'romania', espn: 'rou.1', name: 'Romania Liga I', country: 'Romania', flag: '🇷🇴', rho: -0.145, avgGoals: 2.48, homeAdv: 1.26, tierBase: 74, minElo: 67, maxElo: 82 },
+  { id: 'romania', espn: 'rou.1', name: 'SuperLiga României', country: 'Romania', flag: '🇷🇴', rho: -0.145, avgGoals: 2.48, homeAdv: 1.26, tierBase: 74, minElo: 67, maxElo: 82 },
   { id: 'kleague1', espn: 'kor.1', name: 'Korea K League 1', country: 'South Korea', flag: '🇰🇷', rho: -0.125, avgGoals: 2.65, homeAdv: 1.20, tierBase: 75, minElo: 68, maxElo: 83 },
   { id: 'puerto_rico', espn: null, name: 'Puerto Rico LPR Pro', country: 'Puerto Rico', flag: '🇵🇷', rho: -0.090, avgGoals: 3.20, homeAdv: 1.28, tierBase: 68, minElo: 60, maxElo: 75 },
   { id: 'poland_1liga', espn: 'pol.2', name: 'Poland I Liga', country: 'Poland', flag: '🇵🇱', rho: -0.130, avgGoals: 2.68, homeAdv: 1.24, tierBase: 71, minElo: 64, maxElo: 78 },
@@ -278,19 +278,142 @@ export const LEAGUES = [
   { id: 'algeria', espn: 'alg.1', name: 'Algeria Ligue 1', country: 'Algeria', flag: '🇩🇿', rho: -0.180, avgGoals: 2.12, homeAdv: 1.36, tierBase: 74, minElo: 67, maxElo: 82 },
   { id: 'netherlands_eerste', espn: 'ned.2', name: 'Netherlands Eerste Divisie', country: 'Netherlands', flag: '🇳🇱', rho: -0.085, avgGoals: 3.15, homeAdv: 1.20, tierBase: 73, minElo: 66, maxElo: 80 },
   { id: 'germany_3liga', espn: 'ger.3', name: 'Germany 3. Liga', country: 'Germany', flag: '🇩🇪', rho: -0.100, avgGoals: 2.95, homeAdv: 1.22, tierBase: 72, minElo: 65, maxElo: 79 },
+  { id: 'fifa_intercontinental_cup', espn: 'fifa.intercontinental.cup', name: 'FIFA Intercontinental Cup', country: 'World', flag: '🏆', rho: -0.125, avgGoals: 2.85, homeAdv: 1.05, tierBase: 84, minElo: 74, maxElo: 92 },
+  { id: 'belgium_challenger', espn: 'bel.2', name: 'Belgium Challenger Pro League', country: 'Belgium', flag: '🇧🇪', rho: -0.110, avgGoals: 2.86, homeAdv: 1.20, tierBase: 72, minElo: 65, maxElo: 79 },
+  { id: 'trendyol_1lig', espn: 'tur.2', name: 'Trendyol 1. Lig', country: 'Türkiye', flag: '🇹🇷', rho: -0.125, avgGoals: 2.68, homeAdv: 1.26, tierBase: 72, minElo: 65, maxElo: 80 },
+  { id: 'j2', espn: 'jpn.2', name: 'J2 League', country: 'Japan', flag: '🇯🇵', rho: -0.145, avgGoals: 2.48, homeAdv: 1.20, tierBase: 72, minElo: 65, maxElo: 79 },
+  { id: 'uae_pro_league', espn: 'uae.1', name: 'UAE Pro League', country: 'United Arab Emirates', flag: '🇦🇪', rho: -0.100, avgGoals: 3.05, homeAdv: 1.18, tierBase: 75, minElo: 67, maxElo: 84 },
+  { id: 'albania_1', espn: null, name: 'Albania Kategoria e Parë', country: 'Albania', flag: '🇦🇱', rho: -0.165, avgGoals: 2.25, homeAdv: 1.32, tierBase: 67, minElo: 60, maxElo: 74 },
+  { id: 'angola_girabola', espn: null, name: 'Angola Girabola', country: 'Angola', flag: '🇦🇴', rho: -0.175, avgGoals: 2.15, homeAdv: 1.34, tierBase: 71, minElo: 64, maxElo: 79 },
+  { id: 'eng_efl_cup', espn: 'eng.league_cup', name: 'EFL Cup', country: 'England', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', rho: -0.115, avgGoals: 2.90, homeAdv: 1.20, tierBase: 80, minElo: 70, maxElo: 91 },
+  { id: 'copa_del_rey', espn: 'esp.copa_del_rey', name: 'Copa del Rey', country: 'Spain', flag: '🇪🇸', rho: -0.130, avgGoals: 2.72, homeAdv: 1.22, tierBase: 78, minElo: 68, maxElo: 91 },
+  { id: 'dfb_pokal', espn: 'ger.dfb_pokal', name: 'DFB-Pokal', country: 'Germany', flag: '🇩🇪', rho: -0.095, avgGoals: 3.15, homeAdv: 1.18, tierBase: 79, minElo: 68, maxElo: 91 },
+  { id: 'coppa_italia', espn: 'ita.coppa_italia', name: 'Coppa Italia', country: 'Italy', flag: '🇮🇹', rho: -0.145, avgGoals: 2.58, homeAdv: 1.20, tierBase: 79, minElo: 70, maxElo: 89 },
+  { id: 'coupe_de_france', espn: 'fra.coupe_de_france', name: 'Coupe de France', country: 'France', flag: '🇫🇷', rho: -0.125, avgGoals: 2.82, homeAdv: 1.22, tierBase: 77, minElo: 66, maxElo: 90 },
+  { id: 'taca_portugal', espn: 'por.taca.portugal', name: 'Taça de Portugal', country: 'Portugal', flag: '🇵🇹', rho: -0.135, avgGoals: 2.75, homeAdv: 1.24, tierBase: 75, minElo: 65, maxElo: 87 },
+  { id: 'knvb_beker', espn: 'ned.cup', name: 'KNVB Beker', country: 'Netherlands', flag: '🇳🇱', rho: -0.090, avgGoals: 3.15, homeAdv: 1.20, tierBase: 75, minElo: 66, maxElo: 86 },
+  { id: 'turkiye_cup', espn: null, name: 'Türkiye Kupası', country: 'Türkiye', flag: '🇹🇷', rho: -0.120, avgGoals: 2.80, homeAdv: 1.22, tierBase: 74, minElo: 65, maxElo: 85 },
+  { id: 'dbu_pokalen', espn: null, name: 'DBU Pokalen', country: 'Denmark', flag: '🇩🇰', rho: -0.115, avgGoals: 2.88, homeAdv: 1.20, tierBase: 73, minElo: 65, maxElo: 82 },
+  { id: 'bulgaria_cup', espn: null, name: 'Bulgarian Cup', country: 'Bulgaria', flag: '🇧🇬', rho: -0.145, avgGoals: 2.48, homeAdv: 1.25, tierBase: 71, minElo: 64, maxElo: 80 },
+  { id: 'scottish_league_cup', espn: 'sco.cis', name: 'Scottish League Cup', country: 'Scotland', flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', rho: -0.125, avgGoals: 2.74, homeAdv: 1.20, tierBase: 73, minElo: 65, maxElo: 83 },
+  { id: 'scottish_championship', espn: 'sco.2', name: 'Scottish Championship', country: 'Scotland', flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', rho: -0.125, avgGoals: 2.72, homeAdv: 1.23, tierBase: 70, minElo: 63, maxElo: 77 },
+  { id: 'sa_league_cup', espn: null, name: 'South African League Cup', country: 'South Africa', flag: '🇿🇦', rho: -0.180, avgGoals: 2.18, homeAdv: 1.24, tierBase: 74, minElo: 67, maxElo: 84 },
+  { id: 'sa_motsepe', espn: null, name: 'Motsepe Foundation Championship', country: 'South Africa', flag: '🇿🇦', rho: -0.185, avgGoals: 2.12, homeAdv: 1.28, tierBase: 69, minElo: 62, maxElo: 76 },
+  { id: 'england_national_league', espn: 'eng.5', name: 'English National League', country: 'England', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', rho: -0.115, avgGoals: 2.78, homeAdv: 1.24, tierBase: 69, minElo: 62, maxElo: 76 },
+  { id: 'liga_portugal_2', espn: 'por.2', name: 'Liga Portugal 2', country: 'Portugal', flag: '🇵🇹', rho: -0.155, avgGoals: 2.42, homeAdv: 1.24, tierBase: 72, minElo: 65, maxElo: 79 },
+  { id: 'swiss_challenge', espn: null, name: 'Swiss Challenge League', country: 'Switzerland', flag: '🇨🇭', rho: -0.105, avgGoals: 2.98, homeAdv: 1.22, tierBase: 71, minElo: 64, maxElo: 78 },
+  { id: 'romania_liga_2', espn: null, name: 'Romania Liga II', country: 'Romania', flag: '🇷🇴', rho: -0.155, avgGoals: 2.38, homeAdv: 1.27, tierBase: 69, minElo: 62, maxElo: 76 },
+  { id: 'greece_super_league_2', espn: null, name: 'Greece Super League 2', country: 'Greece', flag: '🇬🇷', rho: -0.165, avgGoals: 2.28, homeAdv: 1.32, tierBase: 69, minElo: 62, maxElo: 76 },
+  { id: 'indian_super_league', espn: 'ind.1', name: 'Indian Super League', country: 'India', flag: '🇮🇳', rho: -0.110, avgGoals: 2.86, homeAdv: 1.24, tierBase: 72, minElo: 65, maxElo: 79 },
+  { id: 'qatar_stars', espn: null, name: 'Qatar Stars League', country: 'Qatar', flag: '🇶🇦', rho: -0.095, avgGoals: 3.12, homeAdv: 1.16, tierBase: 74, minElo: 67, maxElo: 83 },
+  { id: 'iran_pro_league', espn: null, name: 'Persian Gulf Pro League', country: 'Iran', flag: '🇮🇷', rho: -0.185, avgGoals: 2.02, homeAdv: 1.30, tierBase: 74, minElo: 67, maxElo: 82 },
+  { id: 'jordan_pro', espn: null, name: 'Jordan Pro League', country: 'Jordan', flag: '🇯🇴', rho: -0.160, avgGoals: 2.34, homeAdv: 1.26, tierBase: 70, minElo: 63, maxElo: 78 },
+  { id: 'bahrain_premier', espn: null, name: 'Bahraini Premier League', country: 'Bahrain', flag: '🇧🇭', rho: -0.135, avgGoals: 2.60, homeAdv: 1.22, tierBase: 70, minElo: 63, maxElo: 78 },
+  { id: 'kuwait_premier', espn: null, name: 'Kuwait Premier League', country: 'Kuwait', flag: '🇰🇼', rho: -0.130, avgGoals: 2.66, homeAdv: 1.22, tierBase: 70, minElo: 63, maxElo: 78 },
+  { id: 'oman_pro', espn: null, name: 'Oman Professional League', country: 'Oman', flag: '🇴🇲', rho: -0.165, avgGoals: 2.24, homeAdv: 1.26, tierBase: 69, minElo: 62, maxElo: 76 },
+  { id: 'indonesia_super', espn: 'idn.1', name: 'Indonesia Super League', country: 'Indonesia', flag: '🇮🇩', rho: -0.120, avgGoals: 2.74, homeAdv: 1.32, tierBase: 71, minElo: 64, maxElo: 78 },
+  { id: 'vietnam_vleague', espn: null, name: 'Vietnam V.League 1', country: 'Vietnam', flag: '🇻🇳', rho: -0.135, avgGoals: 2.58, homeAdv: 1.28, tierBase: 71, minElo: 64, maxElo: 78 },
+  { id: 'malaysia_super', espn: 'mys.1', name: 'Malaysia Super League', country: 'Malaysia', flag: '🇲🇾', rho: -0.105, avgGoals: 2.94, homeAdv: 1.24, tierBase: 71, minElo: 64, maxElo: 80 },
+  { id: 'hong_kong_premier', espn: null, name: 'Hong Kong Premier League', country: 'Hong Kong', flag: '🇭🇰', rho: -0.100, avgGoals: 3.04, homeAdv: 1.20, tierBase: 69, minElo: 62, maxElo: 77 },
+  { id: 'kenya_premier', espn: 'ken.1', name: 'FKF Premier League', country: 'Kenya', flag: '🇰🇪', rho: -0.175, avgGoals: 2.16, homeAdv: 1.28, tierBase: 70, minElo: 63, maxElo: 77 },
+  { id: 'nigeria_npfl', espn: 'nga.1', name: 'Nigeria Premier Football League', country: 'Nigeria', flag: '🇳🇬', rho: -0.185, avgGoals: 2.08, homeAdv: 1.44, tierBase: 72, minElo: 65, maxElo: 79 },
+  { id: 'ghana_premier', espn: 'gha.1', name: 'Ghana Premier League', country: 'Ghana', flag: '🇬🇭', rho: -0.180, avgGoals: 2.12, homeAdv: 1.38, tierBase: 71, minElo: 64, maxElo: 78 },
+  { id: 'tanzania_nbc', espn: null, name: 'Tanzania Ligi Kuu Bara', country: 'Tanzania', flag: '🇹🇿', rho: -0.170, avgGoals: 2.20, homeAdv: 1.32, tierBase: 71, minElo: 64, maxElo: 79 },
+  { id: 'uganda_premier', espn: 'uga.1', name: 'Uganda Premier League', country: 'Uganda', flag: '🇺🇬', rho: -0.175, avgGoals: 2.15, homeAdv: 1.32, tierBase: 70, minElo: 63, maxElo: 77 },
+  { id: 'ethiopia_premier', espn: null, name: 'Ethiopian Premier League', country: 'Ethiopia', flag: '🇪🇹', rho: -0.175, avgGoals: 2.14, homeAdv: 1.30, tierBase: 70, minElo: 63, maxElo: 77 },
+  { id: 'cameroon_elite', espn: null, name: 'Cameroon Elite One', country: 'Cameroon', flag: '🇨🇲', rho: -0.175, avgGoals: 2.16, homeAdv: 1.32, tierBase: 70, minElo: 63, maxElo: 77 },
+  { id: 'ivory_coast_ligue1', espn: null, name: 'Ivory Coast Ligue 1', country: 'Côte d\'Ivoire', flag: '🇨🇮', rho: -0.170, avgGoals: 2.22, homeAdv: 1.30, tierBase: 71, minElo: 64, maxElo: 78 },
+  { id: 'senegal_ligue1', espn: null, name: 'Senegal Ligue 1', country: 'Senegal', flag: '🇸🇳', rho: -0.180, avgGoals: 2.08, homeAdv: 1.30, tierBase: 70, minElo: 63, maxElo: 77 },
+  { id: 'botola_2', espn: null, name: 'Botola Pro 2', country: 'Morocco', flag: '🇲🇦', rho: -0.185, avgGoals: 2.08, homeAdv: 1.30, tierBase: 69, minElo: 62, maxElo: 76 },
+  { id: 'argentina_nacional', espn: 'arg.2', name: 'Argentina Primera Nacional', country: 'Argentina', flag: '🇦🇷', rho: -0.185, avgGoals: 2.04, homeAdv: 1.32, tierBase: 72, minElo: 65, maxElo: 79 },
+  { id: 'costa_rica_fpd', espn: 'crc.1', name: 'Costa Rica Primera División', country: 'Costa Rica', flag: '🇨🇷', rho: -0.135, avgGoals: 2.66, homeAdv: 1.28, tierBase: 72, minElo: 65, maxElo: 79 },
+  { id: 'el_salvador_primera', espn: 'slv.1', name: 'El Salvador Primera División', country: 'El Salvador', flag: '🇸🇻', rho: -0.150, avgGoals: 2.44, homeAdv: 1.32, tierBase: 69, minElo: 62, maxElo: 76 },
+  { id: 'jamaica_premier', espn: null, name: 'Jamaica Premier League', country: 'Jamaica', flag: '🇯🇲', rho: -0.155, avgGoals: 2.38, homeAdv: 1.28, tierBase: 69, minElo: 62, maxElo: 76 },
+  { id: 'andorra_primera', espn: null, name: 'Andorra Primera Divisió', country: 'Andorra', flag: '🇦🇩', rho: -0.115, avgGoals: 2.85, homeAdv: 1.22, tierBase: 67, minElo: 60, maxElo: 74 },
+  { id: 'gibraltar_premier', espn: null, name: 'Gibraltar Football League', country: 'Gibraltar', flag: '🇬🇮', rho: -0.105, avgGoals: 3.00, homeAdv: 1.15, tierBase: 67, minElo: 60, maxElo: 74 },
+  { id: 'san_marino_campionato', espn: null, name: 'Campionato Sammarinese', country: 'San Marino', flag: '🇸🇲', rho: -0.110, avgGoals: 2.95, homeAdv: 1.15, tierBase: 66, minElo: 59, maxElo: 73 },
+  { id: 'sudan', espn: null, name: 'Sudan Premier League', country: 'Sudan', flag: '🇸🇩', rho: -0.175, avgGoals: 2.15, homeAdv: 1.32, tierBase: 69, minElo: 62, maxElo: 77 },
+  { id: 'libya', espn: null, name: 'Libyan Premier League', country: 'Libya', flag: '🇱🇾', rho: -0.170, avgGoals: 2.20, homeAdv: 1.30, tierBase: 69, minElo: 62, maxElo: 77 },
+  { id: 'lebanon', espn: null, name: 'Lebanese Premier League', country: 'Lebanon', flag: '🇱🇧', rho: -0.150, avgGoals: 2.42, homeAdv: 1.26, tierBase: 68, minElo: 61, maxElo: 76 },
+  { id: 'mali', espn: null, name: 'Mali Première Division', country: 'Mali', flag: '🇲🇱', rho: -0.180, avgGoals: 2.10, homeAdv: 1.32, tierBase: 69, minElo: 62, maxElo: 77 },
+  { id: 'bangladesh', espn: null, name: 'Bangladesh Premier League', country: 'Bangladesh', flag: '🇧🇩', rho: -0.125, avgGoals: 2.75, homeAdv: 1.24, tierBase: 66, minElo: 59, maxElo: 74 },
+  { id: 'myanmar', espn: null, name: 'Myanmar National League', country: 'Myanmar', flag: '🇲🇲', rho: -0.115, avgGoals: 2.88, homeAdv: 1.24, tierBase: 66, minElo: 59, maxElo: 74 },
+  { id: 'france_national', espn: 'fra.3', name: 'French National 1', country: 'France', flag: '🇫🇷', rho: -0.150, avgGoals: 2.42, homeAdv: 1.24, tierBase: 71, minElo: 64, maxElo: 78 },
+  { id: 'israel_leumit', espn: null, name: 'Israel Liga Leumit', country: 'Israel', flag: '🇮🇱', rho: -0.145, avgGoals: 2.46, homeAdv: 1.24, tierBase: 69, minElo: 62, maxElo: 76 },
+  { id: 'saudi_div1', espn: null, name: 'Saudi First Division League', country: 'Saudi Arabia', flag: '🇸🇦', rho: -0.125, avgGoals: 2.68, homeAdv: 1.22, tierBase: 70, minElo: 63, maxElo: 78 },
+  { id: 'uae_div1', espn: null, name: 'UAE Division 1', country: 'United Arab Emirates', flag: '🇦🇪', rho: -0.115, avgGoals: 2.84, homeAdv: 1.20, tierBase: 69, minElo: 62, maxElo: 77 },
+  { id: 'algeria_2', espn: null, name: 'Algeria Ligue 2', country: 'Algeria', flag: '🇩🇿', rho: -0.180, avgGoals: 2.08, homeAdv: 1.36, tierBase: 69, minElo: 62, maxElo: 76 },
+  { id: 'serbia_2', espn: null, name: 'Serbia Prva Liga', country: 'Serbia', flag: '🇷🇸', rho: -0.150, avgGoals: 2.42, homeAdv: 1.26, tierBase: 69, minElo: 62, maxElo: 76 },
+  { id: 'asean_cc', espn: null, name: 'ASEAN Club Championship', country: 'Asia', flag: '🌏', rho: -0.115, avgGoals: 2.88, homeAdv: 1.24, tierBase: 72, minElo: 65, maxElo: 81 },
+  { id: 'scot_l1', espn: 'sco.3', name: 'Scottish League One', country: 'Scotland', flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', rho: -0.125, avgGoals: 2.75, homeAdv: 1.23, tierBase: 68, minElo: 61, maxElo: 75 },
+  { id: 'scot_l2', espn: 'sco.4', name: 'Scottish League Two', country: 'Scotland', flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', rho: -0.120, avgGoals: 2.80, homeAdv: 1.24, tierBase: 66, minElo: 59, maxElo: 73 },
+  { id: 'ni_league_cup', espn: null, name: 'Northern Ireland League Cup', country: 'Northern Ireland', flag: '🇬🇧', rho: -0.120, avgGoals: 2.85, homeAdv: 1.22, tierBase: 71, minElo: 64, maxElo: 78 },
+  { id: 'copa_colombia', espn: null, name: 'Copa Colombia', country: 'Colombia', flag: '🇨🇴', rho: -0.155, avgGoals: 2.38, homeAdv: 1.30, tierBase: 74, minElo: 67, maxElo: 82 },
   ...WOMENS_AND_CUPS_LEAGUES
 ];
 
 export const LEAGUE_MAP = Object.fromEntries(LEAGUES.map(l => [l.id, l]));
 
+export const SCORES365_BY_LEAGUE_ID = {
+  psl: 414, epl: 7, laliga: 11, seriea: 17, bundesliga: 25, ligue1: 35,
+  ucl: 572, uel: 573, uecl: 7685, eredivisie: 57, ligaportugal: 73, jupiler: 98,
+  brasileirao: 113, mls: 104, ligamx: 141, superlig: 78, scotprem: 61, championship: 1,
+  austria: 111, superliga: 119, ekstraklasa: 153, eng_l1: 2, eng_l2: 3, ligue2: 36,
+  bundesliga2: 26, greece: 84, serieb: 18, eliteserien: 131, russia: 128, laliga2: 12,
+  allsvenskan: 122, swiss: 95, ukraine: 129, caf_cl: 624, caf_cc: 627, botola: 557,
+  egypt: 552, afc_cl: 623, aleague: 151, csl: 150, j1: 147, saudi: 649,
+  argliga: 72, bolivia: 5055, chile: 135, colombia: 620, libertadores: 102, sudamericana: 619,
+  uruguay: 617, ecuador: 5062, paraguay: 621, peru: 583, venezuela: 634, guatemala: 6211,
+  intl_friendly: 570, kategoria_superiore: 5794, armenia: 5640, austria_erste: 112,
+  azerbaijan: 5618, bosnia: 5626, croatia: 158, cyprus: 160, czech: 117,
+  finland: 126, honduras: 5071, hungary: 137, iraq: 6822, ireland: 124,
+  israel: 42, kosovo: 6803, malta: 5653, montenegro: 5565, nireland: 5511,
+  serbia: 628, slovakia: 145, cymru: 5577, uzbekistan: 5664, tunisia: 554,
+  thai_league: 475, sweden_superettan: 123, romania: 136, kleague1: 618,
+  puerto_rico: 8108, poland_1liga: 154, norway_1div: 132, north_macedonia: 5632,
+  iceland_urvalsdeild: 143, brasileiro_serieb: 116, algeria: 560,
+  netherlands_eerste: 58, germany_3liga: 34,
+  // Requested & Global Expansion
+  fifa_intercontinental_cup: 8268, belgium_challenger: 6142, trendyol_1lig: 81,
+  j2: 148, uae_pro_league: 549, albania_1: 7540, angola_girabola: 7337,
+  eng_efl_cup: 9, copa_del_rey: 13, dfb_pokal: 28, coppa_italia: 20, coupe_de_france: 37,
+  taca_portugal: 75, knvb_beker: 59, turkiye_cup: 80, dbu_pokalen: 121, bulgaria_cup: 350,
+  scottish_league_cup: 64, scottish_championship: 62, sa_league_cup: 415, sa_motsepe: 5822,
+  england_national_league: 4, liga_portugal_2: 74, swiss_challenge: 96,
+  romania_liga_2: 5513, greece_super_league_2: 86, indian_super_league: 6172,
+  qatar_stars: 5831, iran_pro_league: 561, jordan_pro: 565, bahrain_premier: 5479,
+  kuwait_premier: 5473, oman_pro: 5480, indonesia_super: 5431, vietnam_vleague: 652,
+  malaysia_super: 5432, hong_kong_premier: 5799, kenya_premier: 5575,
+  nigeria_npfl: 405, ghana_premier: 551, tanzania_nbc: 7304, uganda_premier: 6995,
+  ethiopia_premier: 7318, cameroon_elite: 5621, ivory_coast_ligue1: 7302,
+  senegal_ligue1: 7700, botola_2: 5651, argentina_nacional: 419,
+  costa_rica_fpd: 5056, el_salvador_primera: 5543, jamaica_premier: 5798,
+  andorra_primera: 407, gibraltar_premier: 5805, san_marino_campionato: 7734,
+  sudan: 5481, libya: 559, lebanon: 566, mali: 8063, bangladesh: 6896, myanmar: 7299,
+  france_national: 9142, israel_leumit: 43, saudi_div1: 5502, uae_div1: 5449,
+  algeria_2: 5802, serbia_2: 5522, asean_cc: 8490, scot_l1: 66, scot_l2: 67,
+  ni_league_cup: 5812, copa_colombia: 616,
+  // Women's & Cups
+  wsl: 6216, frauen_bundesliga: 6215, liga_f: 6220, premiere_ligue: 6083,
+  serie_a_fem: 6222, ligamx_fem: 7143, vrouwen_eredivisie: 6287, uwcl: 6225,
+  womens_fa_cup: 6217, mens_fa_cup: 8, womens_league_cup: 7918, copa_de_la_reina: 6383
+};
+
+export const LEAGUE_ID_BY_SCORES365 = Object.fromEntries(
+  Object.entries(SCORES365_BY_LEAGUE_ID).map(([lid, cid]) => [cid, lid])
+);
+
 // Authoritative South African Multi-Bookmaker Tradeability Set (Hollywoodbets, Easybet, Betway)
 export const SA_TRADEABLE_LEAGUES = new Set([
   'psl', 'epl', 'laliga', 'seriea', 'bundesliga', 'ligue1',
-  'ucl', 'uel', 'uecl', 'uefa_nations', 'intl_friendly',
-  'mls', 'saudi', 'eredivisie', 'ligaportugal', 'superlig',
-  'scotprem', 'championship', 'caf_cl', 'caf_cc', 'libertadores', 'sudamericana',
+  'ucl', 'uel', 'uecl', 'uefa_nations', 'intl_friendly', 'fifa_intercontinental_cup',
+  'mls', 'saudi', 'uae_pro_league', 'qatar_stars', 'eredivisie', 'ligaportugal', 'jupiler', 'belgium_challenger',
+  'superlig', 'trendyol_1lig', 'scotprem', 'scottish_championship', 'scottish_league_cup', 'championship',
+  'eng_efl_cup', 'copa_del_rey', 'dfb_pokal', 'coppa_italia', 'coupe_de_france', 'taca_portugal', 'knvb_beker', 'turkiye_cup', 'dbu_pokalen', 'sa_league_cup',
+  'caf_cl', 'caf_cc', 'libertadores', 'sudamericana',
   'brasileirao', 'argliga', 'ligamx', 'wsl', 'liga_f',
-  'bundesliga2', 'laliga2', 'ligue2', 'serieb', 'j1', 'csl', 'austria', 'greece'
+  'bundesliga2', 'laliga2', 'ligue2', 'serieb', 'j1', 'j2', 'csl', 'austria', 'austria_erste',
+  'greece', 'czech', 'ekstraklasa', 'romania', 'swiss', 'hungary', 'slovakia', 'israel', 'croatia', 'aleague', 'cyprus', 'thai_league'
 ]);
 
 // Standings memory cache
@@ -2260,34 +2383,34 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     // #13 BTTS & #14-#16 High-Conviction Combos & #17 Odd/Even & #18 Which Team to Score & #23 Multigoals
     ...(goalDd.allowBttsYes ? [
       { market: 'Both Teams to Score', selection: 'BTTS · Yes', prob: +mat.pBtts.toFixed(3), type: 'BTTS', category: 'BTTS' },
-      ...(p1X >= 0.72 && mat.pBtts >= 0.68 ? [{ market: 'Matchbet & BTTS', selection: '1X & BTTS · Yes', prob: p1XBttsYes, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-      ...(pX2 >= 0.72 && mat.pBtts >= 0.68 ? [{ market: 'Matchbet & BTTS', selection: 'X2 & BTTS · Yes', prob: pX2BttsYes, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-      { market: 'Matchbet & BTTS', selection: `${home.name} & BTTS · Yes`, prob: +pHomeBttsYes.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' },
+      ...(p1X >= 0.78 && mat.pBtts >= 0.72 ? [{ market: 'Matchbet & BTTS', selection: '1X & BTTS · Yes', prob: p1XBttsYes, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pX2 >= 0.78 && mat.pBtts >= 0.72 ? [{ market: 'Matchbet & BTTS', selection: 'X2 & BTTS · Yes', prob: pX2BttsYes, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pHome >= 0.75 && mat.pBtts >= 0.70 ? [{ market: 'Matchbet & BTTS', selection: `${home.name} & BTTS · Yes`, prob: +pHomeBttsYes.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
       { market: 'Which Team to Score', selection: 'Both Teams to Score', prob: +mat.pBtts.toFixed(3), type: 'WHICH_TEAM', category: 'GOAL_OVERS_UNDERS' }
     ] : []),
     { market: 'Both Teams to Score', selection: 'BTTS · No', prob: +mat.pBttsNo.toFixed(3), type: 'BTTS', category: 'BTTS' },
-    ...(p1X >= 0.74 && mat.pBttsNo >= 0.70 ? [{ market: 'Matchbet & BTTS', selection: '1X & BTTS · No', prob: p1XBttsNo, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-    ...(pX2 >= 0.74 && mat.pBttsNo >= 0.70 ? [{ market: 'Matchbet & BTTS', selection: 'X2 & BTTS · No', prob: pX2BttsNo, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(p1X >= 0.78 && mat.pBttsNo >= 0.74 ? [{ market: 'Matchbet & BTTS', selection: '1X & BTTS · No', prob: p1XBttsNo, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(pX2 >= 0.78 && mat.pBttsNo >= 0.74 ? [{ market: 'Matchbet & BTTS', selection: 'X2 & BTTS · No', prob: pX2BttsNo, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
     ...(goalDd.allowOver15 ? [
-      ...(p1X >= 0.75 && mat.pOver15 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: '1X & Over 1.5 Goals', prob: p1XOver15, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-      ...(pX2 >= 0.75 && mat.pOver15 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Over 1.5 Goals', prob: pX2Over15, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-      ...(pHome >= 0.72 && mat.pOver15 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: `${home.name} & Over 1.5 Goals`, prob: +pHomeOver15Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-      ...(pAway >= 0.72 && mat.pOver15 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: `${away.name} & Over 1.5 Goals`, prob: +pAwayOver15Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : [])
+      ...(p1X >= 0.78 && mat.pOver15 >= 0.78 ? [{ market: 'Matchbet + Totals', selection: '1X & Over 1.5 Goals', prob: p1XOver15, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pX2 >= 0.78 && mat.pOver15 >= 0.78 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Over 1.5 Goals', prob: pX2Over15, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pHome >= 0.78 && mat.pOver15 >= 0.78 ? [{ market: 'Matchbet + Totals', selection: `${home.name} & Over 1.5 Goals`, prob: +pHomeOver15Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pAway >= 0.78 && mat.pOver15 >= 0.78 ? [{ market: 'Matchbet + Totals', selection: `${away.name} & Over 1.5 Goals`, prob: +pAwayOver15Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : [])
     ] : []),
     ...(goalDd.allowOver25 ? [
-      ...(p1X >= 0.78 && mat.pOver25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: '1X & Over 2.5 Goals', prob: p1XOver25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-      ...(pX2 >= 0.78 && mat.pOver25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Over 2.5 Goals', prob: pX2Over25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : [])
+      ...(p1X >= 0.80 && mat.pOver25 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: '1X & Over 2.5 Goals', prob: p1XOver25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pX2 >= 0.80 && mat.pOver25 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Over 2.5 Goals', prob: pX2Over25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : [])
     ] : []),
     ...(goalDd.allowMatchUnder25 ? [
-      ...(p1X >= 0.76 && mat.pUnder25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 2.5 Goals', prob: p1XUnder25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-      ...(pX2 >= 0.76 && mat.pUnder25 >= 0.72 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Under 2.5 Goals', prob: pX2Under25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : [])
+      ...(p1X >= 0.78 && mat.pUnder25 >= 0.76 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 2.5 Goals', prob: p1XUnder25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+      ...(pX2 >= 0.78 && mat.pUnder25 >= 0.76 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Under 2.5 Goals', prob: pX2Under25, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : [])
     ] : []),
-    ...(p1X >= 0.75 && mat.pUnder35 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 3.5 Goals', prob: p1XUnder35, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-    ...(pX2 >= 0.75 && mat.pUnder35 >= 0.74 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Under 3.5 Goals', prob: pX2Under35, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-    ...(p1X >= 0.76 && mat.pUnder45 >= 0.80 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 4.5 Goals', prob: p1XUnder45, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-    ...(pX2 >= 0.76 && mat.pUnder45 >= 0.80 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Under 4.5 Goals', prob: pX2Under45, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-    ...(pHome >= 0.74 && mat.pUnder45 >= 0.80 ? [{ market: 'Matchbet + Totals', selection: `${home.name} & Under 4.5 Goals`, prob: +pHomeUnder45Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
-    ...(pAway >= 0.74 && mat.pUnder45 >= 0.80 ? [{ market: 'Matchbet + Totals', selection: `${away.name} & Under 4.5 Goals`, prob: +pAwayUnder45Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(p1X >= 0.78 && mat.pUnder35 >= 0.78 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 3.5 Goals', prob: p1XUnder35, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(pX2 >= 0.78 && mat.pUnder35 >= 0.78 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Under 3.5 Goals', prob: pX2Under35, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(p1X >= 0.78 && mat.pUnder45 >= 0.82 ? [{ market: 'Matchbet + Totals', selection: '1X & Under 4.5 Goals', prob: p1XUnder45, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(pX2 >= 0.78 && mat.pUnder45 >= 0.82 ? [{ market: 'Matchbet + Totals', selection: 'X2 & Under 4.5 Goals', prob: pX2Under45, type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(pHome >= 0.78 && mat.pUnder45 >= 0.82 ? [{ market: 'Matchbet + Totals', selection: `${home.name} & Under 4.5 Goals`, prob: +pHomeUnder45Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
+    ...(pAway >= 0.78 && mat.pUnder45 >= 0.82 ? [{ market: 'Matchbet + Totals', selection: `${away.name} & Under 4.5 Goals`, prob: +pAwayUnder45Ft.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }] : []),
     ...(goalDd.allowOver25 && goalDd.allowBttsYes ? [
       { market: 'BTTS and Totals', selection: 'BTTS · Yes & Over 2.5 Goals', prob: +mat.pBttsOver25.toFixed(3), type: 'COMBINATIONS', category: 'BTTS_COMBOS' }
     ] : []),
@@ -2490,24 +2613,24 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     else if (isHighTensionDefensiveGoalTrap) reliabilityBonus = -26.0;
     else if (isDerbyFavoriteTrap) reliabilityBonus = -22.0;
     else if (isDefensiveStructuralMarket) reliabilityBonus = +8.5;
-    else if (m.type === 'DOUBLE_CHANCE') reliabilityBonus = probability >= 76 ? +7.5 : +3.0;
-    else if (m.type === 'COMBINATIONS') reliabilityBonus = probability >= 75 ? +7.2 : +4.5;
-    else if (m.type === 'HIGHEST_SCORING_HALF') reliabilityBonus = probability >= 52 ? +6.0 : +2.0;
-    else if (m.type === 'TEAM_HALF_GOALS') reliabilityBonus = probability >= 72 ? +6.5 : +2.5;
-    else if (m.type === 'WIN_EITHER_HALF') reliabilityBonus = probability >= 74 ? +6.5 : +2.5;
-    else if (m.type === 'GOALS_HIGH_PROB' || m.market === '1st-Half Totals') reliabilityBonus = probability >= 78 ? +7.0 : +3.0;
-    else if (m.type === 'TEAM_TOTAL_GOALS') reliabilityBonus = probability >= 74 ? +6.5 : +2.5;
-    else if (m.type === 'MULTIGOALS') reliabilityBonus = probability >= 70 ? +6.5 : +2.0;
-    else if (m.category === 'CORNERS' && probability >= 64) reliabilityBonus = +5.5;
-    else if (m.category === 'TEAM_CORNERS' && probability >= 64) reliabilityBonus = +5.0;
-    else if (m.category === 'SHOOTING' && probability >= 68) reliabilityBonus = +5.0;
-    else if ((m.category === 'TIME_SEGMENTS' || m.type === 'FIRST_15_MIN') && probability >= 68) reliabilityBonus = +5.5;
-    else if (m.category === 'BOOKINGS' && probability >= 72) reliabilityBonus = +5.5;
-    else if (m.type === 'DNB') reliabilityBonus = probability >= 70 ? +5.0 : +1.5;
-    else if (m.type === '1X2') reliabilityBonus = probability >= 62 ? +5.5 : -4.0;
-    else if (m.type === 'TEAM_PERF') reliabilityBonus = probability >= 72 ? +5.0 : -2.0;
-    else if (m.type === 'CUP') reliabilityBonus = probability >= 70 ? +5.0 : 0.0;
-    else if (m.type === 'GOALS_MED_PROB' || m.type === 'BTTS') reliabilityBonus = probability >= 76 ? +2.0 : -5.0;
+    else if (m.type === 'DOUBLE_CHANCE') reliabilityBonus = probability >= 80 ? +7.5 : +3.0;
+    else if (m.type === 'COMBINATIONS') reliabilityBonus = probability >= 79 ? +7.2 : +3.5;
+    else if (m.type === 'HIGHEST_SCORING_HALF') reliabilityBonus = probability >= 78 ? +6.0 : +2.0;
+    else if (m.type === 'TEAM_HALF_GOALS') reliabilityBonus = probability >= 78 ? +6.5 : +2.5;
+    else if (m.type === 'WIN_EITHER_HALF') reliabilityBonus = probability >= 78 ? +6.5 : +2.5;
+    else if (m.type === 'GOALS_HIGH_PROB' || m.market === '1st-Half Totals') reliabilityBonus = probability >= 80 ? +7.0 : +3.0;
+    else if (m.type === 'TEAM_TOTAL_GOALS') reliabilityBonus = probability >= 79 ? +6.5 : +2.5;
+    else if (m.type === 'MULTIGOALS') reliabilityBonus = probability >= 78 ? +6.5 : +2.0;
+    else if (m.category === 'CORNERS' && probability >= 78) reliabilityBonus = +5.5;
+    else if (m.category === 'TEAM_CORNERS' && probability >= 78) reliabilityBonus = +5.0;
+    else if (m.category === 'SHOOTING' && probability >= 78) reliabilityBonus = +5.0;
+    else if ((m.category === 'TIME_SEGMENTS' || m.type === 'FIRST_15_MIN') && probability >= 78) reliabilityBonus = +5.5;
+    else if (m.category === 'BOOKINGS' && probability >= 78) reliabilityBonus = +5.5;
+    else if (m.type === 'DNB') reliabilityBonus = probability >= 78 ? +5.0 : +1.5;
+    else if (m.type === '1X2') reliabilityBonus = probability >= 78 ? +5.5 : -4.0;
+    else if (m.type === 'TEAM_PERF') reliabilityBonus = probability >= 78 ? +5.0 : -2.0;
+    else if (m.type === 'CUP') reliabilityBonus = probability >= 78 ? +5.0 : 0.0;
+    else if (m.type === 'GOALS_MED_PROB' || m.type === 'BTTS') reliabilityBonus = probability >= 80 ? +2.0 : -5.0;
     else reliabilityBonus = -3.0;
 
     const entropyFactor = entropySkellam.certaintyIndexPct >= 22 ? +0.6 : -0.4;
@@ -2525,13 +2648,13 @@ export function generatePredictions(home, away, leagueId, options = {}) {
       isDerby: derbyInfo.isDerby,
       derbyName: derbyInfo.derbyName,
       isLowOddsTrap,
-      antiTrapApproved: !isLowOddsTrap && !isDerbyFavoriteTrap && probability >= 70,
+      antiTrapApproved: !isLowOddsTrap && !isDerbyFavoriteTrap && probability >= MIN_HIGH_PROBABILITY_PCT,
       deepVetting
     };
   });
 
-  // Strictly prohibit LOW and MEDIUM probability predictions (< 72.0%): aim is to win always
-  const highProbEnriched = enriched.filter(p => Number(p.probability) >= MIN_HIGH_PROBABILITY_PCT);
+  // Strictly prohibit LOW and MEDIUM probability predictions (< 78.0%) & vetoed lines: aim is to win always
+  const highProbEnriched = enriched.filter(p => Number(p.probability) >= MIN_HIGH_PROBABILITY_PCT && p.deepVetting?.status !== 'VETOED');
   highProbEnriched.sort((a, b) => b.convictionScore - a.convictionScore);
 
   const byCategory = {};
@@ -2572,7 +2695,7 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     return (b.convictionScore + structuralModB) - (a.convictionScore + structuralModA);
   });
 
-  // Preserve high-probability (>= 72%) key 35-market representatives & allowed league-gated corner suite in payload
+  // Preserve high-probability (>= 78%) key 35-market representatives & allowed league-gated corner suite in payload
   const guaranteedFirst10 = marketCov.hasEarlyTimeSegments ? highProbEnriched.find(p => p.market === 'First 10 Minutes Result' && p.selection.includes('Draw')) : null;
   const guaranteedFirst15 = marketCov.hasEarlyTimeSegments ? highProbEnriched.find(p => p.market === 'First 15 Minutes Result' && p.selection.includes('Draw')) : null;
   const guaranteedMatchShots = marketCov.hasTotalShots ? highProbEnriched.find(p => p.market === 'Match Total Shots') : null;
@@ -3425,6 +3548,20 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
     }
   } : null;
 
+  // Layer 21: Third-Party Syndicate Consensus & Strict Certainty Approval Protocol
+  const thirdPartyAnalysis = reanalyseWithThirdPartySyndicate({
+    home,
+    away,
+    leagueId,
+    calibratedProbability: topPick ? topPick.probability : 82.0,
+    internalModelAgreement: teleResult.beastMeta?.ensemble?.modelAgreementScore || 88,
+    internalTopPick: topPick,
+    isDerby,
+    isTrapLine: strictVetting?.isTrapLine || false,
+    isDisqualified: strictVetting?.isDisqualified || false,
+    missingKeyPlayers
+  });
+
   // Layer 22: Autonomous Engine Verifier & 6-Pass Sequential Verification
   const engineVerification = evaluateEngineVerifier({
     homeName: home.name,
@@ -3437,6 +3574,7 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
     formVolatilityScore,
     hasCriticalAbsence,
     steamDelta,
+    thirdPartySyndicate: thirdPartyAnalysis,
     goalDueDiligence: goalDdTelemetry,
     playerGranular,
     lambdaHome: matchupLambdas.lambdaHome,
@@ -3444,22 +3582,6 @@ export function buildFixtureTelemetryAndValidation(home, away, leagueId, topPick
     home,
     away,
     leagueAvgGoals: LEAGUE_MAP[leagueId]?.avgGoals ?? 2.65
-  });
-
-  const activeVettedPick = engineVerification.verifiedTopPick || topPick;
-
-  // Layer 21: Third-Party Syndicate Consensus & Strict Certainty Approval Protocol
-  const thirdPartyAnalysis = reanalyseWithThirdPartySyndicate({
-    home,
-    away,
-    leagueId,
-    calibratedProbability: activeVettedPick ? activeVettedPick.probability : 82.0,
-    internalModelAgreement: teleResult.beastMeta?.ensemble?.modelAgreementScore || 88,
-    internalTopPick: activeVettedPick,
-    isDerby,
-    isTrapLine: strictVetting?.isTrapLine || false,
-    isDisqualified: strictVetting?.isDisqualified || false,
-    missingKeyPlayers
   });
 
   teleResult.thirdPartySyndicate = thirdPartyAnalysis;
@@ -4834,72 +4956,48 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
   const startD = new Date(Date.UTC(2026, 8, 20, 0, 0, 0)); // 2026-09-20
   const endD = new Date(base.getTime() + 35 * 24 * 60 * 60 * 1000);
 
-  // Dynamic rolling date window: 3 days in the past through 10 days in the future
+  // Dynamic rolling date window: 2 days in the past through 10 days in the future
   const targetDates = [];
-  for (let offset = -3; offset <= 10; offset++) {
+  const targetDates365 = [];
+  for (let offset = -2; offset <= 10; offset++) {
     const d = new Date(base.getTime() + offset * 24 * 60 * 60 * 1000);
     const y = d.getUTCFullYear();
     const m = pad(d.getUTCMonth() + 1);
     const day = pad(d.getUTCDate());
-    targetDates.push(`${y}${m}${day}`);
+    if (offset >= -1 && offset <= 8) targetDates.push(`${y}${m}${day}`);
+    if (offset >= -1 && offset <= 10) targetDates365.push(`${day}/${m}/${y}`);
   }
-  const dateLeagues = [
-    'uefa.nations',
-    'fifa.friendly',
-    'usa.1',
-    'mex.1',
-    'rsa.1',
-    'eng.1',
-    'esp.1',
-    'ita.1',
-    'ger.1',
-    'fra.1',
-    'ned.1',
-    'por.1',
-    'bra.1',
-    'tur.1',
-    'sco.1',
-    'eng.2',
-    'eng.3',
-    'eng.4',
-    'uefa.champions',
-    'uefa.europa',
-    'uefa.europa.conf',
-    'usa.nwsl',
-    'eng.w.1',
-    'esp.w.1',
-    'uefa.champions.women'
-  ];
 
-  console.log('[RealFixtures] Ingesting live official schedule from ESPN API with fallback resilience...');
+  const dateLeagues = new Set([
+    'uefa.nations', 'fifa.friendly', 'fifa.intercontinental.cup',
+    'usa.1', 'mex.1', 'rsa.1', 'eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1',
+    'ned.1', 'por.1', 'bel.1', 'bel.2', 'bra.1', 'tur.1', 'tur.2',
+    'sco.1', 'sco.2', 'sco.cis', 'eng.2', 'eng.3', 'eng.4', 'eng.5',
+    'eng.league_cup', 'esp.copa_del_rey', 'ger.dfb_pokal', 'ita.coppa_italia', 'fra.coupe_de_france',
+    'gre.1', 'fra.2', 'ger.2', 'aut.1', 'aut.2', 'cze.1', 'jpn.1', 'jpn.2',
+    'rou.1', 'sui.1', 'tha.1', 'caf.confed', 'caf.champions', 'isr.1',
+    'ita.2', 'esp.2', 'aus.1', 'ksa.1', 'uae.1', 'cyp.1', 'den.1', 'nor.1', 'swe.1',
+    'uefa.champions', 'uefa.europa', 'uefa.europa.conf',
+    'usa.nwsl', 'eng.w.1', 'esp.w.1', 'ger.w.1', 'fra.w.1', 'ita.w.1', 'ned.w.1',
+    'uefa.w.champions', 'eng.fa', 'eng.w.fa', 'eng.w.league_cup', 'esp.copa_de_la_reina'
+  ]);
+
+  console.log('[RealFixtures] Ingesting live worldwide schedule from ESPN + 365Scores + OpenLigaDB APIs...');
 
   const eventsMap = new Map();
+  const runBatched = async (items, batchSize, worker) => {
+    for (let i = 0; i < items.length; i += batchSize) {
+      await Promise.allSettled(items.slice(i, i + batchSize).map(worker));
+    }
+  };
 
-  // 1. Fetch target dates for active break competitions (UEFA Nations, FIFA Friendlies, MLS, Liga MX, Women's)
-  await Promise.allSettled(
-    LEAGUES.filter(l => l.espn && dateLeagues.includes(l.espn)).map(async (lg) => {
-      for (const d of targetDates) {
-        try {
-          const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.espn}/scoreboard?dates=${d}`;
-          const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(6000) });
-          if (res.ok) {
-            const data = await res.json();
-            (data.events || []).forEach(e => {
-              if (e.id) eventsMap.set(`${lg.id}-${e.id}`, { lg, e });
-            });
-          }
-        } catch (_) {}
-      }
-    })
-  );
-
-  // 2. Fetch active scoreboard for all leagues (captures 20 Sep completed rounds, cups, and active matches)
-  await Promise.allSettled(
-    LEAGUES.map(async (lg) => {
-      if (!lg.espn) return;
+  // 1a. Fetch target dates for priority ESPN competitions (concurrency 8)
+  const priorityEspnLeagues = LEAGUES.filter(l => l.espn && dateLeagues.has(l.espn));
+  await runBatched(priorityEspnLeagues, 6, async (lg) => {
+    for (const d of targetDates) {
       try {
-        const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.espn}/scoreboard`;
-        const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(6000) });
+        const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.espn}/scoreboard?dates=${d}`;
+        const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(5500) });
         if (res.ok) {
           const data = await res.json();
           (data.events || []).forEach(e => {
@@ -4907,58 +5005,99 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
           });
         }
       } catch (_) {}
-    })
-  );
+    }
+  });
+
+  // 1b. Fetch active scoreboard for ALL ESPN-linked leagues (concurrency 12)
+  await runBatched(LEAGUES.filter(l => l.espn), 12, async (lg) => {
+    try {
+      const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.espn}/scoreboard`;
+      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(5500) });
+      if (res.ok) {
+        const data = await res.json();
+        (data.events || []).forEach(e => {
+          if (e.id) eventsMap.set(`${lg.id}-${e.id}`, { lg, e });
+        });
+      }
+    } catch (_) {}
+  });
 
   console.log(`[RealFixtures] Ingested ${eventsMap.size} raw events from ESPN API.`);
 
   const allMatches = [];
   const seenMatches = new Set();
+  const seenByLeagueDate = new Map(); // `${leagueId}|${matchDate}` -> Array<{ hTokens, aTokens, coreH, coreA }>
 
-  for (const { lg, e } of eventsMap.values()) {
-    const comp = e.competitions?.[0];
-    if (!comp || !comp.competitors || comp.competitors.length < 2) continue;
+  const stopTokenRe = /^(fc|sc|ac|cf|sv|fk|sk|nk|gnk|ks|bsc|vfb|vfl|tsg|fsv|rb|ogc|osc|aj|us|ss|uc|ud|cd|ca|rc|rcd|rv|tv|bv|united|city|town|rovers|albion|wanderers|hotspur|athletic|atletico|real|sporting|club|deportivo|olympique|stade|racing|borussia|eintracht|dynamo|lokomotiv|spartak|inter|internazionale|team|women|ladies|femenino|femeni|frauen|femminile|al|el|de|la|del|los|las|san|st|1|04|05|07|09|1899|1907|1909|1913)$/;
+  const extractTeamSig = (name = '') => {
+    const clean = String(name)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .trim();
+    const rawTokens = clean.split(/\s+/).filter(Boolean);
+    const sigTokens = rawTokens.filter(t => t.length >= 2 && !stopTokenRe.test(t));
+    const finalTokens = sigTokens.length ? sigTokens : rawTokens;
+    return {
+      core: finalTokens.join(' '),
+      tokens: new Set(finalTokens)
+    };
+  };
 
-    const homeComp = comp.competitors.find(c => c.homeAway === 'home') || comp.competitors[0];
-    const awayComp = comp.competitors.find(c => c.homeAway === 'away') || comp.competitors[1];
-
-    const rawHomeName = homeComp.team?.displayName || homeComp.team?.name;
-    const rawAwayName = awayComp.team?.displayName || awayComp.team?.name;
-    if (!rawHomeName || !rawAwayName) continue;
-
-    const kickoffIso = e.date || comp.date;
-    const kickoffDate = new Date(kickoffIso);
-    // Strict window: Valid evaluation window (2026+ through next season year)
-    if (isNaN(kickoffDate.getTime()) || kickoffDate.getFullYear() < 2026 || kickoffDate.getFullYear() > base.getUTCFullYear() + 1 || kickoffDate.getTime() < startD.getTime() || kickoffDate.getTime() > endD.getTime()) {
-      continue;
+  const registerOrCheckDup = (leagueId, matchDate, rawHome, rawAway) => {
+    const normKey = `${leagueId}-${normalizeTeamName(rawHome)}-${normalizeTeamName(rawAway)}-${matchDate}`;
+    if (seenMatches.has(normKey)) return true;
+    const hSig = extractTeamSig(rawHome);
+    const aSig = extractTeamSig(rawAway);
+    const bucketKey = `${leagueId}|${matchDate}`;
+    const existingList = seenByLeagueDate.get(bucketKey) || [];
+    for (const prev of existingList) {
+      if (prev.coreH === hSig.core && prev.coreA === aSig.core) return true;
+      const hOverlap = [...hSig.tokens].some(t => (t.length >= 4 || hSig.tokens.size === 1) && prev.hTokens.has(t));
+      const aOverlap = [...aSig.tokens].some(t => (t.length >= 4 || aSig.tokens.size === 1) && prev.aTokens.has(t));
+      if (hOverlap && aOverlap) return true;
     }
+    seenMatches.add(normKey);
+    existingList.push({ hTokens: hSig.tokens, aTokens: aSig.tokens, coreH: hSig.core, coreA: aSig.core });
+    seenByLeagueDate.set(bucketKey, existingList);
+    return false;
+  };
 
+  const buildNormalizedMatchRecord = ({
+    lg,
+    sourceEventId,
+    rawHomeName,
+    rawAwayName,
+    homeComp,
+    awayComp,
+    kickoffDate,
+    realHomeMl = null,
+    realDrawMl = null,
+    realAwayMl = null,
+    matchRound = 'Official Match',
+    venueName = '',
+    matchStatus = 'TIMED',
+    score = null,
+    finalScore = null,
+    eventDisplayName = '',
+    feedSourceTag = 'OFFICIAL ESPN LIVE FEED & DIXON-COLES ENGINE'
+  }) => {
     const rsaInfo = toRsaDateTime(kickoffDate);
     const matchDate = rsaInfo.matchDate;
     const kickoffTime = rsaInfo.kickoffTime;
 
-    const normKey = `${lg.id}-${normalizeTeamName(rawHomeName)}-${normalizeTeamName(rawAwayName)}-${matchDate}`;
-    if (seenMatches.has(normKey)) continue;
-    seenMatches.add(normKey);
+    if (registerOrCheckDup(lg.id, matchDate, rawHomeName, rawAwayName)) return null;
 
-    // Deep Team Resolution using Standings, National Registry, and Records
     const home = getTeamObj(lg.id, rawHomeName, homeComp, standingsMap);
     const away = getTeamObj(lg.id, rawAwayName, awayComp, standingsMap);
 
-    const homeInitial = homeComp.team?.abbreviation || home.short || rawHomeName.slice(0, 3).toUpperCase();
-    const awayInitial = awayComp.team?.abbreviation || away.short || rawAwayName.slice(0, 3).toUpperCase();
+    const homeInitial = homeComp?.team?.abbreviation || home.short || rawHomeName.slice(0, 3).toUpperCase();
+    const awayInitial = awayComp?.team?.abbreviation || away.short || rawAwayName.slice(0, 3).toUpperCase();
     home.short = homeInitial;
-    home.logo = homeComp.team?.logo || home.logo || null;
+    home.logo = homeComp?.team?.logo || home.logo || null;
     away.short = awayInitial;
-    away.logo = awayComp.team?.logo || away.logo || null;
-
-    // Real market odds & round context
-    const oddsObj = comp.odds?.[0];
-    const ml = oddsObj?.moneyline;
-    const realHomeMl = ml?.home?.close?.odds ? americanToDecimal(ml.home.close.odds) : null;
-    const realAwayMl = ml?.away?.close?.odds ? americanToDecimal(ml.away.close.odds) : null;
-    const realDrawMl = ml?.draw?.close?.odds ? americanToDecimal(ml.draw.close.odds) : null;
-    const matchRound = comp.notes?.[0]?.headline || 'Official Match';
+    away.logo = awayComp?.team?.logo || away.logo || null;
 
     const predictions = generatePredictions(home, away, lg.id, {
       realHomeMl,
@@ -4986,40 +5125,9 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
 
     const initialTopPick = predictions[0];
     const combinedRating = home.rating + away.rating;
-    const isRivalry = /derby|clásico|clasico|soweto/i.test(e.name || '') ||
+    const isRivalry = /derby|clásico|clasico|soweto/i.test(eventDisplayName || `${rawHomeName} vs ${rawAwayName}`) ||
       (lg.id === 'psl' && (home.name.includes('Pirates') || home.name.includes('Chiefs') || home.name.includes('Sundowns'))) ||
       combinedRating >= 170;
-
-    const statusName = e.status?.type?.name || 'STATUS_SCHEDULED';
-    const isCompleted = e.status?.type?.completed === true ||
-      statusName.includes('FINAL') ||
-      statusName.includes('FULL_TIME') ||
-      statusName.includes('POST') ||
-      statusName.includes('FINISHED');
-
-    const isLive = statusName.includes('IN_PROGRESS') ||
-      statusName.includes('LIVE') ||
-      statusName.includes('HALFTIME') ||
-      statusName.includes('FIRST_HALF') ||
-      statusName.includes('SECOND_HALF');
-
-    let matchStatus = 'TIMED';
-    let score = null;
-    let finalScore = null;
-
-    if (isCompleted) {
-      matchStatus = 'FINISHED';
-      const hs = parseInt(homeComp.score || 0, 10);
-      const as_ = parseInt(awayComp.score || 0, 10);
-      score = { home: hs, away: as_ };
-      finalScore = `${hs}-${as_}`;
-    } else if (isLive) {
-      matchStatus = 'IN_PLAY';
-      const hs = parseInt(homeComp.score || 0, 10);
-      const as_ = parseInt(awayComp.score || 0, 10);
-      score = { home: hs, away: as_ };
-      finalScore = `${hs}-${as_}`;
-    }
 
     const telePayload = buildFixtureTelemetryAndValidation(home, away, lg.id, initialTopPick, predictions, matchRound);
     const verifiedCandidate = telePayload.engineVerifier?.verifiedTopPick;
@@ -5028,13 +5136,13 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
       : initialTopPick;
 
     let topPickResult = undefined;
-    if (isCompleted && score) {
+    if (matchStatus === 'FINISHED' && score) {
       topPickResult = settlePredictionResult(topPick, score, home.name, away.name);
     }
 
-    const matchId = `${lg.id}-${e.id || matchDate + '-' + normalizeTeamName(home.name) + '-' + normalizeTeamName(away.name)}`;
+    const matchId = `${lg.id}-${sourceEventId || matchDate + '-' + normalizeTeamName(home.name) + '-' + normalizeTeamName(away.name)}`;
 
-    allMatches.push({
+    return {
       id: matchId,
       league: {
         id: lg.id,
@@ -5048,7 +5156,7 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
       kickoffRsa: rsaInfo.kickoffRsa,
       home,
       away,
-      venue: comp.venue?.fullName || '',
+      venue: venueName || '',
       round: matchRound,
       isBig: isRivalry,
       score,
@@ -5068,22 +5176,243 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
       probabilityIndex: topPick.probability,
       rationale: `${home.name} (Elo ${home.rating}, xG ${home.xgFor}) vs ${away.name} (Elo ${away.rating}, xG ${away.xgFor}) in ${lg.name}. Dixon-Coles & sharp consensus model favors ${topPick.selection} (${topPick.probability}% calibrated probability).`,
       matchStatus,
-      dataQuality: 'OFFICIAL ESPN LIVE FEED & DIXON-COLES ENGINE',
+      dataQuality: feedSourceTag,
       isTradeableOnSABooks: SA_TRADEABLE_LEAGUES.has(lg.id),
       ...telePayload
+    };
+  };
+
+  for (const { lg, e } of eventsMap.values()) {
+    const comp = e.competitions?.[0];
+    if (!comp || !comp.competitors || comp.competitors.length < 2) continue;
+
+    const statusName = e.status?.type?.name || 'STATUS_SCHEDULED';
+    if (/POSTPONED|CANCELLED|CANCELED|SUSPENDED|ABANDONED/i.test(statusName)) continue;
+
+    const homeComp = comp.competitors.find(c => c.homeAway === 'home') || comp.competitors[0];
+    const awayComp = comp.competitors.find(c => c.homeAway === 'away') || comp.competitors[1];
+
+    const rawHomeName = homeComp.team?.displayName || homeComp.team?.name;
+    const rawAwayName = awayComp.team?.displayName || awayComp.team?.name;
+    if (!rawHomeName || !rawAwayName) continue;
+
+    const kickoffIso = e.date || comp.date;
+    const kickoffDate = new Date(kickoffIso);
+    if (isNaN(kickoffDate.getTime()) || kickoffDate.getFullYear() < 2026 || kickoffDate.getFullYear() > base.getUTCFullYear() + 1 || kickoffDate.getTime() < startD.getTime() || kickoffDate.getTime() > endD.getTime()) {
+      continue;
+    }
+
+    const oddsObj = comp.odds?.[0];
+    const ml = oddsObj?.moneyline;
+    const realHomeMl = ml?.home?.close?.odds ? americanToDecimal(ml.home.close.odds) : null;
+    const realAwayMl = ml?.away?.close?.odds ? americanToDecimal(ml.away.close.odds) : null;
+    const realDrawMl = ml?.draw?.close?.odds ? americanToDecimal(ml.draw.close.odds) : null;
+    const matchRound = comp.notes?.[0]?.headline || 'Official Match';
+
+    const isCompleted = e.status?.type?.completed === true ||
+      statusName.includes('FINAL') ||
+      statusName.includes('FULL_TIME') ||
+      statusName.includes('POST') ||
+      statusName.includes('FINISHED');
+    const isLive = statusName.includes('IN_PROGRESS') ||
+      statusName.includes('LIVE') ||
+      statusName.includes('HALFTIME') ||
+      statusName.includes('FIRST_HALF') ||
+      statusName.includes('SECOND_HALF');
+
+    let matchStatus = 'TIMED';
+    let score = null;
+    let finalScore = null;
+    if (isCompleted) {
+      matchStatus = 'FINISHED';
+      const hs = parseInt(homeComp.score || 0, 10);
+      const as_ = parseInt(awayComp.score || 0, 10);
+      score = { home: hs, away: as_ };
+      finalScore = `${hs}-${as_}`;
+    } else if (isLive) {
+      matchStatus = 'IN_PLAY';
+      const hs = parseInt(homeComp.score || 0, 10);
+      const as_ = parseInt(awayComp.score || 0, 10);
+      score = { home: hs, away: as_ };
+      finalScore = `${hs}-${as_}`;
+    }
+
+    const rec = buildNormalizedMatchRecord({
+      lg,
+      sourceEventId: e.id,
+      rawHomeName,
+      rawAwayName,
+      homeComp,
+      awayComp,
+      kickoffDate,
+      realHomeMl,
+      realDrawMl,
+      realAwayMl,
+      matchRound,
+      venueName: comp.venue?.fullName || '',
+      matchStatus,
+      score,
+      finalScore,
+      eventDisplayName: e.name || '',
+      feedSourceTag: 'OFFICIAL ESPN + 365SCORES GLOBAL LIVE FEED'
     });
+    if (rec) allMatches.push(rec);
   }
 
-  // 3. Fallback Evaluation:
-  // If ESPN ingestion succeeded and produced valid official matches (>= 20)
+  // 2. Global 365Scores Single-Day Ingestion (-1 to +10 days captures all worldwide scheduled competitions & cups)
+  let s365Ingested = 0;
+  const s365Games = new Map();
+  await runBatched(targetDates365, 4, async (dd) => {
+    try {
+      const url = `https://webws.365scores.com/web/games/allscores/?appTypeId=5&langId=1&timezoneName=Africa/Johannesburg&sportId=1&startDate=${dd}&endDate=${dd}&sports=1`;
+      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(8000) });
+      if (!res.ok) return;
+      const data = await res.json();
+      for (const g of (data.games || [])) {
+        if (g.sportId !== 1) continue;
+        if (/Postponed|Cancelled|Canceled|Suspended|Abandoned/i.test(g.statusText || '')) continue;
+        if (g.id) s365Games.set(g.id, g);
+      }
+    } catch (_) {}
+  });
+
+  const build365LogoUrl = (comp) => {
+    if (!comp?.id) return null;
+    return `https://imagecache.365scores.com/image/upload/f_png,w_68,h_68,c_limit,q_auto:eco,dpr_2,d_Competitors:default1.png/v${comp.imageVersion || 1}/Competitors/${comp.id}`;
+  };
+
+  for (const g of s365Games.values()) {
+    const lid = LEAGUE_ID_BY_SCORES365[g.competitionId];
+    if (!lid) continue;
+    const lg = LEAGUE_MAP[lid];
+    if (!lg) continue;
+
+    const hc = g.homeCompetitor;
+    const ac = g.awayCompetitor;
+    if (!hc?.name || !ac?.name) continue;
+
+    const kickoffDate = new Date(g.startTime);
+    if (isNaN(kickoffDate.getTime()) || kickoffDate.getTime() < startD.getTime() || kickoffDate.getTime() > endD.getTime()) {
+      continue;
+    }
+
+    const hsRaw = Number(hc.score);
+    const asRaw = Number(ac.score);
+    const hasValidScore = Number.isFinite(hsRaw) && hsRaw >= 0 && Number.isFinite(asRaw) && asRaw >= 0;
+    let matchStatus = 'TIMED';
+    let score = null;
+    let finalScore = null;
+    if (g.statusGroup === 4 && hasValidScore) {
+      matchStatus = 'FINISHED';
+      score = { home: hsRaw, away: asRaw };
+      finalScore = `${hsRaw}-${asRaw}`;
+    } else if (g.statusGroup === 3 && hasValidScore) {
+      matchStatus = 'IN_PLAY';
+      score = { home: hsRaw, away: asRaw };
+      finalScore = `${hsRaw}-${asRaw}`;
+    }
+
+    const roundLabel = g.roundName || (g.roundNum ? `Round ${g.roundNum}` : g.stageName) || 'Official Match';
+    const homeComp = {
+      team: {
+        displayName: hc.name,
+        name: hc.name,
+        abbreviation: hc.symbolicName || undefined,
+        logo: build365LogoUrl(hc)
+      },
+      score: hasValidScore ? hsRaw : 0
+    };
+    const awayComp = {
+      team: {
+        displayName: ac.name,
+        name: ac.name,
+        abbreviation: ac.symbolicName || undefined,
+        logo: build365LogoUrl(ac)
+      },
+      score: hasValidScore ? asRaw : 0
+    };
+
+    const rec = buildNormalizedMatchRecord({
+      lg,
+      sourceEventId: `365-${g.id}`,
+      rawHomeName: hc.name,
+      rawAwayName: ac.name,
+      homeComp,
+      awayComp,
+      kickoffDate,
+      matchRound: roundLabel,
+      venueName: g.venue?.name || '',
+      matchStatus,
+      score,
+      finalScore,
+      eventDisplayName: `${hc.name} vs ${ac.name}`,
+      feedSourceTag: 'OFFICIAL 365SCORES GLOBAL LIVE FEED & DIXON-COLES'
+    });
+    if (rec) {
+      allMatches.push(rec);
+      s365Ingested++;
+    }
+  }
+
+  // 3. OpenLigaDB Assisting Live Schedule Feed (German Bundesliga, 2. Bundesliga, 3. Liga)
+  let openLigaIngested = 0;
+  const openLigaSlugs = [
+    { ol: 'bl1', lid: 'bundesliga' },
+    { ol: 'bl2', lid: 'bundesliga2' },
+    { ol: 'bl3', lid: 'germany_3liga' }
+  ];
+  await Promise.allSettled(openLigaSlugs.map(async ({ ol, lid }) => {
+    const lg = LEAGUE_MAP[lid];
+    if (!lg) return;
+    try {
+      const res = await fetch(`https://api.openligadb.de/getmatchdata/${ol}`, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(5000) });
+      if (!res.ok) return;
+      const list = await res.json();
+      if (!Array.isArray(list)) return;
+      for (const item of list) {
+        const rawHome = item?.team1?.teamName;
+        const rawAway = item?.team2?.teamName;
+        const kickoffDate = new Date(item?.matchDateTimeUTC || item?.matchDateTime);
+        if (!rawHome || !rawAway || isNaN(kickoffDate.getTime())) continue;
+        if (kickoffDate.getTime() < startD.getTime() || kickoffDate.getTime() > endD.getTime()) continue;
+
+        const ftResult = (item.matchResults || []).find(r => r.resultTypeID === 2) || (item.matchResults || [])[0];
+        const isFinished = Boolean(item.matchIsFinished && ftResult);
+        const rec = buildNormalizedMatchRecord({
+          lg,
+          sourceEventId: `ol-${item.matchID}`,
+          rawHomeName: rawHome,
+          rawAwayName: rawAway,
+          homeComp: { team: { displayName: rawHome, abbreviation: item.team1?.shortName || undefined, logo: item.team1?.teamIconUrl || null } },
+          awayComp: { team: { displayName: rawAway, abbreviation: item.team2?.shortName || undefined, logo: item.team2?.teamIconUrl || null } },
+          kickoffDate,
+          matchRound: item.group?.groupName || 'Bundesliga Matchday',
+          matchStatus: isFinished ? 'FINISHED' : 'TIMED',
+          score: isFinished ? { home: Number(ftResult.pointsTeam1 || 0), away: Number(ftResult.pointsTeam2 || 0) } : null,
+          finalScore: isFinished ? `${Number(ftResult.pointsTeam1 || 0)}-${Number(ftResult.pointsTeam2 || 0)}` : null,
+          eventDisplayName: `${rawHome} vs ${rawAway}`,
+          feedSourceTag: 'OPENLIGADB + DIXON-COLES ENGINE'
+        });
+        if (rec) {
+          allMatches.push(rec);
+          openLigaIngested++;
+        }
+      }
+    } catch (_) {}
+  }));
+
+  console.log(`[RealFixtures] Added ${s365Ingested} worldwide matches via 365Scores & ${openLigaIngested} via OpenLigaDB (Total=${allMatches.length} across ${new Set(allMatches.map(m => m.league.id)).size} leagues).`);
+
+  // 4. Fallback Evaluation:
+  // If live multi-source ingestion succeeded and produced valid official matches (>= 20)
   if (allMatches.length >= 20) {
     allMatches.sort((a, b) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime());
     const payload = {
       meta: {
-        dataSource: 'OFFICIAL ESPN LIVE FEED & DIXON-COLES ENGINE',
+        dataSource: 'ESPN + 365SCORES + OPENLIGADB GLOBAL LIVE FEEDS',
         generated_at: new Date().toISOString(),
-        source: 'ESPN Sports Data API & Dixon-Coles Calibrated Model',
-        schema_version: '3.1',
+        source: 'ESPN, 365Scores & OpenLigaDB Official Live Feeds + Dixon-Coles Consensus Engine',
+        schema_version: '3.2',
         league_count: new Set(allMatches.map(m => m.league.id)).size,
         total_fixtures: allMatches.length,
         fallback_active: false
@@ -5395,8 +5724,12 @@ export function optimizeFixturesPayload(fixturesData) {
     if (!m.topPick || !m.topPick.selection || Number(m.topPick.probability || 0) < MIN_HIGH_PROBABILITY_PCT || isBannedOrDisallowedMarket(m.topPick.market, m.topPick.selection, lid).banned) {
       m.topPick = m.predictions[0];
     }
-    if (Array.isArray(m.predictions) && m.predictions.length > 48) {
-      m.predictions = m.predictions.slice(0, 48);
+    if (Array.isArray(m.predictions)) {
+      m.predictions = m.predictions.slice(0, 36).map(p => {
+        const cleanP = { ...p };
+        delete cleanP.deepVetting;
+        return cleanP;
+      });
     }
     if (!cov.hasCorners && m.cornerVolatilityProfile) {
       m.cornerVolatilityProfile.cornersSupported = false;
@@ -5412,37 +5745,60 @@ export function optimizeFixturesPayload(fixturesData) {
       m.shootingMetricsProfile.matchTotalShotsExp = null;
       m.shootingMetricsProfile.matchShotLines = null;
     }
+
+    // Strip redundant/unused bloat so all worldwide scheduled fixtures fit cleanly under Cloudflare's 24MB file guardrail
+    delete m.tacticalProfiles;
+    delete m.multiLayerVerification;
+    delete m.contextAudit;
+    delete m.hybridLayer;
+    delete m.adapterEnrichment;
+    delete m.antePostProfile;
+    delete m.sanityCheck;
+    delete m.disciplinaryProfile;
+    delete m.playerPropAnalytics;
+    if (m.tacticalFeeds?.ppdaPressing) {
+      m.tacticalFeeds = { ppdaPressing: m.tacticalFeeds.ppdaPressing };
+    }
+    if (m.h2h) {
+      delete m.h2h.rawRecent;
+      delete m.h2h.distribution;
+      if (Array.isArray(m.h2h.last8Meetings)) {
+        m.h2h.last8Meetings = m.h2h.last8Meetings.slice(0, 5).map(mt => ({
+          date: mt.date,
+          scoreline: mt.scoreline,
+          outcome: mt.outcome
+        }));
+      }
+    }
     if (m.thirdPartySyndicate && Array.isArray(m.thirdPartySyndicate.predictions)) {
       m.thirdPartySyndicate = {
-        ...m.thirdPartySyndicate,
-        predictions: m.thirdPartySyndicate.predictions.map(p => ({
-          sourceId: p.sourceId,
+        syndicateAgreementPct: m.thirdPartySyndicate.syndicateAgreementPct,
+        certaintyScore: m.thirdPartySyndicate.certaintyScore,
+        mostFrequentScore: m.thirdPartySyndicate.mostFrequentScore,
+        predictions: m.thirdPartySyndicate.predictions.slice(0, 8).map(p => ({
           sourceName: p.sourceName,
-          domain: p.domain,
           pick: p.pick,
-          market: p.market,
-          odds: p.odds,
           confidencePct: p.confidencePct,
-          predictedScore: p.predictedScore,
-          reasoning: p.reasoning,
-          status: p.status
+          predictedScore: p.predictedScore
         }))
       };
     }
-    if (m.beastMeta && m.beastMeta.ensemble && Array.isArray(m.beastMeta.ensemble.breakdown)) {
-      m.beastMeta = {
-        ...m.beastMeta,
-        ensemble: {
-          ...m.beastMeta.ensemble,
-          breakdown: m.beastMeta.ensemble.breakdown.map(b => ({
-            name: b.name,
-            prob: b.prob,
-            weight: b.weight,
-            category: b.category,
-            signal: b.signal
-          }))
-        }
-      };
+    if (m.strictVetting) {
+      delete m.strictVetting.multiLayerVerification;
+      delete m.strictVetting.noGoViolations;
+    }
+    if (m.beastMeta) {
+      delete m.beastMeta.hybridLayer;
+      delete m.beastMeta.kellyRiskAllocation;
+      delete m.beastMeta.shinMethod;
+      delete m.beastMeta.systemProtection;
+      if (m.beastMeta.outlierFilters) {
+        m.beastMeta.outlierFilters = { rosterIntegrity: Boolean(m.beastMeta.outlierFilters.rosterIntegrity) };
+      }
+      if (m.beastMeta.ensemble) {
+        const { breakdown, categoryAverages, dissentingModels, ...ensRest } = m.beastMeta.ensemble;
+        m.beastMeta = { ...m.beastMeta, ensemble: ensRest };
+      }
     }
     if (m.engineVerifier) {
       const vtp = m.engineVerifier.verifiedTopPick;
@@ -5456,8 +5812,6 @@ export function optimizeFixturesPayload(fixturesData) {
         confidenceScore: m.engineVerifier.confidenceScore,
         structuralIntegrity: m.engineVerifier.structuralIntegrity,
         verdictSummary: m.engineVerifier.verdictSummary,
-        passedChecks: m.engineVerifier.passedChecks || [],
-        failedChecks: m.engineVerifier.failedChecks || [],
         sixPassAudit: m.engineVerifier.sixPassAudit ? {
           passesCompleted: m.engineVerifier.sixPassAudit.passesCompleted,
           totalPassesRequired: m.engineVerifier.sixPassAudit.totalPassesRequired,
@@ -5509,9 +5863,55 @@ export async function saveFixtures(customBaseDate = null) {
     }
 
     fixturesData = optimizeFixturesPayload(prunePastFixtures(fixturesData));
+
+    // Enforce Cloudflare Pages 24 MB single-file limit safely (< 21.5 MB target)
+    const MAX_TARGET_BYTES = 21.5 * 1024 * 1024;
+    let payloadBytes = Buffer.byteLength(JSON.stringify(fixturesData), 'utf8');
+    if (payloadBytes > MAX_TARGET_BYTES && Array.isArray(fixturesData.matches)) {
+      console.warn(`[FixtureGen] Payload ${(payloadBytes / (1024 * 1024)).toFixed(2)} MB > 21.5 MB target; applying safe horizon cap beyond +4 days for minor regional tiers...`);
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const d4 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 4));
+      const d4Key = `${d4.getUTCFullYear()}-${pad(d4.getUTCMonth() + 1)}-${pad(d4.getUTCDate())}`;
+      const CORE_KEEP_LEAGUES = new Set([
+        'psl', 'epl', 'laliga', 'seriea', 'bundesliga', 'ligue1', 'ucl', 'uel', 'uecl',
+        'eredivisie', 'bundesliga2', 'fifa_intercontinental_cup', 'jupiler', 'belgium_challenger',
+        'greece', 'ligue2', 'trendyol_1lig', 'austria', 'austria_erste', 'czech', 'ekstraklasa',
+        'j1', 'j2', 'romania', 'swiss', 'hungary', 'uae_pro_league', 'thai_league', 'caf_cl', 'caf_cc',
+        'kategoria_superiore', 'albania_1', 'angola_girabola', 'armenia', 'slovakia', 'israel',
+        'serieb', 'croatia', 'laliga2', 'aleague', 'saudi', 'cyprus', 'scotprem', 'championship',
+        'ligaportugal', 'superlig', 'brasileirao', 'argliga', 'mls', 'ligamx', 'libertadores',
+        'sudamericana', 'afc_cl', 'eng_efl_cup', 'copa_del_rey', 'dfb_pokal', 'coppa_italia', 'coupe_de_france'
+      ]);
+      fixturesData.matches = fixturesData.matches.filter(m => {
+        const lid = m.league?.id;
+        if (CORE_KEEP_LEAGUES.has(lid)) return true;
+        const md = m.matchDate || '';
+        return md <= d4Key;
+      });
+      payloadBytes = Buffer.byteLength(JSON.stringify(fixturesData), 'utf8');
+      if (payloadBytes > MAX_TARGET_BYTES) {
+        const d2 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 2));
+        const d2Key = `${d2.getUTCFullYear()}-${pad(d2.getUTCMonth() + 1)}-${pad(d2.getUTCDate())}`;
+        fixturesData.matches = fixturesData.matches.filter(m => CORE_KEEP_LEAGUES.has(m.league?.id) || (m.matchDate || '') <= d2Key);
+        payloadBytes = Buffer.byteLength(JSON.stringify(fixturesData), 'utf8');
+      }
+      if (payloadBytes > MAX_TARGET_BYTES) {
+        // Trim secondary syndicate rows cleanly if needed while keeping full predictions & 36-model data
+        fixturesData.matches = fixturesData.matches.map(m => {
+          if (m.thirdPartySyndicate && Array.isArray(m.thirdPartySyndicate.predictions)) {
+            m.thirdPartySyndicate.predictions = m.thirdPartySyndicate.predictions.slice(0, 6);
+          }
+          return m;
+        });
+        payloadBytes = Buffer.byteLength(JSON.stringify(fixturesData), 'utf8');
+      }
+    }
+
     if (fixturesData?.meta) {
-      fixturesData.meta.league_count = fixturesData.meta.league_count || new Set((fixturesData.matches || []).map(m => m.league?.id)).size;
+      fixturesData.meta.league_count = new Set((fixturesData.matches || []).map(m => m.league?.id)).size;
       fixturesData.meta.match_count = (fixturesData.matches || []).length;
+      fixturesData.meta.total_fixtures = fixturesData.meta.match_count;
     }
 
     const outputPath = path.join(__dirname, '../data/fixtures.json');
@@ -5523,7 +5923,7 @@ export async function saveFixtures(customBaseDate = null) {
       writeJsonAtomic(distOutputPath, fixturesData);
     }
 
-    console.log(`[FixtureGen] ✓ Saved ${fixturesData.matches.length} fixtures across ${fixturesData.meta.league_count} leagues at ${outputPath}`);
+    console.log(`[FixtureGen] ✓ Saved ${fixturesData.matches.length} fixtures across ${fixturesData.meta.league_count} leagues at ${outputPath} (${(payloadBytes / (1024 * 1024)).toFixed(2)} MB)`);
     return fixturesData;
   };
 

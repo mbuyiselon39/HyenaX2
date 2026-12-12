@@ -62,11 +62,11 @@ export function auditFixturePrediction(fixture) {
     competition: league.name,
     originalMarket: topPick.market || 'Match Winner (1X2)',
     originalSelection: topPick.selection || '1',
-    originalProbability: Number(topPick.probability) || 75.0,
+    originalProbability: Number(topPick.probability) || 78.0,
     originalOdds: (topPick.odds && typeof topPick.odds === 'object')
       ? Number(topPick.odds.betway || topPick.odds.hollywoodbets || topPick.odds.easybet || 1.35)
       : Number(topPick.odds || 1.35),
-    supportingStatistics: fixture.rationale || `32-Model ensemble consensus with Bivariate Dixon-Coles goal expectation.`
+    supportingStatistics: fixture.rationale || `36-Model ensemble consensus with Bivariate Dixon-Coles, Monte Carlo & Conformal calibration.`
   };
 
   // --------------------------------------------------------------------------
@@ -342,9 +342,9 @@ export function auditFixturePrediction(fixture) {
   if (cornersSupported && cornerProfile && nbCornersEval) {
     const homeWing = cornerProfile.homeWingPlayFreq || 70;
     const awayWing = cornerProfile.awayWingPlayFreq || 65;
-    if (nbCornersEval.match.over85 >= 0.72 || (homeWing > 75 && awayWing > 75)) {
+    if (nbCornersEval.match.over85 >= 0.78 || (homeWing > 75 && awayWing > 75)) {
       cornerAssessment = `Over 8.5 Total Corners (${(nbCornersEval.match.over85 * 100).toFixed(1)}%) · ${firstHalfPick}`;
-    } else if (nbCornersEval.match.over75 >= 0.74) {
+    } else if (nbCornersEval.match.over75 >= 0.78) {
       cornerAssessment = `Over 7.5 Total Corners (${(nbCornersEval.match.over75 * 100).toFixed(1)}%) · ${firstHalfPick}`;
     } else {
       cornerAssessment = `Under 10.5 Total Corners (${(nbCornersEval.match.under105 * 100).toFixed(1)}%) · ${firstHalfPick}`;
@@ -471,8 +471,8 @@ export function auditFixturePrediction(fixture) {
   if (goalDd.deadlockRisk && /goals\s+over/i.test(layer1.originalMarket)) {
     contradictionEvidence.push(`0-0 Deadlock Risk (${goalDd.pZeroZeroPct}% P(0-0)): Low-scoring tactical profile contradicts Goal Over prediction.`);
   }
-  if (layer1.originalProbability < 72.0) {
-    contradictionEvidence.push(`Low/Medium Probability (${layer1.originalProbability}% < 72.0%): Rejected under strict High-Probability-Only winning discipline.`);
+  if (layer1.originalProbability < 78.0) {
+    contradictionEvidence.push(`Low/Medium Probability (${layer1.originalProbability}% < 78.0%): Rejected under strict Elite High-Probability-Only winning discipline.`);
   }
   if (topPick.odds && typeof topPick.odds === 'number' && topPick.odds < 1.25) {
     contradictionEvidence.push('Retail Odds Trap: Price below 1.25 creates extreme asymmetric negative expectation on draw scenarios.');
@@ -492,22 +492,22 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 13 — MULTI-MODEL CONSENSUS (32 HUMAN + SYSTEMS + AI MODELS)
+  // LAYER 13 — MULTI-MODEL CONSENSUS (36 HUMAN + SYSTEMS + AI MODELS)
   // --------------------------------------------------------------------------
   const ensemble = fixture.beastMeta?.ensemble || {};
   const modelAgreement = ensemble.modelAgreementScore || 86;
   const dissentingCount = (ensemble.dissentingModels && ensemble.dissentingModels.length) || 0;
 
   let consensusGrade = 'MODERATE CONSENSUS';
-  if (modelAgreement >= 88 && dissentingCount <= 1) consensusGrade = 'STRONG CONSENSUS';
-  else if (modelAgreement >= 78) consensusGrade = 'MODERATE CONSENSUS';
-  else if (modelAgreement >= 68) consensusGrade = 'MIXED';
+  if (modelAgreement >= 90 && dissentingCount <= 1) consensusGrade = 'STRONG CONSENSUS';
+  else if (modelAgreement >= 80) consensusGrade = 'MODERATE CONSENSUS';
+  else if (modelAgreement >= 74) consensusGrade = 'MIXED';
   else consensusGrade = 'HIGH DISAGREEMENT';
 
   const layer13 = {
     consensusGrade,
     modelAgreementScore: modelAgreement,
-    totalModelsChecked: ensemble.totalModelsActive || 32,
+    totalModelsChecked: ensemble.totalModelsActive || 36,
     dissentingModelsCount: dissentingCount,
     dissentingModels: ensemble.dissentingModels || []
   };
@@ -602,7 +602,7 @@ export function auditFixturePrediction(fixture) {
   // LAYER 16 — CONFIDENCE ENGINE (Separate Model Probability vs Analytical Confidence)
   // --------------------------------------------------------------------------
   let analyticalConfidence = 'HIGH';
-  if (layer1.originalProbability < 72.0 || dataQualityGrade === 'LOW' || dataQualityGrade === 'INSUFFICIENT' || contradictionLevel === 'SEVERE') {
+  if (layer1.originalProbability < 78.0 || dataQualityGrade === 'LOW' || dataQualityGrade === 'INSUFFICIENT' || contradictionLevel === 'SEVERE') {
     analyticalConfidence = 'LOW';
   } else if (contradictionLevel === 'HIGH' || consensusGrade === 'HIGH DISAGREEMENT' || isDerby) {
     analyticalConfidence = 'LOW';
@@ -626,7 +626,7 @@ export function auditFixturePrediction(fixture) {
   let finalVerdict = '🟢 CONFIRMED';
   let verdictCode = 'CONFIRMED';
 
-  if (layer1.originalProbability < 72.0 || contradictionLevel === 'SEVERE' || dataQualityGrade === 'INSUFFICIENT' || (contradictionLevel === 'HIGH' && isDerby)) {
+  if (layer1.originalProbability < 78.0 || contradictionLevel === 'SEVERE' || dataQualityGrade === 'INSUFFICIENT' || (contradictionLevel === 'HIGH' && isDerby) || modelAgreement < 74) {
     finalVerdict = '🔴 NO BET';
     verdictCode = 'NO_BET';
   } else if (contradictionLevel === 'HIGH' || analyticalConfidence === 'LOW' || consensusGrade === 'HIGH DISAGREEMENT') {
@@ -676,7 +676,7 @@ export function auditFixturePrediction(fixture) {
       confidence: analyticalConfidence,
       supportingFactors: [
         `Net xG Differential: ${xgDifferential > 0 ? `+${xgDifferential}` : xgDifferential} goals advantage`,
-        `32-Model Consensus: ${modelAgreement}% agreement with ${consensusGrade}`,
+        `36-Model Consensus: ${modelAgreement}% agreement with ${consensusGrade}`,
         `Venue Specialist Profile: ${venueAlignment} expectation`
       ],
       contradictingFactors: contradictionEvidence.length ? contradictionEvidence : ['None identified.'],

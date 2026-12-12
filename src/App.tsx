@@ -48,7 +48,7 @@ export const AppContent: React.FC = () => {
               Hyena<span className="text-[var(--primary)]">X</span> · The Ndlela Millionaires GoldPack
             </div>
             <div className="font-num">
-              32-Model Human+Systems+AI Consensus · 6-Pass Verified · 27 Feeds (incl. 5DollarFootballAPI &amp; OpenLigaDB) · SAST (UTC+2)
+              36-Model Human+Systems+AI Consensus · 6-Pass Verified · 27 Feeds (incl. 5DollarFootballAPI &amp; OpenLigaDB) · SAST (UTC+2)
             </div>
           </div>
 
@@ -56,7 +56,7 @@ export const AppContent: React.FC = () => {
             <span className="badge badge-primary font-semibold">
               18+ Responsible Staking
             </span>
-            <span className="font-num text-[var(--text-muted)]">High-Probability Only (&ge; 72.0%)</span>
+            <span className="font-num text-[var(--text-muted)]">High-Probability Only (&ge; 78.0%)</span>
           </div>
         </div>
       </footer>

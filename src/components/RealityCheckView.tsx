@@ -59,7 +59,7 @@ export const RealityCheckView: React.FC = () => {
         </div>
         <h1 className="fb-page-title">Reality Check &amp; Ruin Calculator</h1>
         <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
-          Expose hidden compounding margins that drain accumulators and simulate true survival rates alongside our strict &ge; 72.0% high-probability selection floor.
+          Expose hidden compounding margins that drain accumulators and simulate true survival rates alongside our strict &ge; 78.0% high-probability selection floor.
         </p>
       </div>
 

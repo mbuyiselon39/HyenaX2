@@ -89,7 +89,7 @@ export const MobileBottomNav: React.FC = () => {
                   Intelligence &amp; Risk Suite
                 </div>
                 <div className="text-xs font-num text-[var(--text-muted)]">
-                  {sastClock} · High-Prob Gate (&ge; 72.0%)
+                  {sastClock} · High-Prob Gate (&ge; 78.0%)
                 </div>
               </div>
               <button

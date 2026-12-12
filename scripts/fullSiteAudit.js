@@ -81,6 +81,7 @@ if (!fs.existsSync(fixturesFile)) {
   }
 
   let withFirst10 = 0;
+  let withFirst10Telemetry = 0;
   let withFirst15 = 0;
   let withFirst15Telemetry = 0;
   let earlyEligibleMatches = 0;
@@ -143,8 +144,11 @@ if (!fs.existsSync(fixturesFile)) {
     });
     if (goalDd.deadlockRisk || !goalDd.allowOver15) deadlockProtectedMatches++;
 
-    if (cov.hasEarlyTimeSegments && preds.some(p => p.market === 'First 10 Minutes Result' || p.marketCategory === 'FIRST_10_MIN') && m.timeSegmentProfile?.first10MinModel) {
-      withFirst10++;
+    if (cov.hasEarlyTimeSegments && m.timeSegmentProfile?.first10MinModel) {
+      withFirst10Telemetry++;
+      if (preds.some(p => p.market === 'First 10 Minutes Result' || p.marketCategory === 'FIRST_10_MIN')) {
+        withFirst10++;
+      }
     }
     if (cov.hasEarlyTimeSegments && m.timeSegmentProfile?.first15MinModel) {
       withFirst15Telemetry++;
@@ -204,7 +208,7 @@ if (!fs.existsSync(fixturesFile)) {
         if (/under\s+1\.5/i.test(p?.selection || '') && !goalDd.allowHomeUnder15) riskyTeamUnderCount++;
         if (/under\s+2\.5/i.test(p?.selection || '') && !goalDd.allowHomeUnder25) riskyTeamUnderCount++;
       }
-      if (Number(p?.probability || 0) < 72.0) {
+      if (Number(p?.probability || 0) < 78.0) {
         lowOrMediumProbCount++;
       }
     }
@@ -257,7 +261,7 @@ if (!fs.existsSync(fixturesFile)) {
     if (m.situationalFactors?.physicsMetrics?.airDensityKgM3 !== undefined) {
       withPhysics++;
     }
-    if ((m.beastMeta?.ensemble?.totalModelsActive || 0) >= 32) {
+    if ((m.beastMeta?.ensemble?.totalModelsActive || 0) >= 36) {
       with32Models++;
     }
     if (m.engineVerifier?.sixPassAudit?.passesCompleted === 6) {
@@ -310,25 +314,25 @@ if (!fs.existsSync(fixturesFile)) {
     console.log(`✓ League-Gated Corners verified: 0 corner picks on ${cornerUnsupportedMatches} unsupported matches; clean on ${cornerEligibleMatches} corner-eligible matches.`);
   }
 
-  if (withFirst10 !== earlyEligibleMatches) {
-    console.error(`❌ FAIL: Expected First 10m Result on ${earlyEligibleMatches} eligible fixtures, got ${withFirst10}!`);
+  if (withFirst10Telemetry !== earlyEligibleMatches || withFirst10 === 0) {
+    console.error(`❌ FAIL: Expected First 10m telemetry on ${earlyEligibleMatches} eligible fixtures (got ${withFirst10Telemetry}) and high-prob >= 78% picks > 0 (got ${withFirst10})!`);
     errors++;
   } else {
-    console.log(`✓ First 10 Minutes Result (00:00–09:59) verified on ${withFirst10}/${earlyEligibleMatches} sportsbook-eligible fixtures.`);
+    console.log(`✓ First 10 Minutes Result (00:00–09:59) verified: ${withFirst10Telemetry}/${earlyEligibleMatches} modeled (${withFirst10} passed >= 78% high-prob filter).`);
   }
 
   if (withFirst15Telemetry !== earlyEligibleMatches || withFirst15 === 0) {
-    console.error(`❌ FAIL: Expected First 15m telemetry on ${earlyEligibleMatches} eligible fixtures (got ${withFirst15Telemetry}) and high-prob >= 72% picks > 0 (got ${withFirst15})!`);
+    console.error(`❌ FAIL: Expected First 15m telemetry on ${earlyEligibleMatches} eligible fixtures (got ${withFirst15Telemetry}) and high-prob >= 78% picks > 0 (got ${withFirst15})!`);
     errors++;
   } else {
-    console.log(`✓ First 15 Minutes Draw / Result (00:00–14:59) verified: ${withFirst15Telemetry}/${earlyEligibleMatches} modeled (${withFirst15} passed >= 72% high-prob filter).`);
+    console.log(`✓ First 15 Minutes Draw / Result (00:00–14:59) verified: ${withFirst15Telemetry}/${earlyEligibleMatches} modeled (${withFirst15} passed >= 78% high-prob filter).`);
   }
 
   if (withMatchShotsTelemetry !== fullTierMatches || withMatchShots === 0) {
-    console.error(`❌ FAIL: Expected Total Match Shots telemetry on ${fullTierMatches} FULL-tier fixtures (got ${withMatchShotsTelemetry}) and high-prob >= 72% picks > 0 (got ${withMatchShots})!`);
+    console.error(`❌ FAIL: Expected Total Match Shots telemetry on ${fullTierMatches} FULL-tier fixtures (got ${withMatchShotsTelemetry}) and high-prob >= 78% picks > 0 (got ${withMatchShots})!`);
     errors++;
   } else {
-    console.log(`✓ Total Match Shots (NegBin lines) verified: ${withMatchShotsTelemetry}/${fullTierMatches} modeled (${withMatchShots} passed >= 72% high-prob filter).`);
+    console.log(`✓ Total Match Shots (NegBin lines) verified: ${withMatchShotsTelemetry}/${fullTierMatches} modeled (${withMatchShots} passed >= 78% high-prob filter).`);
   }
 
   if (withTeamGoalTotals === 0) {
@@ -367,10 +371,10 @@ if (!fs.existsSync(fixturesFile)) {
   }
 
   if (lowOrMediumProbCount > 0) {
-    console.error(`❌ FAIL: Found ${lowOrMediumProbCount} low or medium probability (< 72.0%) prediction(s) — only high-probability predictions permitted!`);
+    console.error(`❌ FAIL: Found ${lowOrMediumProbCount} low or medium probability (< 78.0%) prediction(s) — only >= 78.0% high-probability predictions permitted!`);
     errors++;
   } else {
-    console.log('✓ High-Probability Only Discipline verified: 0 low or medium probability (< 72.0%) picks across all fixtures.');
+    console.log('✓ Elite High-Probability Discipline verified: 0 sub-78.0% picks across all fixtures.');
   }
 
   if (handicapsCount > 0) {
@@ -394,7 +398,7 @@ if (!fs.existsSync(fixturesFile)) {
     console.error('❌ FAIL: No high-probability full-match corner lines found on corner-eligible fixtures!');
     errors++;
   } else {
-    console.log(`✓ Full-Match & 1st-Half Corner Suite verified on ${cornerEligibleMatches} eligible fixtures (high-prob >= 72% filter active; MatchTotal=${withPlayableMatch75Plus}, 1H(3.5+)=${withFirstHalfCorners}, Winner=${withCornerWinner}, Ranges=${withCornerRanges}, TeamRanges=${withTeamCornerRanges}; zero Handicaps, zero 2H or Team O/U corners).`);
+    console.log(`✓ Full-Match & 1st-Half Corner Suite verified on ${cornerEligibleMatches} eligible fixtures (high-prob >= 78% filter active; MatchTotal=${withPlayableMatch75Plus}, 1H(3.5+)=${withFirstHalfCorners}, Winner=${withCornerWinner}, Ranges=${withCornerRanges}, TeamRanges=${withTeamCornerRanges}; zero Handicaps, zero 2H or Team O/U corners).`);
   }
   if (withPhysics === 0) {
     console.error('❌ FAIL: No fixtures contain atmospheric physics metrics!');
@@ -415,10 +419,10 @@ if (!fs.existsSync(fixturesFile)) {
     console.log(`✓ 6-Pass Sequential Verification Gate verified on ${withSixPassAudit}/${matches.length} fixtures.`);
   }
   if (with32Models < matches.length) {
-    console.error(`❌ FAIL: Expected 32-Model Human+Systems+AI Consensus Stack on all ${matches.length} fixtures, found ${with32Models}!`);
+    console.error(`❌ FAIL: Expected 36-Model Human+Systems+AI Consensus Stack on all ${matches.length} fixtures, found ${with32Models}!`);
     errors++;
   } else {
-    console.log(`✓ 32-Model Human+Systems+AI Consensus Stack verified on ${with32Models}/${matches.length} fixtures.`);
+    console.log(`✓ 36-Model Human+Systems+AI Consensus Stack verified on ${with32Models}/${matches.length} fixtures.`);
   }
 }
 
@@ -558,7 +562,7 @@ if (fs.existsSync(distDir)) {
 console.log('\n=============================================');
 if (errors === 0) {
   console.log('🎉 AUDIT RESULT: PASSED 100% WITH ZERO ERRORS!');
-  console.log('All supported leagues active, 35-Market Charter (High-Probability >= 72% Only, No 2H Corners, No Team Corner O/U, Low-Prob Team Goal Over Guard, 0-0 Deadlock Goal Guard, Strict Sportsbook Tier Gating) + 32-Model Human+Systems+AI + 6-Pass Verification + Granular Player Metrics + 27 Sources (incl. 5DollarFootballAPI & OpenLigaDB) verified, PWA manifest and Cloudflare dist bundle verified.');
+  console.log('All supported leagues active, 35-Market Charter (Elite High-Probability >= 78% Only, No 2H Corners, No Team Corner O/U, Low-Prob Team Goal Over Guard, 0-0 Deadlock Goal Guard, Strict Sportsbook Tier Gating) + 36-Model Human+Systems+AI + 6-Pass Verification + Granular Player Metrics + 27 Sources (incl. 5DollarFootballAPI & OpenLigaDB) verified, PWA manifest and Cloudflare dist bundle verified.');
 } else {
   console.error(`💥 AUDIT RESULT: FAILED with ${errors} error(s) and ${warnings} warning(s).`);
   process.exit(1);

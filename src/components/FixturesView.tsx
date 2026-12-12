@@ -140,7 +140,7 @@ export const FixturesView: React.FC = () => {
         <div>
           <h1 className="fb-page-title">Global Fixtures &amp; High-Probability Signals</h1>
           <p className="text-[13.5px] sm:text-sm text-[var(--text-muted)] mt-1">
-            Official competition schedule across all active leagues. Every surfaced market satisfies the strict &ge; 72.0% high-probability filter.
+            Official competition schedule across all active leagues. Every surfaced market satisfies the strict &ge; 78.0% high-probability filter.
           </p>
         </div>
         <span className="badge badge-paid self-start sm:self-center shrink-0">{dataSource}</span>
@@ -352,8 +352,8 @@ export const FixturesView: React.FC = () => {
                 {isOpen && (
                   <div className="divide-y divide-[var(--border)]">
                     {group.matches.map(match => {
-                      const highProbPreds = (match.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 72.0);
-                      const top = (match.topPick && Number(match.topPick.probability) >= 72.0)
+                      const highProbPreds = (match.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 78.0);
+                      const top = (match.topPick && Number(match.topPick.probability) >= 78.0)
                         ? match.topPick
                         : highProbPreds[0] || null;
                       const prob = top ? Number(top.probability) : 0;

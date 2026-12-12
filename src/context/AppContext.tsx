@@ -78,7 +78,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [aiChatMessages, setAiChatMessages] = useState<ChatMessage[]>([
     {
       role: 'model',
-      text: "Welcome to the **HyenaX Quantitative Oracle**. Grounded across 27 live football data sources (including 5DollarFootballAPI & OpenLigaDB) plus Google Search & Maps for breaking lineups and travel fatigue.\n\nAll published recommendations strictly enforce high-probability gating (>= 72.0% calibrated confidence). Ask me about today's Daily Top 20 bankers or tactical match projections.",
+      text: "Welcome to the **HyenaX Quantitative Oracle**. Grounded across 27 live football data sources (including 5DollarFootballAPI & OpenLigaDB) plus Google Search & Maps for breaking lineups and travel fatigue.\n\nAll published recommendations strictly enforce high-probability gating (>= 78.0% calibrated confidence) across our 36-Model stack. Ask me about today's Daily Top 20 bankers or tactical match projections.",
       timestamp: 'Just now'
     }
   ]);
@@ -398,7 +398,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     dayMatches.forEach(m => {
       const rawMarkets = Array.isArray(m.predictions) && m.predictions.length ? m.predictions : (m.topPick ? [m.topPick] : []);
-      const allMarkets = rawMarkets.filter((p: any) => Number(p?.probability ?? 0) >= 72.0);
+      const allMarkets = rawMarkets.filter((p: any) => Number(p?.probability ?? 0) >= 78.0);
       if (!allMarkets.length) return;
 
       const sorted = allMarkets.slice().sort((a, b) => {

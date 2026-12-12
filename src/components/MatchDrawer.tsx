@@ -141,8 +141,8 @@ export const MatchDrawer: React.FC = () => {
   if (!drawerOpen || !selectedMatch) return null;
 
   const m = selectedMatch;
-  const highProbPreds = (m.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 72.0);
-  const top = (m.topPick && Number(m.topPick.probability) >= 72.0) ? m.topPick : highProbPreds[0];
+  const highProbPreds = (m.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 78.0);
+  const top = (m.topPick && Number(m.topPick.probability) >= 78.0) ? m.topPick : highProbPreds[0];
   const bMeta: any = m.beastMeta || {};
   const ens = bMeta.ensemble || {};
   const models = (ens.breakdown && ens.breakdown.length > 0) ? ens.breakdown : fetchedEnsemble;
@@ -200,8 +200,8 @@ export const MatchDrawer: React.FC = () => {
         const physStr = physicsSnapshot ? `Atmospheric Density: ${physicsSnapshot.airDensityKgM3} kg/m³ · Drag Delta: ${physicsSnapshot.dragSpeedupPct}% · Altitude Hypoxia Factor: ${physicsSnapshot.altitudeHypoxiaFactor}` : '';
         setAiReport(
           `[QUANTITATIVE ENGINE BRIEFING — ${m.home.name} vs ${m.away.name}]\n\n` +
-          `• Top Consensus Market (>= 72% Gate): ${top?.selection || 'High-Prob Filtered'} (${top?.market || 'Vetted'}) at ${top?.probability ?? '—'}% calibrated probability (@${topOdds.toFixed(2)}).\n` +
-          `• ${models.length || ens.totalModelsActive || 32}-Model Human+Systems+AI Agreement: ${ens.modelAgreementScore ?? 88}% across 27 Feeds (incl. 5DollarFootballAPI & OpenLigaDB) | Bayesian Elo: ${bayesian.posteriorElo ?? m.home.rating}${goalDdStr}.\n` +
+          `• Top Consensus Market (>= 78% Gate): ${top?.selection || 'High-Prob Filtered'} (${top?.market || 'Vetted'}) at ${top?.probability ?? '—'}% calibrated probability (@${topOdds.toFixed(2)}).\n` +
+          `• ${models.length || ens.totalModelsActive || 36}-Model Human+Systems+AI Agreement: ${ens.modelAgreementScore ?? 88}% across 27 Feeds (incl. 5DollarFootballAPI & OpenLigaDB) | Bayesian Elo: ${bayesian.posteriorElo ?? m.home.rating}${goalDdStr}.\n` +
           (verifier.sixPassAudit ? `• 6-Pass Verification Audit: ${verifier.sixPassAudit.passedCount}/${verifier.sixPassAudit.passesCompleted} Passes Cleared (Stability ${verifier.sixPassAudit.stabilityScore}%).\n` : '') +
           (m.playerGranular?.summary ? `• Granular Player Metrics: ${m.playerGranular.summary}.\n` : '') +
           `• Time Segments: ${f10Str}${f15Str}.\n` +
@@ -284,7 +284,7 @@ export const MatchDrawer: React.FC = () => {
           {top && (
             <div className="p-3 sm:p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-2.5 sm:gap-3">
               <div className="min-w-0">
-                <div className="fb-label text-[var(--primary)]">Consensus Top Pick (&ge; 72% Gate)</div>
+                <div className="fb-label text-[var(--primary)]">Consensus Top Pick (&ge; 78% Gate)</div>
                 <div className="font-bold text-sm text-[var(--text)] truncate">
                   {top.selection} ({top.market})
                 </div>
@@ -324,7 +324,7 @@ export const MatchDrawer: React.FC = () => {
         {/* Drawer Tabs */}
         <div className="flex items-center gap-2 px-4 sm:px-5 py-2.5 border-b border-[var(--border)] overflow-x-auto no-scrollbar bg-[var(--surface)] shrink-0">
           {[
-            { id: 'ensemble', label: `${models.length || ens.totalModelsActive || 32}-Model Consensus` },
+            { id: 'ensemble', label: `${models.length || ens.totalModelsActive || 36}-Model Consensus` },
             { id: 'layer18', label: '6-Pass, Players & Physics' },
             { id: 'h2h', label: 'H2H & Form' },
             { id: 'predictions', label: `High-Prob Markets (${highProbPreds.length})` },
@@ -351,7 +351,7 @@ export const MatchDrawer: React.FC = () => {
           {activeTab === 'ensemble' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[var(--text-muted)] font-semibold">32-Model Human+Systems+AI Consensus Score</span>
+                <span className="text-[var(--text-muted)] font-semibold">36-Model Human+Systems+AI Consensus Score</span>
                 <span className="text-[var(--success)] font-bold font-num text-sm">
                   {ens.consensusProbability ?? bMeta.calibratedProbability ?? top?.probability ?? 0}%
                 </span>
@@ -360,7 +360,7 @@ export const MatchDrawer: React.FC = () => {
               <div className="space-y-2">
                 {ensembleLoading && models.length === 0 ? (
                   <div className="p-6 text-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-sm text-[var(--text-muted)]">
-                    Evaluating 32-Model Consensus breakdown...
+                    Evaluating 36-Model Consensus breakdown...
                   </div>
                 ) : models.length > 0 ? (
                   models.map((mod: any, idx: number) => (

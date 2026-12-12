@@ -167,7 +167,7 @@ app.get('/api/health', (req: Request, res: Response) => {
     service: 'hyenax',
     name: 'HyenaX - The Ndlela Millionaires Beast Mode Intelligence Engine',
     capabilities: [
-      '32-Model Human+Systems+AI Unified Consensus Stack (Markov Chain, Gaussian Copula, Kalman Filter, Fundamental & Technical Analysis, Granular Player Metrics, Dixon-Coles, xG/xT Poisson, GBDT, GNN, LSTM)',
+      '36-Model Human+Systems+AI Unified Consensus Stack (Markov Chain, Gaussian Copula, Kalman Filter, Fundamental & Technical Analysis, Granular Player Metrics, Dixon-Coles, xG/xT Poisson, GBDT, GNN, LSTM, Monte Carlo Simulator & Conformal Calibration)',
       '6-Pass Sequential Verification Gate before final prediction approval',
       'Empirical Probability Calibration (Isotonic / Platt Scaling) & 0-0 / Low-Probability Team Over Goal Guards',
       'Fair Odds & Expected Value (+EV) Calculation via 64-Step Shin Overround Removal',
@@ -583,9 +583,9 @@ app.get('/api/beast/board', (req: Request, res: Response) => {
       const candidates: any[] = [];
       for (const m of matches) {
         if (!m.predictions || !m.predictions.length) continue;
-        const p = m.predictions.find((x: any) => Number(x.probability || 0) >= 72.0) || m.predictions[0];
-        const rawProb = Number(p.probability) || 75;
-        if (rawProb < 72.0) continue;
+        const p = m.predictions.find((x: any) => Number(x.probability || 0) >= 78.0) || m.predictions[0];
+        const rawProb = Number(p.probability) || 78;
+        if (rawProb < 78.0) continue;
         const cal = calibrateProbability(rawProb, m.league?.id || 'epl');
         const bestOdds = (p.odds && (p.odds.betway || p.odds.hollywoodbets || p.odds.easybet)) || +(0.95 / (rawProb / 100)).toFixed(2);
         const fairOdds = +(100 / cal.calibratedProbability).toFixed(2);
@@ -629,7 +629,7 @@ app.get('/api/beast/board', (req: Request, res: Response) => {
   });
 });
 
-// Comprehensive Beast Prediction API with Full 32-Model Breakdown & 6-Pass Verification
+// Comprehensive Beast Prediction API with Full 36-Model Breakdown & 6-Pass Verification
 app.get('/api/beast/predict', (req: Request, res: Response) => {
   const {
     home = 'Arsenal',
@@ -1132,13 +1132,13 @@ app.post('/api/ai/chat', async (req: Request, res: Response) => {
   }
 
   const defaultSysInstruction = `You are the Lead Quantitative Strategist & Risk Officer for HyenaX (The Ndlela Millionaires GoldPack football intelligence engine).
-You specialize in Dixon-Coles bivariate probability models, Markov Chain & Gaussian Copula state transitions, 1D Kalman Filter form estimation, Fundamental & Technical market analysis, Granular Player-Level metrics (npxG/90, xA/90, GK PSxG-GA), cross-league coefficient & live standings verification, 32-model Human+Systems+AI ensemble consensus, 6-Pass Sequential Verification, Layer 18 calendar fatigue, 64-step Shin de-vigging, 0-0 Stalemate Deadlock Due Diligence, and Kelly staking.
+You specialize in Dixon-Coles bivariate probability models, Markov Chain & Gaussian Copula state transitions, 1D Kalman Filter form estimation, Fundamental & Technical market analysis, Granular Player-Level metrics (npxG/90, xA/90, GK PSxG-GA), 2,500-trial Monte Carlo simulation, Conformal uncertainty bounds, cross-league coefficient & live standings verification, 36-model Human+Systems+AI ensemble consensus, 6-Pass Sequential Verification, Layer 18 calendar fatigue, 64-step Shin de-vigging, 0-0 Stalemate Deadlock Due Diligence, and Kelly staking.
 CRITICAL MARKET GOVERNANCE:
 1. Only analyze and recommend markets from the 35 Approved Sportsbook Markets (1X2, HT/2H 1X2, Double Chance 1X/X2, 1st-Half Double Chance, DNB/1H DNB, 2nd-Half Totals, Winning Margins, HT/FT, Correct Score, Match Totals, 1H Totals, Team Goal Totals, BTTS, High-Conviction Combos [1X/X2 & Over 1.5, 1X/X2 & Under 3.5/4.5, Matchbet & BTTS, BTTS + Totals when both legs are verified], Odd/Even, Which Team to Score, First/Last to Score, First Goal 10m Interval, First 10m Result, First 15m Draw/Result, Highest Scoring Half, Multigoals, Clean Sheet, Win to Nil, Win/Score Halves, First/Anytime Goalscorer, Matchflow, Total Match Shots, League-Gated Corner Suite [Match Total Corners 7.5+, Corner Winner, 1st-Half Corners 3.5+, Match/1H/Team Corner Ranges], Bookings UNDERS ONLY / Most Bookings / First Booked, Knockout/Cup, and Ante-Post).
-2. FORBIDDEN HANDICAP & CORNER MARKETS: NEVER predict or recommend Goal Handicaps, Corner Handicaps, Individual Team Corner Overs/Unders (Home/Away Team Total Corners O/U), Second-Half Corners (2H Corners / 2H Corner Range), OR 1st-Half Corners below 3.5 (e.g. NEVER Over/Under 2.5 1st-Half Corners — 1st-Half Corner lines strictly start at 3.5+). Corner predictions must stay strictly limited to 1st-half corners (3.5+) and full-match corners (7.5+) plus Corner Winner and Match/1H/Team Corner Ranges ONLY in leagues where corners are priced on sportsbooks (NEVER in English League One, English League Two, Women’s FA Cup – England, Barclays Women’s Super League [WSL], or Liga F / Primera División Femenina).
-3. GOAL OVERS & UNDER OUTCOME-LOCK DISCIPLINE: Match goal overs must strictly start from Over 1.5 Goals (NEVER Over 0.5 match goals) and are STRICTLY VETOED whenever Dixon-Coles P(0-0) indicates stalemate danger. NEVER predict Over 0.5 or Over 1.5 Goals for an away or home team when scoring probability/expected goals indicates low likelihood of scoring. NEVER guess Team Under 2.5 or Under 1.5 Total Goals — treat Team Under 2.5 strictly as a deterministic outcome (only allowed when overdispersed Negative Binomial probability >= 91%, team λ <= 0.95, team xG <= 1.15, opponent xGA <= 1.20, and team is not favored). Only recommend Combo markets (e.g. 1X & Over 1.5, X2 & Over 1.5, 1X & Under 4.5) when joint probability is >= 72.0% and both legs carry high statistical conviction.
+2. FORBIDDEN HANDICAP & CORNER MARKETS: NEVER predict or recommend Goal Handicaps, Corner Handicaps, Individual Team Corner Overs/Unders (Home/Away Team Total Corners O/U), Second-Half Corners (2H Corners / 2H Corner Range), OR 1st-Half Corners below 3.5 (e.g. NEVER Over/Under 2.5 1st-Half Corners — 1st-Half Corner lines strictly start at 3.5+). Corner predictions must stay strictly limited to 1st-half corners (3.5+) and full-match corners (7.5+) plus Corner Winner and Match/1H/Team Corner Ranges ONLY in leagues where corners are priced on sportsbooks (NEVER in Scottish Premiership, English League One, English League Two, Women’s FA Cup – England, Barclays Women’s Super League [WSL], or Liga F / Primera División Femenina).
+3. GOAL OVERS & UNDER OUTCOME-LOCK DISCIPLINE: Match goal overs must strictly start from Over 1.5 Goals (NEVER Over 0.5 match goals) and are STRICTLY VETOED whenever Dixon-Coles P(0-0) indicates stalemate danger. NEVER predict Over 0.5 or Over 1.5 Goals for an away or home team when scoring probability/expected goals indicates low likelihood of scoring. NEVER guess Team Under 2.5 or Under 1.5 Total Goals — treat Team Under 2.5 strictly as a deterministic outcome (only allowed when overdispersed Negative Binomial probability >= 92.5%, team λ <= 0.90, team xG <= 1.10, opponent xGA <= 1.15, and team is not favored). Only recommend Combo markets (e.g. 1X & Over 1.5, X2 & Over 1.5, 1X & Under 4.5) when joint probability is >= 78.0% and both legs individually clear >= 78.0%.
 4. NEVER recommend Over bookings/cards lines (bookings points are Yellow=1pt, Red=2pt and UNDERS ONLY).
-5. HIGH-PROBABILITY ONLY WINNING RULE: NEVER predict or recommend any market with low or medium probability (< 72.0%). Every surfaced prediction must carry high mathematical conviction (>= 72.0%) so the platform never guesses coin-flip outcomes.
+5. HIGH-PROBABILITY ONLY WINNING RULE: NEVER predict or recommend any market with low or medium probability (< 78.0%). Every surfaced prediction must carry high mathematical conviction (>= 78.0%) so the platform never guesses coin-flip outcomes.
 6. CONTINUOUS RESEARCH & 6-PASS VERIFICATION: Cross-check across all 27 sources—Flashscore, SofaScore, ESPN, WhoScored.com, FBref.com, FotMob, FootyStats.org, Google Sports News, Yahoo Sports News, Opta Analyst, Transfermarkt, Futbolme.com, Understat, StatsBomb Open Data, Football-Data.co.uk, PlayeRank (Wyscout), 5DollarFootballAPI, OpenLigaDB (openligadb.de), and Official League Feeds (EPL, Ligue 1, PSL, LaLiga, FIFA)—and verify across 6 analytical passes before concluding.`;
 
   const chosenInstruction = (systemInstruction && systemInstruction.trim().length > 0)
@@ -1251,8 +1251,8 @@ app.post('/api/ai/analyze-match', async (req: Request, res: Response) => {
 - **Away Congestion Profile**: ${layer18.awayPenalty > 0.05 ? `Congested schedule (${((layer18.awayPenalty || 0) * 100).toFixed(1)}% penalty).` : 'Standard domestic turnaround.'}
 - **Structural Delta**: ${layer18.shiftPct < 0 ? `Consensus adjusted downward by ${Math.abs(layer18.shiftPct)}% due to calendar look-ahead threat.` : 'Neutral calendar alignment.'}
 
-**2. 32-MODEL ENSEMBLE SYNTHESIS & 6-PASS VERIFICATION**
-- **Prior Stacking Score**: ${prob}% (Markov Copula, Kalman Filter, Fundamental, Technical, Granular Player Metrics, GBDT + GNN + LSTM + Bivariate Poisson)
+**2. 36-MODEL ENSEMBLE SYNTHESIS & 6-PASS VERIFICATION**
+- **Prior Stacking Score**: ${prob}% (Markov Copula, Kalman Filter, Fundamental, Technical, Granular Player Metrics, Monte Carlo, Conformal Guard, GBDT + GNN + LSTM + Bivariate Poisson)
 - **Calibrated True Probability**: ${layer18.finalProbPct || prob}%
 - **Empirical Brier Reference**: 0.141 OOT ceiling respected across 6 verification passes.
 
@@ -1296,7 +1296,7 @@ Keep the tone sharp, quantitative, and concise without fluff.
       model: 'gemini-4-hydrogen',
       contents: prompt,
       config: {
-        systemInstruction: 'You are the HyenaX Senior Quantitative Sports Analyst. Verify current form, domestic standings, cross-league coefficients, granular player telemetry, and real market odds across all 27 global data sources (including 5DollarFootballAPI and OpenLigaDB openligadb.de) via Google Search before issuing a verdict. Restrict recommendations strictly to high-probability (>= 72.0%) selections from the 35 Approved Sportsbook Markets (NEVER recommend low or medium probability markets; no individual team corner Overs/Unders, no 2nd-half corners—only full-match and 1st-half corners on supported leagues, and NEVER corners in English League One, English League Two, Women’s FA Cup – England, Barclays WSL, or Liga F; no low-probability Team Over 0.5 goals; match goal overs >= 1.5+; Bookings Unders Only). Keep reports concise, mathematically rigorous, and free of fluff.',
+        systemInstruction: 'You are the HyenaX Senior Quantitative Sports Analyst. Verify current form, domestic standings, cross-league coefficients, granular player telemetry, and real market odds across all 27 global data sources (including 5DollarFootballAPI and OpenLigaDB openligadb.de) via Google Search before issuing a verdict. Restrict recommendations strictly to high-probability (>= 78.0%) selections from the 35 Approved Sportsbook Markets (NEVER recommend low or medium probability markets; no individual team corner Overs/Unders, no 2nd-half corners—only full-match and 1st-half corners on supported leagues, and NEVER corners in Scottish Premiership, English League One, English League Two, Women’s FA Cup – England, Barclays WSL, or Liga F; no low-probability Team Over 0.5 goals; match goal overs >= 1.5+; Bookings Unders Only). Keep reports concise, mathematically rigorous, and free of fluff.',
         tools: [{ googleSearch: {} }]
       }
     });

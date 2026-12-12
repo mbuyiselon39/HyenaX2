@@ -515,24 +515,24 @@ export function reanalyseWithThirdPartySyndicate({
   const unmetCriteria = [];
   const uncertaintyWarnings = [];
 
-  // Check 1: Win Probability Strict Standard (>= 77.0%)
-  if (calibratedProbability < 77.0) {
-    unmetCriteria.push(`Calibrated win probability (${calibratedProbability}%) is below 77.0% zero-guess threshold.`);
+  // Check 1: Win Probability Strict Standard (>= 78.0%)
+  if (calibratedProbability < 78.0) {
+    unmetCriteria.push(`Calibrated win probability (${calibratedProbability}%) is below 78.0% elite zero-guess threshold.`);
   }
 
-  // Check 2: 20-Model Consensus Agreement (>= 76.0%)
-  if (internalModelAgreement < 76.0) {
-    unmetCriteria.push(`Internal multi-model agreement (${internalModelAgreement}%) has high variance across neural & statistical stack.`);
+  // Check 2: 36-Model Consensus Agreement (>= 78.0%)
+  if (internalModelAgreement < 78.0) {
+    unmetCriteria.push(`Internal 36-model agreement (${internalModelAgreement}%) has high variance across neural & statistical stack.`);
   }
 
-  // Check 3: Third-Party Syndicate Agreement (>= 70.0% of external sites must concur)
-  if (syndicateAgreementPct < 70.0) {
+  // Check 3: Third-Party Syndicate Agreement (>= 72.0% of external sites must concur)
+  if (syndicateAgreementPct < 72.0) {
     unmetCriteria.push(`Third-party syndicate consensus (${syndicateAgreementPct}%) is fractured across the 12 external sites.`);
     uncertaintyWarnings.push(`Only ${agreedSitesCount} of 12 verified external prediction sites agree with the primary outcome.`);
   }
 
-  // Check 4: Divergence Delta Ceiling (< 10.0%)
-  if (divergenceDelta >= 10.0) {
+  // Check 4: Divergence Delta Ceiling (< 9.0%)
+  if (divergenceDelta >= 9.0) {
     unmetCriteria.push(`External vs internal model divergence delta (${divergenceDelta}%) indicates sharp difference in situational data.`);
     uncertaintyWarnings.push(`External tipster confidence diverges by ${divergenceDelta}% from platform quant models.`);
   }
@@ -575,7 +575,7 @@ export function reanalyseWithThirdPartySyndicate({
   // Construct Objective Analytical Synthesis
   let objectiveVerdict = '';
   if (isVettedApproved) {
-    objectiveVerdict = `UNANIMOUS CONFIRMATION: ${homeName} meets all 8 rigorous vetting filters. Calibrated probability (${calibratedProbability}%), 20-model consensus (${internalModelAgreement}%), and 12-site third-party syndicate agreement (${syndicateAgreementPct}%) are fully synchronized. Zero trap line or rotation penalties detected. Officially Approved as a 100% Vetted Banker.`;
+    objectiveVerdict = `UNANIMOUS CONFIRMATION: ${homeName} meets all 8 rigorous vetting filters. Calibrated probability (${calibratedProbability}%), 36-model consensus (${internalModelAgreement}%), and 12-site third-party syndicate agreement (${syndicateAgreementPct}%) are fully synchronized. Zero trap line or rotation penalties detected. Officially Approved as a 100% Vetted Banker.`;
   } else {
     objectiveVerdict = `CAUTION FLAGGED (UNCERTAIN): Fixture exhibits ${unmetCriteria.length} risk factor(s). While platform models detect interest, strict non-guessing protocols flag this match as UNCERTAIN to protect bankroll. ${unmetCriteria[0]}`;
   }

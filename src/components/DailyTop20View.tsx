@@ -49,7 +49,7 @@ export const DailyTop20View: React.FC = () => {
   const [sortBy, setSortBy] = useState<string>('probability');
 
   const marketOptions = [
-    { id: 'all', label: 'All High-Probability Markets (>= 72%)' },
+    { id: 'all', label: 'All High-Probability Markets (>= 78%)' },
     { id: 'WINNERS_DC', label: '1X2 / Double Chance / DNB' },
     { id: 'HANDICAP_MARGINS', label: 'Winning Margins & Correct Score' },
     { id: 'HALF_MARKETS', label: 'HT/FT, 1H DC, 2H Totals & Highest Half' },
@@ -84,8 +84,8 @@ export const DailyTop20View: React.FC = () => {
 
     pool.forEach(m => {
       const rawMarkets: any[] = Array.isArray(m.predictions) && m.predictions.length ? m.predictions : (m.topPick ? [m.topPick] : []);
-      // Enforce strict High-Probability-Only rule (>= 72.0%)
-      let eligible = rawMarkets.filter(p => Number(p?.probability ?? 0) >= 72.0);
+      // Enforce strict High-Probability-Only rule (>= 78.0%)
+      let eligible = rawMarkets.filter(p => Number(p?.probability ?? 0) >= 78.0);
       if (!eligible.length) return;
 
       if (marketFilter !== 'all') {
@@ -137,7 +137,7 @@ export const DailyTop20View: React.FC = () => {
       const sorted = eligible.slice().sort((a, b) => (Number(b.probability) || 0) - (Number(a.probability) || 0));
       const best = sorted[0];
       const oddsVal = extractOdds(best.odds);
-      const prob = Number(best.probability) || 75;
+      const prob = Number(best.probability) || 78;
       const beast: any = m.beastMeta || {};
       const ens = beast.ensemble || {};
       const modelAgreement = ens.modelAgreementScore || 88;
@@ -168,12 +168,12 @@ export const DailyTop20View: React.FC = () => {
         allOdds: (best.odds && typeof best.odds === 'object') ? (best.odds as any) : { hollywoodbets: oddsVal, betway: +(oddsVal * 1.02).toFixed(2), easybet: oddsVal },
         bankerScore,
         modelAgreement,
-        modelsActive: ens.totalModelsActive || 32,
+        modelsActive: ens.totalModelsActive || 36,
         trustScore: beast.trustScore || 92,
-        safetyTier: prob >= 82 ? 'ULTRA_BANKER' : 'VETTED_BANKER',
-        safetyBadge: prob >= 82 ? 'Ultra Banker Lock' : 'Vetted High-Prob',
-        badgeBg: prob >= 82 ? 'badge-primary' : 'badge-paid',
-        whySafe: `${m.home.name} vs ${m.away.name}: ${ens.totalModelsActive || 32}-Model Consensus at ${modelAgreement}% (6-Pass Audited) with ${best.market} (${best.selection}).`,
+        safetyTier: prob >= 84 ? 'ULTRA_BANKER' : 'VETTED_BANKER',
+        safetyBadge: prob >= 84 ? 'Ultra Banker Lock' : 'Vetted High-Prob',
+        badgeBg: prob >= 84 ? 'badge-primary' : 'badge-paid',
+        whySafe: `${m.home.name} vs ${m.away.name}: ${ens.totalModelsActive || 36}-Model Consensus at ${modelAgreement}% (6-Pass Audited) with ${best.market} (${best.selection}).`,
         isFinished: m.matchStatus === 'FINISHED',
         finalScore: m.finalScore,
         settledResult: best.result || 'PENDING',
@@ -215,13 +215,13 @@ export const DailyTop20View: React.FC = () => {
               <span>·</span>
               <span className="truncate max-w-[180px] sm:max-w-none">{dataSource}</span>
               <span className="hidden sm:inline">·</span>
-              <span className="hidden sm:inline">High-Probability Threshold (&ge; 72.0%)</span>
+              <span className="hidden sm:inline">High-Probability Threshold (&ge; 78.0%)</span>
             </div>
             <h1 className="fb-page-title">
               Daily Top 20 Banker Predictions
             </h1>
             <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] leading-relaxed text-justify [text-justify:inter-word]">
-              Every selection passes a 32-Model Human, Systems, and AI consensus stack, 6-pass sequential verification, granular player micro-metrics, and 27 live global research feeds including 5DollarFootballAPI and OpenLigaDB. Low and medium probability markets are automatically rejected.
+              Every selection passes a 36-Model Human, Systems, and AI consensus stack, 6-pass sequential verification, granular player micro-metrics, and 27 live global research feeds including 5DollarFootballAPI and OpenLigaDB. Low and medium probability markets are automatically rejected.
             </p>
           </div>
         </div>
@@ -231,7 +231,7 @@ export const DailyTop20View: React.FC = () => {
           <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
             <div className="fb-label">Qualified Bankers</div>
             <div className="fb-figure text-[var(--primary)] font-num mt-1">{filteredPicks.length}</div>
-            <div className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">&ge; 72.0% floor active</div>
+            <div className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">&ge; 78.0% floor active</div>
           </div>
           <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
             <div className="fb-label">Avg Confidence</div>
@@ -240,7 +240,7 @@ export const DailyTop20View: React.FC = () => {
           </div>
           <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
             <div className="fb-label">Consensus Stack</div>
-            <div className="fb-figure text-[var(--text)] font-num mt-1">32</div>
+            <div className="fb-figure text-[var(--text)] font-num mt-1">36</div>
             <div className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">6-pass verified engines</div>
           </div>
           <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
@@ -328,14 +328,14 @@ export const DailyTop20View: React.FC = () => {
       {/* Bankers Cards Grid */}
       {isSyncing && fixtures.length === 0 ? (
         <div className="card p-12 text-center text-sm text-[var(--text-muted)]">
-          Synchronizing competitions and running 6-pass 32-model high-probability verification...
+          Synchronizing competitions and running 6-pass 36-model high-probability verification...
         </div>
       ) : filteredPicks.length === 0 ? (
         <div className="card p-12 text-center space-y-3">
           <Calendar className="w-10 h-10 text-[var(--primary)] mx-auto" />
           <h3 className="fb-section-title">No High-Probability Picks Match Current Filter</h3>
           <p className="text-sm text-[var(--text-muted)] max-w-md mx-auto">
-            Low and medium probability selections (&lt; 72.0%) are hidden to protect accuracy. Select another date or reset the market filter.
+            Low and medium probability selections (&lt; 78.0%) are hidden to protect accuracy. Select another date or reset the market filter.
           </p>
           {marketFilter !== 'all' && (
             <button
