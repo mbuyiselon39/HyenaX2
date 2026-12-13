@@ -772,7 +772,7 @@ export function analyzeAccumulator(selections = []) {
       expectedValuePct: ev.evPct,
       failureRiskPct: +(100 - cal.calibratedProbability).toFixed(1),
       trustScore: trust,
-      status: ev.evPct >= 2.0 && cal.calibratedProbability >= 78 ? 'KEEP' : ev.evPct < -2.0 || cal.calibratedProbability < 78 ? 'REMOVE' : 'REPLACE'
+      status: ev.evPct >= 2.0 && cal.calibratedProbability >= 85 ? 'KEEP' : ev.evPct < -2.0 || cal.calibratedProbability < 85 ? 'REMOVE' : 'REPLACE'
     };
   });
 
@@ -1257,7 +1257,7 @@ export function calculateCLVBenchmarking({ bets = [] } = {}) {
    synthetic injury shocks, and weather variance across 500 Monte Carlo runs.
    ============================================================ */
 export function runDynamicStressTesting({
-  baseProbability = 78.5,
+  baseProbability = 86.5,
   homeRating = 85,
   awayRating = 76,
   rounds = 500
@@ -2104,11 +2104,11 @@ export function evaluateAntiTrapBankerGatekeeper({
       - Unstable Odds (Rapidly rising odds / outward market drift on favourite)
    
    2. MINIMUM DATA REQUIREMENTS:
-      - Selected prediction must have >= 78.5% win probability
+      - Selected prediction must have >= 85.0% win probability
       - Safety-First Truncation Rule: Never force-fill the list to 20
    
    3. MULTI-LAYER VERIFICATION PROCESS:
-      - Layer 1: Statistical AI Verification (>85% calculated probability or >= 78.5% with high consensus >= 80%)
+      - Layer 1: Statistical AI Verification (>= 85.0% calculated probability with high 36-model consensus >= 80%)
       - Layer 2: Human-Grade Context Audit (Lineups, weather disruptions, dressing room unrest, motivation, market stability)
    ============================================================ */
 export function evaluateStrictVettingDirective({
@@ -2220,13 +2220,13 @@ export function evaluateStrictVettingDirective({
     });
   }
 
-  // Winnable Probability Requirement (>= 68.0% for vetted market)
-  if (numProb < 68.0) {
+  // Winnable Probability Requirement (>= 85.0% for vetted market)
+  if (numProb < 85.0) {
     violations.push({
       code: 'NO_GO_SUB_THRESHOLD_PROBABILITY',
       category: 'Minimum Data Threshold',
       title: 'Sub-Threshold Win Probability',
-      message: `Sub-Threshold Probability: Prediction has a ${numProb.toFixed(1)}% chance of occurring, failing the mandatory winnable threshold.`
+      message: `Sub-Threshold Probability: Prediction has a ${numProb.toFixed(1)}% chance of occurring, failing the mandatory 85.0% high-probability winning threshold.`
     });
   }
 
@@ -2236,17 +2236,17 @@ export function evaluateStrictVettingDirective({
       code: 'NO_GO_LOW_MODEL_CONSENSUS',
       category: 'AI Statistical Verification',
       title: 'Multi-Model Consensus Divergence',
-      message: `Model Consensus Divergence: 17-model agreement is ${modelAgreementScore}%, failing the consensus threshold.`
+      message: `Model Consensus Divergence: 36-model agreement is ${modelAgreementScore}%, failing the consensus threshold.`
     });
   }
 
-  // Anti-Trap Odds Check (< 1.15)
-  if (numOdds < 1.15) {
+  // Fair-Price Utility Odds Check (< 1.05 or negative EV < 0.96)
+  if (numOdds < 1.05 || (numProb / 100) * numOdds < 0.96) {
     violations.push({
       code: 'NO_GO_LOW_ODDS_TRAP',
       category: 'Anti-Trap Gatekeeper',
-      title: 'Asymmetric Low-Odds Trap',
-      message: `Retail odds of ${numOdds.toFixed(2)} represent an asymmetric downside trap.`
+      title: 'Negative Expected Utility Odds Trap',
+      message: `Retail odds of ${numOdds.toFixed(2)} represent negative expected utility at ${numProb.toFixed(1)}% calibrated probability.`
     });
   }
 
@@ -2255,19 +2255,19 @@ export function evaluateStrictVettingDirective({
   // Multi-Layer Verification Breakdown
   const multiLayerVerification = {
     statisticalAiVerification: {
-      status: (numProb >= 78.5 && modelAgreementScore >= 80 && numOdds >= 1.28) ? 'PASSED' : 'FAILED',
+      status: (numProb >= 85.0 && modelAgreementScore >= 80 && numOdds >= 1.05 && (numProb / 100) * numOdds >= 0.96) ? 'PASSED' : 'FAILED',
       probability: numProb,
-      minThreshold: 78.5,
-      isUltraTier: numProb >= 85.0,
+      minThreshold: 85.0,
+      isUltraTier: numProb >= 88.0,
       modelAgreement: modelAgreementScore,
       minAgreementThreshold: 80,
       odds: numOdds,
-      modelsActive: 17,
-      verdict: numProb >= 85.0 
-        ? `ELITE STATISTICAL AI CONFIRMATION: ${numProb}% calibrated probability with ${modelAgreementScore}% 17-model consensus agreement.`
-        : (numProb >= 78.5 
-            ? `STATISTICAL AI VERIFIED: ${numProb}% probability exceeds strict 78.5% minimum threshold with ${modelAgreementScore}% consensus.`
-            : `AI VERIFICATION FAILED: Probability (${numProb}%) is below 78.5% minimum threshold.`)
+      modelsActive: 36,
+      verdict: numProb >= 88.0 
+        ? `ELITE STATISTICAL AI CONFIRMATION: ${numProb}% calibrated probability with ${modelAgreementScore}% 36-model consensus agreement.`
+        : (numProb >= 85.0 
+            ? `STATISTICAL AI VERIFIED: ${numProb}% probability exceeds strict 85.0% minimum threshold with ${modelAgreementScore}% consensus.`
+            : `AI VERIFICATION FAILED: Probability (${numProb}%) is below 85.0% minimum threshold.`)
     },
     humanContextCheck: {
       status: (!isErraticForm && !hasCrucialRosterLoss && !isMotivationTrap && !isDerby && !isMarketDriftUnstable) ? 'PASSED' : 'FLAGGED',
@@ -2319,9 +2319,9 @@ export function evaluateStrictVettingDirective({
     }
   };
 
-  const safetyTier = numProb >= 85.0 ? 'ULTRA_SUREST_WIN' : (numProb >= 78.0 ? 'HIGH_CERTAINTY_LOCK' : 'VETTED_BANKER');
-  const safetyBadge = numProb >= 85.0 ? '👑 ULTRA SUREST WIN (85%+)' : (numProb >= 78.0 ? '💎 PRIME LOCK (78%+)' : '✅ VETTED BANKER');
-  const badgeBg = numProb >= 85.0 
+  const safetyTier = numProb >= 88.0 ? 'ULTRA_SUREST_WIN' : (numProb >= 85.0 ? 'HIGH_CERTAINTY_LOCK' : 'SUB_THRESHOLD_REJECTED');
+  const safetyBadge = numProb >= 88.0 ? '👑 ULTRA SUREST WIN (88%+)' : (numProb >= 85.0 ? '💎 PRIME LOCK (85%+)' : '⚠️ BELOW 85% GATE');
+  const badgeBg = numProb >= 88.0 
     ? 'bg-gradient-to-r from-amber-500/25 to-yellow-500/20 text-amber-300 border-amber-500/50 shadow-[0_0_12px_rgba(245,158,11,0.3)]'
     : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
 
@@ -2548,13 +2548,13 @@ export function evaluateDeepMarketVetting({
   const ref = t.refereeStats || {};
   const corners = t.cornerVolatilityProfile || {};
 
-  // 0. Strict League Sportsbook Market Availability & Elite High-Probability Guard (>= 78.0%)
+  // 0. Strict League Sportsbook Market Availability & Elite High-Probability Guard (>= 85.0%)
   const banCheck = isBannedOrDisallowedMarket(marketName, selectionName, leagueId);
   if (banCheck.banned) {
     violations.push({ code: banCheck.reason, message: `Market unavailable or disallowed for league "${leagueId}".` });
   }
-  if (numProb < 78.0) {
-    violations.push({ code: 'LOW_OR_MEDIUM_PROBABILITY_REJECTED', message: `Probability (${numProb.toFixed(1)}%) falls below the 78.0% elite high-conviction threshold.` });
+  if (numProb < 85.0) {
+    violations.push({ code: 'LOW_OR_MEDIUM_PROBABILITY_REJECTED', message: `Probability (${numProb.toFixed(1)}%) falls below the 85.0% elite high-conviction threshold.` });
   }
 
   // 1. Bookmaker Liquidity Check
@@ -2617,9 +2617,9 @@ export function evaluateDeepMarketVetting({
   const isHalfMarket = marketCategory === 'HALF_MARKETS' || /half/i.test(marketName);
   let halfMarketApproved = true;
   if (isHalfMarket) {
-    if (selectionName.includes('2nd Half') && numProb < 78.0) {
+    if (selectionName.includes('2nd Half') && numProb < 85.0) {
       halfMarketApproved = false;
-      violations.push({ code: 'HALF_PROBABILITY_BELOW_THRESHOLD', message: 'Second half goal expectancy below 78.0% validation threshold.' });
+      violations.push({ code: 'HALF_PROBABILITY_BELOW_THRESHOLD', message: 'Second half goal expectancy below 85.0% validation threshold.' });
     }
   }
 
@@ -2662,15 +2662,16 @@ export function evaluateDeepMarketVetting({
     }
   }
 
-  // 4. Odds Integrity Check
-  const oddsIntegrityApproved = numOdds >= 1.28 && numOdds <= 2.15;
-  if (numOdds < 1.28) {
-    violations.push({ code: 'LOW_ODDS_TRAP', message: `Retail odds of ${numOdds.toFixed(2)} represent an asymmetric downside trap.` });
+  // 4. Fair-Price Utility & Odds Integrity Check (supports >= 85% high-conviction fair pricing)
+  const impliedUtility = (numProb / 100) * numOdds;
+  const oddsIntegrityApproved = numOdds >= 1.05 && impliedUtility >= 0.96 && numOdds <= 2.15;
+  if (numOdds < 1.05 || impliedUtility < 0.96) {
+    violations.push({ code: 'LOW_ODDS_TRAP', message: `Retail odds of ${numOdds.toFixed(2)} represent negative expected utility (${impliedUtility.toFixed(3)}) at ${numProb.toFixed(1)}% probability.` });
   }
 
-  // 5. Daily Top 20 qualification: validates winnable high-probability market across all tiers
-  const qualifiesTop20 = numProb >= 78.0 && modelAgreement >= 78 && violations.length === 0;
-  const isEliteDeepMarketTop20 = qualifiesTop20 && (numProb >= 85.0 || modelAgreement >= 86);
+  // 5. Daily Top 20 qualification: validates winnable high-probability market across all tiers (>= 85.0%)
+  const qualifiesTop20 = numProb >= 85.0 && modelAgreement >= 80 && violations.length === 0;
+  const isEliteDeepMarketTop20 = qualifiesTop20 && (numProb >= 88.0 || modelAgreement >= 86);
 
   const status = violations.some(v =>
     v.code === 'LOW_OR_MEDIUM_PROBABILITY_REJECTED' ||
@@ -2806,7 +2807,7 @@ export function evaluateLayer18MotivationModifier({
   const shiftPct = +(finalProbPct - baseProbabilityPct).toFixed(2);
 
   const isDisqualified = false;
-  const isRotationRisk = (baseProbabilityPct >= 82.0 && finalProbPct < 78.0);
+  const isRotationRisk = (baseProbabilityPct >= 86.0 && finalProbPct < 85.0);
   const activeTag = hPenData.tag || aPenData.tag || (isRotationRisk ? '[STRATEGIC_ROTATION_ADVISORY: Calendar Congestion Delta]' : null);
 
   return {
@@ -2923,11 +2924,16 @@ export function runSixPassPredictionVerification({
   // Pass 1: Market Charter & Sportsbook Availability
   const pass1Ok = !banCheck.banned;
 
-  // Pass 2: Statistical Probabilities & Strict Market Guards (0-0, Team Over 0.5/1.5, No 2H/Team Corner O/U)
+  // Pass 2: Statistical Probabilities & Strict Market Guards (0-0, Outcome-Lock Under, Team Over 0.5/1.5, No 2H/Team Corner O/U)
   const isGoalOverMkt = /goals\s+over\/under|totals|matchbet\s*\+\s*totals|btts\s+and\s+totals/i.test(mkt);
+  const isHalfTotal = /1st[- ]?half|2nd[- ]?half/i.test(mkt) || /1st[- ]?half|2nd[- ]?half/i.test(sel);
   const violatesMatchOver = goalDueDiligence && isGoalOverMkt && (
     (/over\s+1\.5/i.test(sel) && !goalDueDiligence.allowOver15) ||
     (/over\s+[23]\.5/i.test(sel) && !goalDueDiligence.allowOver25)
+  );
+  const violatesMatchUnder = goalDueDiligence && !isHalfTotal && /goals\s+over\/under|matchbet\s*\+\s*totals/i.test(mkt) && (
+    (/under\s+2\.5/i.test(sel) && !goalDueDiligence.allowMatchUnder25) ||
+    (/under\s+1\.5/i.test(sel) && !goalDueDiligence.allowMatchUnder15)
   );
   const violatesAwayOver = goalDueDiligence && /away\s+team\s+total\s+goals/i.test(mkt) && (
     (/over\s+0\.5/i.test(sel) && !goalDueDiligence.allowAwayOver05) ||
@@ -2937,27 +2943,58 @@ export function runSixPassPredictionVerification({
     (/over\s+0\.5/i.test(sel) && !goalDueDiligence.allowHomeOver05) ||
     (/over\s+1\.5/i.test(sel) && !goalDueDiligence.allowHomeOver15)
   );
-  const pass2Ok = !violatesMatchOver && !violatesAwayOver && !violatesHomeOver && prob >= 78.0;
+  const violatesTeamUnder = goalDueDiligence && (
+    (/away\s+team\s+total\s+goals/i.test(mkt) && ((/under\s+2\.5/i.test(sel) && !goalDueDiligence.allowAwayUnder25) || (/under\s+1\.5/i.test(sel) && !goalDueDiligence.allowAwayUnder15))) ||
+    (/home\s+team\s+total\s+goals/i.test(mkt) && ((/under\s+2\.5/i.test(sel) && !goalDueDiligence.allowHomeUnder25) || (/under\s+1\.5/i.test(sel) && !goalDueDiligence.allowHomeUnder15)))
+  );
+  const pass2Ok = !violatesMatchOver && !violatesMatchUnder && !violatesAwayOver && !violatesHomeOver && !violatesTeamUnder && prob >= 85.0;
 
   // Pass 3: Granular Player Performance & Spine Availability
-  const pass3Ok = !(hasCriticalAbsence && /match\s+winner/i.test(mkt)) && (!pg.rotationRiskFlag || prob >= 80.0);
+  const pass3Ok = !(hasCriticalAbsence && /match\s+winner/i.test(mkt)) && (!pg.rotationRiskFlag || prob >= 86.5);
 
   // Pass 4: Fundamental Valuation, Cross-League Coefficient & Situational Physics
   const pass4Ok = fundamentalAudit.fundamentalProbPct >= 62.0;
 
-  // Pass 5: Technical Odds Value, Market Drift & Sharp Consensus
-  const pass5Ok = oddsNum >= 1.24 && Math.abs(Number(steamDelta) || 0) <= 5.0;
+  // Pass 5: Fair-Price Utility, Technical Value & Sharp Line Stability Check
+  const fairUtility = (prob / 100) * oddsNum;
+  const pass5Ok = oddsNum >= 1.05 && fairUtility >= 0.96 && Math.abs(Number(steamDelta) || 0) <= 5.0;
 
-  // Pass 6: 36-Model Unified Convergence + Multi-Source Syndicate Check (27 Sources)
-  const synAgreement = thirdPartySyndicate?.syndicateAgreementPct ?? modelAgreementScore;
-  const pass6Ok = modelAgreementScore >= 76 && synAgreement >= 70;
+  // Pass 6: 36-Model Unified Convergence + Multi-Source Candidate-Aware Syndicate Check (27 Sources)
+  let synAgreement = thirdPartySyndicate?.syndicateAgreementPct ?? modelAgreementScore;
+  if (thirdPartySyndicate?.predictions?.length) {
+    const extPreds = thirdPartySyndicate.predictions;
+    let hCount = 0, aCount = 0, dCount = 0, gCount = 0;
+    extPreds.forEach(ep => {
+      const epPick = String(ep.pick || '').toUpperCase();
+      if (epPick === '1' || epPick === '1X' || epPick.startsWith('1 &')) hCount++;
+      else if (epPick === '2' || epPick === 'X2' || epPick.startsWith('X2')) aCount++;
+      else if (epPick === 'X') dCount++;
+      if (epPick.includes('GOAL') || epPick.includes('OVER') || epPick.includes('UNDER') || epPick.includes('SCORE')) gCount++;
+    });
+    const totExt = extPreds.length || 12;
+    let matchedExt = Math.max(hCount, aCount);
+    const selLower = sel.toLowerCase();
+    const mktLower = mkt.toLowerCase();
+    const isNeutralMkt = /corner|shot|booking|card|10 minutes|15 minutes|first goal interval|odd\/even|multigoal|highest scoring half|1st-half totals|2nd-half totals|clean sheet/i.test(mktLower);
+    if (/^(1x\b|1\s*·)/i.test(sel) || (homeName && selLower.includes(homeName.toLowerCase()) && !selLower.includes(awayName.toLowerCase()))) {
+      matchedExt = hCount;
+    } else if (/^(x2\b|2\s*·)/i.test(sel) || (awayName && selLower.includes(awayName.toLowerCase()) && !selLower.includes(homeName.toLowerCase()))) {
+      matchedExt = aCount;
+    } else if (/^x(\s|$|·)/i.test(sel)) {
+      matchedExt = dCount + Math.min(hCount, aCount);
+    } else if (isNeutralMkt || mktLower.includes('goal') || mktLower.includes('btts') || mktLower.includes('score')) {
+      matchedExt = Math.min(totExt, gCount + Math.max(hCount, aCount));
+    }
+    synAgreement = +((matchedExt / totExt) * 100).toFixed(1);
+  }
+  const pass6Ok = modelAgreementScore >= 76 && (synAgreement >= 66 || (modelAgreementScore >= 84 && synAgreement >= 50));
 
   const passes = [
     { pass: 1, name: 'Charter & Sportsbook Availability', passed: pass1Ok, detail: pass1Ok ? `Verified in league "${leagueId}"` : `Blocked: ${banCheck.reason}` },
-    { pass: 2, name: 'High-Prob (>=78%), Goals & Corner Guard', passed: pass2Ok, detail: pass2Ok ? `Prob=${prob.toFixed(1)}% · P(0-0)=${goalDueDiligence?.pZeroZeroPct ?? '—'}% · P(A>=1)=${goalDueDiligence?.pAwayOver05Pct ?? '—'}%` : 'Blocked: sub-78% prob or goal/corner guard' },
+    { pass: 2, name: 'High-Prob (>=85%), Goals & Corner Guard', passed: pass2Ok, detail: pass2Ok ? `Prob=${prob.toFixed(1)}% · P(0-0)=${goalDueDiligence?.pZeroZeroPct ?? '—'}% · P(A>=1)=${goalDueDiligence?.pAwayOver05Pct ?? '—'}%` : 'Blocked: sub-85% prob or goal/under/corner guard' },
     { pass: 3, name: 'Granular Player Metrics & Spine', passed: pass3Ok, detail: pg.summary },
     { pass: 4, name: 'Fundamental & League Coefficient', passed: pass4Ok, detail: fundamentalAudit.signal },
-    { pass: 5, name: 'Technical CLV & Odds Drift Scan', passed: pass5Ok, detail: `${technicalAudit.signal} (@${oddsNum.toFixed(2)})` },
+    { pass: 5, name: 'Technical CLV & Fair-Price Check', passed: pass5Ok, detail: `${technicalAudit.signal} (@${oddsNum.toFixed(2)} · Util=${fairUtility.toFixed(3)})` },
     { pass: 6, name: '36-Model & 27-Source Convergence', passed: pass6Ok, detail: `${modelAgreementScore}% ensemble consensus · Syndicate ${synAgreement}%` }
   ];
 
@@ -2996,20 +3033,21 @@ export function evaluateEngineVerifier({
   away = null,
   leagueAvgGoals = 2.65
 } = {}) {
-  const list = (predictions && predictions.length) ? predictions : (topPick ? [topPick] : []);
+  const list = (predictions && predictions.length) ? predictions.filter(Boolean) : (topPick ? [topPick] : []);
   if (!list.length) {
     return {
       status: 'UNCERTAIN',
       isVerifiedApproved: false,
-      verificationBadge: '⚠️ UNCERTAIN - NO PREDICTIONS FOUND',
+      verificationBadge: '⚠️ UNCERTAIN - NO 85%+ MARKET AVAILABLE',
       verifiedTopPick: null,
+      verifiedPredictions: [],
       passedChecks: [],
-      failedChecks: ['NO_PREDICTIONS_AVAILABLE'],
+      failedChecks: ['NO_85_PCT_PREDICTIONS_AVAILABLE'],
       verifierScore: 0,
       confidenceScore: 0,
-      structuralIntegrity: 'FAILED',
+      structuralIntegrity: 'PROTECTED_NO_BET',
       sixPassAudit: { passesCompleted: 6, totalPassesRequired: 6, passedCount: 0, allPassesPassed: false, passes: [] },
-      verdictSummary: 'Engine Verifier found zero valid market predictions to audit.'
+      verdictSummary: 'Strict 85.0% High-Probability Gate & League Market Rules found zero qualifying markets for this fixture.'
     };
   }
 
@@ -3042,14 +3080,14 @@ export function evaluateEngineVerifier({
     const prob = Number(p.probability) || 0;
     const oddsNum = typeof p.odds === 'number'
       ? p.odds
-      : (p.odds?.betway || p.odds?.hollywoodbets || p.odds?.easybet || 1.30);
+      : (p.odds?.betway || p.odds?.hollywoodbets || p.odds?.easybet || 1.15);
 
     let verifierPenalty = 0;
     let verifierBonus = 0;
     const disqualifications = [];
     const safetyChecksPassed = [];
 
-    // CHECK 0: Strict 35-Market Charter, League Sportsbook Availability Gate, Corner & Goal Discipline + High-Probability Floor
+    // CHECK 0: Strict 35-Market Charter, League Sportsbook Availability Gate, Corner & Goal Discipline + >= 85.0% Floor
     const banCheck = isBannedOrDisallowedMarket(mkt, sel, leagueId);
     if (banCheck.banned) {
       disqualifications.push(banCheck.reason);
@@ -3058,11 +3096,11 @@ export function evaluateEngineVerifier({
       safetyChecksPassed.push('APPROVED_35_MARKET_CHARTER');
     }
 
-    if (prob < 78.0) {
+    if (prob < 85.0) {
       disqualifications.push('LOW_OR_MEDIUM_PROBABILITY_REJECTED');
       verifierPenalty += 250;
     } else {
-      safetyChecksPassed.push('HIGH_CONVICTION_PROBABILITY_GATE');
+      safetyChecksPassed.push('HIGH_CONVICTION_85_PROBABILITY_GATE');
     }
 
     // CHECK 1: Disqualify "12 · Either to Win"
@@ -3073,34 +3111,35 @@ export function evaluateEngineVerifier({
       safetyChecksPassed.push('DRAW_TRAP_FREE');
     }
 
-    // CHECK 2: Negative utility low-odds traps (< 1.25 decimal odds)
-    if (oddsNum < 1.25) {
+    // CHECK 2: Fair-Price Utility Gate (catches negative EV traps while validating fair-priced 85%+ bankers)
+    const fairUtil = (prob / 100) * oddsNum;
+    if (oddsNum < 1.05 || fairUtil < 0.96) {
       disqualifications.push('NEGATIVE_UTILITY_LOW_ODDS_TRAP');
-      verifierPenalty += 40;
+      verifierPenalty += 60;
     } else {
       safetyChecksPassed.push('FAIR_PRICE_UTILITY_VALIDATED');
     }
 
     // CHECK 3: Structural preference for Double Chance (1X / X2) & DNB
     if (mkt === 'Double Chance' && (sel.startsWith('1X') || sel.startsWith('X2'))) {
-      if (prob >= 83.0) {
+      if (prob >= 88.0) {
         verifierBonus += 22;
         safetyChecksPassed.push('ELITE_STRUCTURAL_DOUBLE_CHANCE');
-      } else if (prob >= 79.0) {
-        verifierBonus += 10;
+      } else if (prob >= 85.0) {
+        verifierBonus += 12;
         safetyChecksPassed.push('ACCEPTABLE_DOUBLE_CHANCE');
       } else {
         verifierPenalty += 15;
       }
     }
-    if ((mkt === 'Draw No Bet' || mkt === '1st Half Draw No Bet') && prob >= 78.0) {
+    if ((mkt === 'Draw No Bet' || mkt === '1st Half Draw No Bet') && prob >= 85.0) {
       verifierBonus += 12;
       safetyChecksPassed.push('VALIDATED_DNB_CUSHION');
     }
 
     // CHECK 4: Totals, Team Goal Totals, Multigoals & 0-0 / Low-Probability Team Over Guard
     if ((mkt === 'Goals Over/Under' || mkt === 'Totals (Over/Under Goals)') && sel.includes('Under 3.5')) {
-      if (prob >= 80.0) {
+      if (prob >= 85.0) {
         verifierBonus += 20;
         safetyChecksPassed.push('HIGH_DENSITY_UNDER_GOALS');
       } else {
@@ -3112,7 +3151,7 @@ export function evaluateEngineVerifier({
       if (!dd.allowOver15) {
         verifierPenalty += 90;
         disqualifications.push('ZERO_ZERO_STALEMATE_OVER15_VETOED');
-      } else if (prob >= 86.0) {
+      } else if (prob >= 85.0) {
         verifierBonus += 8;
         safetyChecksPassed.push('OVERWHELMING_OVER15_GOALS');
       } else {
@@ -3124,7 +3163,7 @@ export function evaluateEngineVerifier({
       if (!dd.allowOver25) {
         verifierPenalty += 75;
         disqualifications.push('LOW_TEMPO_OVER25_VETOED');
-      } else if (prob >= 78.0) {
+      } else if (prob >= 85.0) {
         verifierBonus += 6;
         safetyChecksPassed.push('DUE_DILIGENCE_PASSED_OVER25');
       }
@@ -3159,11 +3198,11 @@ export function evaluateEngineVerifier({
     } else if (/goals\s+over\/under/i.test(mkt) && /under\s+1\.5/i.test(sel) && !dd.allowMatchUnder15) {
       verifierPenalty += 160;
       disqualifications.push('MATCH_UNDER15_OUTCOME_VETOED');
-    } else if ((mkt === 'Home Team Total Goals' || mkt === 'Away Team Total Goals') && prob >= 78.0) {
+    } else if ((mkt === 'Home Team Total Goals' || mkt === 'Away Team Total Goals') && prob >= 85.0) {
       verifierBonus += 12;
       safetyChecksPassed.push('TEAM_GOAL_TOTAL_VALIDATED');
     }
-    if (mkt === 'Multigoals' && prob >= 78.0) {
+    if (mkt === 'Multigoals' && prob >= 85.0) {
       verifierBonus += 12;
       safetyChecksPassed.push('MULTIGOALS_BAND_VALIDATED');
     }
@@ -3192,11 +3231,11 @@ export function evaluateEngineVerifier({
     }
 
     // CHECK 7: Halves (HT Result, 2H 1X2, HT/FT, Highest Scoring Half, Win Either/Both Halves)
-    if (mkt === 'Highest Scoring Half' && (sel === '2nd Half' || sel === '1st Half') && prob >= 78.0) {
+    if (mkt === 'Highest Scoring Half' && (sel === '2nd Half' || sel === '1st Half') && prob >= 85.0) {
       verifierBonus += 15;
       safetyChecksPassed.push('CONFIRMED_DISCRETE_HALF_SCORING');
     }
-    if ((mkt === '1st-Half Totals' || mkt === '2nd Half 1X2' || mkt === 'Half Time Result' || mkt === 'Win Either Half') && prob >= 78.0) {
+    if ((mkt === '1st-Half Totals' || mkt === '2nd Half 1X2' || mkt === 'Half Time Result' || mkt === 'Win Either Half') && prob >= 85.0) {
       verifierBonus += 10;
       safetyChecksPassed.push('HALF_TIME_TEMPO_VALIDATED');
     }
@@ -3220,7 +3259,7 @@ export function evaluateEngineVerifier({
       } else if (mkt === 'Match Total Corners' && /(over|under)\s+[0-6]\.5/i.test(sel)) {
         verifierPenalty += 60;
         disqualifications.push('UNPLAYABLE_SUB_7_5_MATCH_CORNER_LINE');
-      } else if ((isHalfCorner || isRangeOrWinner || prob >= 78.0) && prob >= 78.0) {
+      } else if (prob >= 85.0) {
         verifierBonus += 14;
         safetyChecksPassed.push('LEAGUE_GATED_CORNER_LINE_VALIDATED');
       }
@@ -3232,29 +3271,56 @@ export function evaluateEngineVerifier({
       if (!isAllowedNonOver && /\bover\b/i.test(sel)) {
         verifierPenalty += 200;
         disqualifications.push('BOOKINGS_OVER_FORBIDDEN_UNDERS_ONLY');
-      } else if (prob >= 78.0) {
+      } else if (prob >= 85.0) {
         verifierBonus += 14;
         safetyChecksPassed.push('VALIDATED_BOOKINGS_UNDER_LINE');
       }
     }
 
     // CHECK 10: First 10m Result, First 15m Draw, Goal Intervals & Match Total Shots
-    if ((mkt === 'First 10 Minutes Result' || mkt === 'First 15 Minutes Result' || mkt === 'First Goal Interval (10m)') && prob >= 78.0) {
+    if ((mkt === 'First 10 Minutes Result' || mkt === 'First 15 Minutes Result' || mkt === 'First Goal Interval (10m)') && prob >= 85.0) {
       verifierBonus += 12;
       safetyChecksPassed.push('EARLY_WEIBULL_HAZARD_VALIDATED');
     }
-    if (mkt === 'Match Total Shots' && prob >= 78.0) {
+    if (mkt === 'Match Total Shots' && prob >= 85.0) {
       verifierBonus += 10;
       safetyChecksPassed.push('TOTAL_MATCH_SHOTS_VALIDATED');
     }
 
     // CHECK 11: Margins, High-Conviction Combos, Clean Sheet, Win to Nil, Goalscorers, Matchflow, Cups
-    if ((mkt === 'Matchbet + Totals' || mkt === 'Matchbet & BTTS' || mkt === 'BTTS and Totals') && prob >= 78.0) {
+    if ((mkt === 'Matchbet + Totals' || mkt === 'Matchbet & BTTS' || mkt === 'BTTS and Totals') && prob >= 85.0) {
       verifierBonus += 12;
       safetyChecksPassed.push('HIGH_CONVICTION_COMBO_VALIDATED');
-    } else if ((mkt === 'Winning Margins' || mkt === 'Which Team to Score' || mkt === 'To Qualify' || mkt === 'Clean Sheet' || mkt === 'Win to Nil') && prob >= 78.0) {
+    } else if ((mkt === 'Winning Margins' || mkt === 'Which Team to Score' || mkt === 'To Qualify' || mkt === 'Clean Sheet' || mkt === 'Win to Nil') && prob >= 85.0) {
       verifierBonus += 10;
       safetyChecksPassed.push('STRUCTURED_APPROVED_MARKET_VALIDATED');
+    }
+
+    // Execute 6-Pass Sequential Verification Re-Analysis on EVERY candidate prediction
+    const candSixPass = runSixPassPredictionVerification({
+      candidate: p,
+      homeName,
+      awayName,
+      leagueId,
+      goalDueDiligence: dd,
+      playerGranular: pg,
+      isDerby,
+      modelAgreementScore,
+      hasCriticalAbsence,
+      steamDelta,
+      thirdPartySyndicate,
+      lambdaHome,
+      lambdaAway,
+      home,
+      away
+    });
+
+    if (candSixPass.allPassesPassed) {
+      safetyChecksPassed.push('SIX_PASS_REANALYSIS_VERIFIED');
+      verifierBonus += 8;
+    } else {
+      disqualifications.push('SIX_PASS_VERIFICATION_FLAG');
+      verifierPenalty += 120;
     }
 
     const calculatedVerifierScore = +(prob + verifierBonus - verifierPenalty).toFixed(1);
@@ -3265,17 +3331,47 @@ export function evaluateEngineVerifier({
       verifierPenalty,
       verifierBonus,
       disqualifications,
-      safetyChecksPassed
+      safetyChecksPassed,
+      sixPassVerified: candSixPass.allPassesPassed,
+      modelsActive: 36,
+      playerGranularVerified: Boolean(candSixPass.passes[2]?.passed),
+      _sixPassAudit: candSixPass
     };
   });
 
-  // Sort strictly by Engine Verifier Score
-  auditedCandidates.sort((a, b) => b.verifierScore - a.verifierScore);
-  const bestCandidate = auditedCandidates[0];
+  const hasFatalDisqFn = (cand) => cand.disqualifications.some(d =>
+    d === 'DISQUALIFIED_12_DRAW_TRAP' ||
+    d === 'NEGATIVE_UTILITY_LOW_ODDS_TRAP' ||
+    d === 'BOOKINGS_OVER_FORBIDDEN_UNDERS_ONLY' ||
+    d === 'SECOND_HALF_CORNERS_REMOVED' ||
+    d === 'INDIVIDUAL_TEAM_CORNER_OU_REMOVED' ||
+    d === 'CORNERS_UNAVAILABLE_IN_LEAGUE' ||
+    d === 'SPORTSBOOK_MARKET_UNAVAILABLE_IN_LEAGUE' ||
+    d === 'SPORTSBOOK_WINNER_DC_ONLY_LEAGUE' ||
+    d === 'ZERO_ZERO_STALEMATE_OVER15_VETOED' ||
+    d === 'LOW_TEMPO_OVER25_VETOED' ||
+    d === 'TEAM_GOAL_LOW_PROB_OVER_VETOED' ||
+    d === 'TEAM_GOAL_UNDER25_OUTCOME_VETOED' ||
+    d === 'TEAM_GOAL_UNDER15_OUTCOME_VETOED' ||
+    d === 'MATCH_UNDER25_OUTCOME_VETOED' ||
+    d === 'MATCH_UNDER15_OUTCOME_VETOED' ||
+    d === 'GOAL_OVER_0_5_ONLY_ALLOWED_FOR_TEAM_TOTALS' ||
+    d === 'LOW_OR_MEDIUM_PROBABILITY_REJECTED' ||
+    d === 'PLAYER_TACKLES_REMOVED' ||
+    d === 'SIX_PASS_VERIFICATION_FLAG' ||
+    (d === 'KEY_SPINE_ABSENCE' && cand.market !== 'Goals Over/Under')
+  );
 
-  // Execute 6-Pass Sequential Verification Re-Analysis on Best Candidate
-  const sixPassAudit = runSixPassPredictionVerification({
-    candidate: bestCandidate,
+  // Sort strictly by Engine Verifier Score (verified candidates naturally rank ahead of penalized ones)
+  auditedCandidates.sort((a, b) => b.verifierScore - a.verifierScore);
+
+  const verifiedCandidates = auditedCandidates
+    .filter(c => c.probability >= 85.0 && c.sixPassVerified && !hasFatalDisqFn(c))
+    .map(({ _sixPassAudit, ...rest }) => rest);
+
+  const bestRaw = verifiedCandidates[0] ? auditedCandidates.find(c => c.market === verifiedCandidates[0].market && c.selection === verifiedCandidates[0].selection) : auditedCandidates[0];
+  const sixPassAudit = bestRaw?._sixPassAudit || runSixPassPredictionVerification({
+    candidate: bestRaw,
     homeName,
     awayName,
     leagueId,
@@ -3292,58 +3388,36 @@ export function evaluateEngineVerifier({
     away
   });
 
-  if (sixPassAudit.allPassesPassed) {
-    bestCandidate.safetyChecksPassed.push('SIX_PASS_REANALYSIS_VERIFIED');
-  } else {
-    bestCandidate.disqualifications.push('SIX_PASS_VERIFICATION_FLAG');
-  }
+  const bestCandidate = verifiedCandidates[0] || null;
+  const hasFatalDisqualification = bestRaw ? hasFatalDisqFn(bestRaw) : true;
 
-  // Approval Verification Barrier
-  const hasFatalDisqualification = bestCandidate.disqualifications.some(d =>
-    d === 'DISQUALIFIED_12_DRAW_TRAP' ||
-    d === 'NEGATIVE_UTILITY_LOW_ODDS_TRAP' ||
-    d === 'BOOKINGS_OVER_FORBIDDEN_UNDERS_ONLY' ||
-    d === 'SECOND_HALF_CORNERS_REMOVED' ||
-    d === 'INDIVIDUAL_TEAM_CORNER_OU_REMOVED' ||
-    d === 'CORNERS_UNAVAILABLE_IN_LEAGUE' ||
-    d === 'SPORTSBOOK_MARKET_UNAVAILABLE_IN_LEAGUE' ||
-    d === 'ZERO_ZERO_STALEMATE_OVER15_VETOED' ||
-    d === 'LOW_TEMPO_OVER25_VETOED' ||
-    d === 'TEAM_GOAL_LOW_PROB_OVER_VETOED' ||
-    d === 'TEAM_GOAL_UNDER25_OUTCOME_VETOED' ||
-    d === 'MATCH_UNDER25_OUTCOME_VETOED' ||
-    d === 'MATCH_UNDER15_OUTCOME_VETOED' ||
-    d === 'GOAL_OVER_0_5_ONLY_ALLOWED_FOR_TEAM_TOTALS' ||
-    d === 'LOW_OR_MEDIUM_PROBABILITY_REJECTED' ||
-    d === 'PLAYER_TACKLES_REMOVED' ||
-    (d === 'KEY_SPINE_ABSENCE' && bestCandidate.market !== 'Goals Over/Under')
-  );
-
-  const isVerifiedApproved = !hasFatalDisqualification &&
-    bestCandidate.verifierScore >= 82.0 &&
-    bestCandidate.probability >= 78.0 &&
+  const isVerifiedApproved = Boolean(bestCandidate) &&
+    !hasFatalDisqualification &&
+    bestCandidate.verifierScore >= 85.0 &&
+    bestCandidate.probability >= 85.0 &&
     modelAgreementScore >= 76 &&
-    sixPassAudit.passedCount >= 5;
+    sixPassAudit.allPassesPassed;
 
   const status = isVerifiedApproved ? 'APPROVED' : 'UNCERTAIN';
   const verificationBadge = isVerifiedApproved
     ? '🛡️ VERIFIED BANKER (6-PASS · 36-ENGINE AUDITED)'
-    : '⚠️ VETTED CANDIDATE';
+    : '⚠️ NO 85%+ VERIFIED MARKET';
 
   const verdictSummary = isVerifiedApproved
     ? `ENGINE VERIFIER PASSED (${sixPassAudit.passedCount}/6 PASSES): All 36 Human+Systems+AI engines & granular player metrics audited. "${bestCandidate.selection}" (${bestCandidate.market}) verified at ${bestCandidate.probability}% (${dd.verdict}).`
-    : `ENGINE VERIFIER CAUTION FLAGGED (${sixPassAudit.passedCount}/6 PASSES): Non-guessing protection active. ${bestCandidate.disqualifications[0] || 'High entropy or sub-threshold consensus detected.'}`;
+    : `ENGINE VERIFIER PROTECTED (${sixPassAudit.passedCount}/6 PASSES): Non-guessing 85.0%+ threshold active. ${(bestRaw?.disqualifications || [])[0] || 'Sub-85% probability or strict league gate enforced.'}`;
 
   return {
     status,
     isVerifiedApproved,
     verificationBadge,
     verifiedTopPick: bestCandidate,
-    allAuditedCandidates: auditedCandidates,
-    passedChecks: bestCandidate.safetyChecksPassed,
-    failedChecks: bestCandidate.disqualifications,
-    verifierScore: bestCandidate.verifierScore,
-    confidenceScore: bestCandidate.probability,
+    verifiedPredictions: verifiedCandidates,
+    allAuditedCandidates: auditedCandidates.map(({ _sixPassAudit, ...rest }) => rest),
+    passedChecks: bestCandidate ? bestCandidate.safetyChecksPassed : [],
+    failedChecks: bestRaw ? bestRaw.disqualifications : ['NO_85_PCT_PREDICTIONS_AVAILABLE'],
+    verifierScore: bestCandidate ? bestCandidate.verifierScore : 0,
+    confidenceScore: bestCandidate ? bestCandidate.probability : 0,
     structuralIntegrity: isVerifiedApproved ? 'VERIFIED_FORTIFIED' : 'UNCERTAIN_PROTECTED',
     goalDueDiligence: dd,
     sixPassAudit,

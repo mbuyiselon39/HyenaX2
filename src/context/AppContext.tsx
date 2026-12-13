@@ -78,7 +78,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [aiChatMessages, setAiChatMessages] = useState<ChatMessage[]>([
     {
       role: 'model',
-      text: "Welcome to the **HyenaX Quantitative Oracle**. Grounded across 27 live football data sources (including 5DollarFootballAPI & OpenLigaDB) plus Google Search & Maps for breaking lineups and travel fatigue.\n\nAll published recommendations strictly enforce high-probability gating (>= 78.0% calibrated confidence) across our 36-Model stack. Ask me about today's Daily Top 20 bankers or tactical match projections.",
+      text: "Welcome to the **HyenaX Quantitative Oracle**. Grounded across 27 live football data sources (including 5DollarFootballAPI & OpenLigaDB) plus Google Search & Maps for breaking lineups and travel fatigue.\n\nAll published recommendations strictly enforce high-probability gating (>= 85.0% calibrated confidence) across our 36-Model stack and 6-pass sequential verification. Ask me about today's Daily Top 20 bankers or tactical match projections.",
       timestamp: 'Just now'
     }
   ]);
@@ -398,7 +398,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     dayMatches.forEach(m => {
       const rawMarkets = Array.isArray(m.predictions) && m.predictions.length ? m.predictions : (m.topPick ? [m.topPick] : []);
-      const allMarkets = rawMarkets.filter((p: any) => Number(p?.probability ?? 0) >= 78.0);
+      const allMarkets = rawMarkets.filter((p: any) => Number(p?.probability ?? 0) >= 85.0);
       if (!allMarkets.length) return;
 
       const sorted = allMarkets.slice().sort((a, b) => {
@@ -409,7 +409,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const best = sorted[0];
       const oddsVal = extractOdds(best.odds);
-      const prob = Number(best.probability) || 75;
+      const prob = Number(best.probability) || 85.0;
       const beast: any = m.beastMeta || {};
       const ens = beast.ensemble || {};
       const modelAgreement = ens.modelAgreementScore || 88;
@@ -439,12 +439,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           allOdds: (best.odds && typeof best.odds === 'object') ? (best.odds as any) : { hollywoodbets: oddsVal, betway: +(oddsVal * 1.02).toFixed(2), easybet: oddsVal },
           bankerScore,
           modelAgreement,
-          modelsActive: ens.totalModelsActive || 32,
+          modelsActive: ens.totalModelsActive || 36,
           trustScore: beast.trustScore || 92,
-          safetyTier: prob >= 82 ? 'ULTRA_BANKER' : 'VETTED_BANKER',
-          safetyBadge: prob >= 82 ? 'Ultra Banker Lock' : 'Vetted High-Prob',
-          badgeBg: prob >= 82 ? 'badge-primary' : 'badge-paid',
-          whySafe: `${m.home.name} vs ${m.away.name}: ${ens.totalModelsActive || 32}-Model Human+Systems+AI Consensus at ${modelAgreement}% with zero rotation look-ahead penalty.`,
+          safetyTier: prob >= 88 ? 'ULTRA_BANKER' : 'VETTED_BANKER',
+          safetyBadge: prob >= 88 ? 'Ultra Banker Lock' : 'Vetted High-Prob',
+          badgeBg: prob >= 88 ? 'badge-primary' : 'badge-paid',
+          whySafe: `${m.home.name} vs ${m.away.name}: ${ens.totalModelsActive || 36}-Model Human+Systems+AI Consensus at ${modelAgreement}% (6-Pass Audited) with zero rotation look-ahead penalty.`,
           isFinished: m.matchStatus === 'FINISHED',
           finalScore: m.finalScore,
           settledResult: best.result || 'PENDING',

@@ -46,7 +46,7 @@ export const ValidationView: React.FC = () => {
   const [scraperStatusData, setScraperStatusData] = useState<any>(null);
 
   const [stressRounds, setStressRounds] = useState<number>(300);
-  const [baseProb, setBaseProb] = useState<number>(78.5);
+  const [baseProb, setBaseProb] = useState<number>(86.5);
   const [stressResult, setStressResult] = useState<any>(null);
   const [isSimulatingStress, setIsSimulatingStress] = useState(false);
 

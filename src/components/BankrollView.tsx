@@ -30,7 +30,7 @@ export const BankrollView: React.FC = () => {
     try {
       const res = await fetchJsonSafe<{ ledger?: any[] }>('/api/beast/ledger');
       if (res.ok && Array.isArray(res.data?.ledger)) {
-        setLedger(res.data.ledger.filter((row: any) => Number(row.calibratedProbability ?? row.calProb ?? 78) >= 78.0));
+        setLedger(res.data.ledger.filter((row: any) => Number(row.calibratedProbability ?? row.calProb ?? 85) >= 85.0));
         return;
       }
 
@@ -40,7 +40,7 @@ export const BankrollView: React.FC = () => {
       const localRows = (fixtures || [])
         .filter((m: any) => {
           const p = (m.predictions && m.predictions[0]) || m.topPick;
-          return p && Number(p.probability) >= 78.0;
+          return p && Number(p.probability) >= 85.0;
         })
         .slice(0, 8)
         .map((m: any, idx: number) => {
@@ -85,14 +85,14 @@ export const BankrollView: React.FC = () => {
       ? dailyTop20Picks.slice(0, 6).map(p => ({
           match: p.match,
           selection: `${p.market}: ${p.selection}`,
-          calibratedProbability: Math.max(78.0, p.calibratedProb || p.probability),
+          calibratedProbability: Math.max(85.0, p.calibratedProb || p.probability),
           odds: p.odds
         }))
       : [
           {
             match: 'Primary Consensus Benchmark',
             selection: 'High-Probability Banker Reference',
-            calibratedProbability: 78.0,
+            calibratedProbability: 85.0,
             odds: 1.65
           }
         ];

@@ -666,19 +666,19 @@ export function evaluateTeamGoalDueDiligence({
   const isHighScoringLeague = Number(leagueAvgGoals || 2.65) >= 2.95;
 
   const allowAwayOver05 =
-    pAwayOver05 >= 0.78 &&
-    effLa >= 1.24 &&
-    awayXg >= 1.12 &&
-    homeDef >= 0.95 &&
-    (!isLowGoalLeague || effLa >= 1.32);
-  const allowAwayOver15 = allowAwayOver05 && pAwayOver15 >= 0.60 && effLa >= 1.78;
+    pAwayOver05 >= 0.85 &&
+    effLa >= 1.48 &&
+    awayXg >= 1.20 &&
+    homeDef >= 0.96 &&
+    (!isLowGoalLeague || effLa >= 1.56);
+  const allowAwayOver15 = allowAwayOver05 && pAwayOver15 >= 0.85 && effLa >= 2.15;
 
   const allowHomeOver05 =
-    pHomeOver05 >= 0.79 &&
-    effLh >= 1.28 &&
-    homeXg >= 1.18 &&
-    awayDef >= 0.92;
-  const allowHomeOver15 = allowHomeOver05 && pHomeOver15 >= 0.62 && effLh >= 1.82;
+    pHomeOver05 >= 0.85 &&
+    effLh >= 1.48 &&
+    homeXg >= 1.22 &&
+    awayDef >= 0.94;
+  const allowHomeOver15 = allowHomeOver05 && pHomeOver15 >= 0.85 && effLh >= 2.18;
 
   // Outcome-Lock Gates for Team Under 2.5 & Team Under 1.5 Goals (never gamble against attacking teams or soft defenses)
   const allowHomeUnder25 =
@@ -844,15 +844,15 @@ export function evaluateGoalOverDueDiligence({
   const elevatedZeroZero = pZeroZero > 0.072 || (isDerby && pZeroZero > 0.060) || (isKnockout && pZeroZero > 0.062);
   const deadlockRisk = elevatedZeroZero || bothLowAttack || doubleTightDefence || (isLowGoalLeague && totalLambda < 2.60) || (h2hLowScoring && totalLambda < 2.65);
 
-  const allowOver15 = !deadlockRisk && totalLambda >= 2.46 && pOver15 >= 0.80 && pZeroZero <= 0.072 && (Math.max(homeXg, awayXg) >= 1.40 || totalLambda >= 2.72);
-  const allowOver25 = allowOver15 && totalLambda >= 2.95 && pOver25 >= 0.64 && pZeroZero <= 0.048 && (Math.min(homeXg, awayXg) >= 1.05 || totalLambda >= 3.22);
-  const allowOver35 = allowOver25 && totalLambda >= 3.45 && pZeroZero <= 0.034;
-  const allowBttsYes = !deadlockRisk && homeXg >= 1.22 && awayXg >= 1.12 && pZeroZero <= 0.058 && teamGuard.pAwayOver05 >= 0.68 && teamGuard.pHomeOver05 >= 0.72;
+  const allowOver15 = !deadlockRisk && totalLambda >= 2.55 && pOver15 >= 0.85 && pZeroZero <= 0.068 && (Math.max(homeXg, awayXg) >= 1.42 || totalLambda >= 2.76);
+  const allowOver25 = allowOver15 && totalLambda >= 3.05 && pOver25 >= 0.72 && pZeroZero <= 0.045 && (Math.min(homeXg, awayXg) >= 1.08 || totalLambda >= 3.30);
+  const allowOver35 = allowOver25 && totalLambda >= 3.55 && pZeroZero <= 0.032;
+  const allowBttsYes = !deadlockRisk && homeXg >= 1.25 && awayXg >= 1.15 && pZeroZero <= 0.055 && teamGuard.pAwayOver05 >= 0.70 && teamGuard.pHomeOver05 >= 0.74;
 
   const allowMatchUnder25 =
     !isHighScoringLeague &&
     totalLambda <= 1.92 &&
-    pMatchUnder25 >= 0.81 &&
+    pMatchUnder25 >= 0.85 &&
     homeXg <= 1.24 &&
     awayXg <= 1.15 &&
     homeDef <= 1.10 &&
@@ -860,7 +860,7 @@ export function evaluateGoalOverDueDiligence({
   const allowMatchUnder15 =
     allowMatchUnder25 &&
     totalLambda <= 1.48 &&
-    pMatchUnder15 >= 0.79 &&
+    pMatchUnder15 >= 0.85 &&
     homeXg <= 1.00 &&
     awayXg <= 0.95;
 

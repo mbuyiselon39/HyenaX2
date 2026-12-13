@@ -141,8 +141,8 @@ export const MatchDrawer: React.FC = () => {
   if (!drawerOpen || !selectedMatch) return null;
 
   const m = selectedMatch;
-  const highProbPreds = (m.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 78.0);
-  const top = (m.topPick && Number(m.topPick.probability) >= 78.0) ? m.topPick : highProbPreds[0];
+  const highProbPreds = (m.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 85.0);
+  const top = (m.topPick && Number(m.topPick.probability) >= 85.0) ? m.topPick : highProbPreds[0];
   const bMeta: any = m.beastMeta || {};
   const ens = bMeta.ensemble || {};
   const models = (ens.breakdown && ens.breakdown.length > 0) ? ens.breakdown : fetchedEnsemble;
@@ -176,7 +176,7 @@ export const MatchDrawer: React.FC = () => {
           home: m.home.name,
           away: m.away.name,
           league: m.league.name,
-          probability: top?.probability || 78,
+          probability: top?.probability || 85,
           market: top?.market || 'Double Chance',
           odds: topOdds,
           layer18: layer18Payload
@@ -200,7 +200,7 @@ export const MatchDrawer: React.FC = () => {
         const physStr = physicsSnapshot ? `Atmospheric Density: ${physicsSnapshot.airDensityKgM3} kg/m³ · Drag Delta: ${physicsSnapshot.dragSpeedupPct}% · Altitude Hypoxia Factor: ${physicsSnapshot.altitudeHypoxiaFactor}` : '';
         setAiReport(
           `[QUANTITATIVE ENGINE BRIEFING — ${m.home.name} vs ${m.away.name}]\n\n` +
-          `• Top Consensus Market (>= 78% Gate): ${top?.selection || 'High-Prob Filtered'} (${top?.market || 'Vetted'}) at ${top?.probability ?? '—'}% calibrated probability (@${topOdds.toFixed(2)}).\n` +
+          `• Top Consensus Market (>= 85% Gate): ${top?.selection || 'Protected / No >= 85% Market'} (${top?.market || 'Vetted'}) at ${top?.probability ?? '—'}% calibrated probability (@${topOdds.toFixed(2)}).\n` +
           `• ${models.length || ens.totalModelsActive || 36}-Model Human+Systems+AI Agreement: ${ens.modelAgreementScore ?? 88}% across 27 Feeds (incl. 5DollarFootballAPI & OpenLigaDB) | Bayesian Elo: ${bayesian.posteriorElo ?? m.home.rating}${goalDdStr}.\n` +
           (verifier.sixPassAudit ? `• 6-Pass Verification Audit: ${verifier.sixPassAudit.passedCount}/${verifier.sixPassAudit.passesCompleted} Passes Cleared (Stability ${verifier.sixPassAudit.stabilityScore}%).\n` : '') +
           (m.playerGranular?.summary ? `• Granular Player Metrics: ${m.playerGranular.summary}.\n` : '') +
@@ -281,10 +281,10 @@ export const MatchDrawer: React.FC = () => {
             </div>
           </div>
 
-          {top && (
+          {top ? (
             <div className="p-3 sm:p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-2.5 sm:gap-3">
               <div className="min-w-0">
-                <div className="fb-label text-[var(--primary)]">Consensus Top Pick (&ge; 78% Gate)</div>
+                <div className="fb-label text-[var(--primary)]">Consensus Top Pick (&ge; 85% Gate)</div>
                 <div className="font-bold text-sm text-[var(--text)] truncate">
                   {top.selection} ({top.market})
                 </div>
@@ -317,6 +317,11 @@ export const MatchDrawer: React.FC = () => {
                 {isAccaAdded ? <CheckCircle2 className="w-4 h-4" /> : <PlusCircle className="w-4 h-4" />}
                 <span>{isAccaAdded ? 'In Acca' : 'Add to Acca'}</span>
               </button>
+            </div>
+          ) : (
+            <div className="p-3 sm:p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-muted)]">
+              <span className="font-bold text-[var(--text)] block">Protected Fixture · &ge; 85.0% Non-Guessing Gate</span>
+              No sportsbook market in this fixture cleared the 85.0% 6-pass consensus and player micro-metric threshold.
             </div>
           )}
         </div>
@@ -630,77 +635,83 @@ export const MatchDrawer: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                {highProbPreds
-                  .filter(pred => {
-                    const cat = pred.marketCategory || '';
-                    if (marketSubFilter === 'ALL') return true;
-                    if (marketSubFilter === 'CORE') {
-                      return cat === 'WINNERS_DC' || cat === 'HANDICAP_MARGINS' || cat === 'EXACT_SCORE' || cat === 'TEAM_PERFORMANCE';
-                    }
-                    if (marketSubFilter === 'GOALS_COMBOS') {
-                      return cat === 'GOAL_OVERS_UNDERS' || cat === 'TEAM_GOALS' || cat === 'BTTS' || cat === 'BTTS_COMBOS';
-                    }
-                    if (marketSubFilter === 'HALVES_TIMING') {
-                      return cat === 'HALF_MARKETS' || cat === 'TIME_SEGMENTS' || /half|first 10|first 15|goal interval|first \/ last/i.test(pred.market || '');
-                    }
-                    if (marketSubFilter === 'BOOKINGS_SCORERS') {
-                      return cat === 'SHOOTING' || cat === 'BOOKINGS' || cat === 'SCORER_MATCHFLOW' || cat === 'KNOCKOUT_CUP' || /shots|booking|card|scorer|matchflow|qualify/i.test(pred.market || '');
-                    }
-                    if (marketSubFilter === 'CORNERS') {
-                      return cat === 'CORNERS' || cat === 'TEAM_CORNERS' || /corner/i.test(pred.market || '');
-                    }
-                    return true;
-                  })
-                  .map((pred, i) => {
-                    const isLegAdded = accumulatorLegs.some(l => l.matchId === m.id && l.selection === pred.selection);
-                    const predOdds = typeof pred.odds === 'object' ? Number(pred.odds.betway || pred.odds.hollywoodbets || pred.odds.easybet || 1.35) : Number(pred.odds || 1.35);
+                {highProbPreds.length === 0 ? (
+                  <div className="p-6 text-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-sm text-[var(--text-muted)]">
+                    No approved sportsbook markets cleared the strict &ge; 85.0% 6-Pass &amp; 36-Model Verification Gate for this fixture.
+                  </div>
+                ) : (
+                  highProbPreds
+                    .filter(pred => {
+                      const cat = pred.marketCategory || '';
+                      if (marketSubFilter === 'ALL') return true;
+                      if (marketSubFilter === 'CORE') {
+                        return cat === 'WINNERS_DC' || cat === 'HANDICAP_MARGINS' || cat === 'EXACT_SCORE' || cat === 'TEAM_PERFORMANCE';
+                      }
+                      if (marketSubFilter === 'GOALS_COMBOS') {
+                        return cat === 'GOAL_OVERS_UNDERS' || cat === 'TEAM_GOALS' || cat === 'BTTS' || cat === 'BTTS_COMBOS';
+                      }
+                      if (marketSubFilter === 'HALVES_TIMING') {
+                        return cat === 'HALF_MARKETS' || cat === 'TIME_SEGMENTS' || /half|first 10|first 15|goal interval|first \/ last/i.test(pred.market || '');
+                      }
+                      if (marketSubFilter === 'BOOKINGS_SCORERS') {
+                        return cat === 'SHOOTING' || cat === 'BOOKINGS' || cat === 'SCORER_MATCHFLOW' || cat === 'KNOCKOUT_CUP' || /shots|booking|card|scorer|matchflow|qualify/i.test(pred.market || '');
+                      }
+                      if (marketSubFilter === 'CORNERS') {
+                        return cat === 'CORNERS' || cat === 'TEAM_CORNERS' || /corner/i.test(pred.market || '');
+                      }
+                      return true;
+                    })
+                    .map((pred, i) => {
+                      const isLegAdded = accumulatorLegs.some(l => l.matchId === m.id && l.selection === pred.selection);
+                      const predOdds = typeof pred.odds === 'object' ? Number(pred.odds.betway || pred.odds.hollywoodbets || pred.odds.easybet || 1.35) : Number(pred.odds || 1.35);
 
-                    return (
-                      <div
-                        key={i}
-                        className="p-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between gap-3 text-xs"
-                      >
-                        <div>
-                          <div className="text-xs text-[var(--primary)] font-semibold">{pred.market}</div>
-                          <div className="font-bold text-sm text-[var(--text)]">{pred.selection}</div>
-                        </div>
-
-                        <div className="flex items-center gap-3">
-                          <div className="text-right font-num shrink-0">
-                            <div className="font-bold text-sm text-[var(--success)]">{pred.probability}%</div>
-                            <div className="text-xs text-[var(--text-muted)]">
-                              @{predOdds.toFixed(2)}
-                            </div>
+                      return (
+                        <div
+                          key={i}
+                          className="p-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between gap-3 text-xs"
+                        >
+                          <div>
+                            <div className="text-xs text-[var(--primary)] font-semibold">{pred.market}</div>
+                            <div className="font-bold text-sm text-[var(--text)]">{pred.selection}</div>
                           </div>
 
-                          <button
-                            onClick={() => {
-                              if (!isLegAdded) {
-                                addAccaLeg({
-                                  id: `acca-${m.id}-${String(pred.selection || 'pick').replace(/\s+/g, '_')}`,
-                                  matchId: m.id,
-                                  fixture: `${m.home.name} vs ${m.away.name}`,
-                                  league: m.league.name,
-                                  selection: String(pred.selection || 'Home'),
-                                  market: String(pred.market || 'Match Winner'),
-                                  probability: Number(pred.probability),
-                                  odds: predOdds
-                                });
-                              }
-                            }}
-                            className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-[var(--radius-sm)] border text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
-                              isLegAdded
-                                ? 'border-[var(--success)]/40 bg-[var(--surface)] text-[var(--success)]'
-                                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] hover:border-[var(--primary)]'
-                            }`}
-                            title={isLegAdded ? 'Added to Acca' : 'Add to Acca'}
-                          >
-                            {isLegAdded ? <CheckCircle2 className="w-4 h-4" /> : <PlusCircle className="w-4 h-4" />}
-                          </button>
+                          <div className="flex items-center gap-3">
+                            <div className="text-right font-num shrink-0">
+                              <div className="font-bold text-sm text-[var(--success)]">{pred.probability}%</div>
+                              <div className="text-xs text-[var(--text-muted)]">
+                                @{predOdds.toFixed(2)}
+                              </div>
+                            </div>
+
+                            <button
+                              onClick={() => {
+                                if (!isLegAdded) {
+                                  addAccaLeg({
+                                    id: `acca-${m.id}-${String(pred.selection || 'pick').replace(/\s+/g, '_')}`,
+                                    matchId: m.id,
+                                    fixture: `${m.home.name} vs ${m.away.name}`,
+                                    league: m.league.name,
+                                    selection: String(pred.selection || 'Home'),
+                                    market: String(pred.market || 'Match Winner'),
+                                    probability: Number(pred.probability),
+                                    odds: predOdds
+                                  });
+                                }
+                              }}
+                              className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 rounded-[var(--radius-sm)] border text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                                isLegAdded
+                                  ? 'border-[var(--success)]/40 bg-[var(--surface)] text-[var(--success)]'
+                                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--primary)] hover:border-[var(--primary)]'
+                              }`}
+                              title={isLegAdded ? 'Added to Acca' : 'Add to Acca'}
+                            >
+                              {isLegAdded ? <CheckCircle2 className="w-4 h-4" /> : <PlusCircle className="w-4 h-4" />}
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                )}
               </div>
             </div>
           )}

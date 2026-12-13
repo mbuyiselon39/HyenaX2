@@ -56,7 +56,7 @@ export const AppContent: React.FC = () => {
             <span className="badge badge-primary font-semibold">
               18+ Responsible Staking
             </span>
-            <span className="font-num text-[var(--text-muted)]">High-Probability Only (&ge; 78.0%)</span>
+            <span className="font-num text-[var(--text-muted)]">High-Probability Only (&ge; 85.0%)</span>
           </div>
         </div>
       </footer>

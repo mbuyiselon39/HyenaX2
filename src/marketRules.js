@@ -6,8 +6,8 @@
    and cross-league coefficient calibration.
    ============================================================ */
 
-export const MIN_HIGH_PROBABILITY_PCT = 78.0;
-export const ELITE_BANKER_THRESHOLD_PCT = 84.0;
+export const MIN_HIGH_PROBABILITY_PCT = 85.0;
+export const ELITE_BANKER_THRESHOLD_PCT = 88.0;
 
 export const APPROVED_MARKETS_32 = [
   { id: 1, key: 'FULL_TIME_1X2', name: 'Full Time / Match Result (1X2)', group: 'RESULT', description: 'Home win, Draw, or Away win over 90 minutes plus injury time.' },
@@ -75,9 +75,27 @@ export const ELITE_FULL_SPORTSBOOK_LEAGUES = new Set([
 ]);
 
 /**
+ * Competitions where sportsbooks ONLY offer Outright Winner (1 / 2) and Winner or Draw (1X / X2):
+ * Senegal Ligue 1, Angola Girabola, Cameroon Elite One, Ghana Premier League.
+ */
+export const WINNER_AND_DOUBLE_CHANCE_ONLY_LEAGUES = new Set([
+  'senegal_ligue1',
+  'angola_girabola',
+  'cameroon_elite',
+  'ghana_premier', 'gha.1'
+]);
+
+export function isWinnerAndDoubleChanceOnlyLeague(leagueId) {
+  if (!leagueId) return false;
+  return WINNER_AND_DOUBLE_CHANCE_ONLY_LEAGUES.has(String(leagueId).toLowerCase());
+}
+
+/**
  * Competitions where sportsbooks DO NOT price Corner markets:
  * Scottish Premiership, English League One, English League Two, Women's FA Cup (England),
- * Barclays Women's Super League (WSL), and Liga F / Primera División Femenina.
+ * Barclays Women's Super League (WSL), Liga F / Primera División Femenina,
+ * LigaPro Ecuador, Botola Pro, Germany 3. Liga, Hungary OTP Bank Liga,
+ * Indian Super League, Liga Portugal 2, Trendyol 1. Lig, and Winner/DC-only leagues.
  */
 export const SPORTSBOOK_NO_CORNERS_LEAGUES = new Set([
   'scotprem', 'sco.1',
@@ -87,7 +105,18 @@ export const SPORTSBOOK_NO_CORNERS_LEAGUES = new Set([
   'eng_l2', 'eng.4',
   'womens_fa_cup', 'eng.w.fa',
   'wsl', 'eng.w.1',
-  'liga_f', 'esp.w.1'
+  'liga_f', 'esp.w.1',
+  'ecuador', 'ecu.1',
+  'botola', 'mar.1', 'botola_2',
+  'germany_3liga', 'ger.3',
+  'hungary', 'hun.1',
+  'indian_super_league', 'ind.1',
+  'liga_portugal_2', 'por.2',
+  'trendyol_1lig', 'tur.2',
+  'senegal_ligue1',
+  'angola_girabola',
+  'cameroon_elite',
+  'ghana_premier', 'gha.1'
 ]);
 
 /**
@@ -95,7 +124,8 @@ export const SPORTSBOOK_NO_CORNERS_LEAGUES = new Set([
  * but do NOT offer Corners markets on mainstream sportsbooks.
  */
 export const STANDARD_NO_CORNERS_LEAGUES = new Set([
-  'eng_l1', 'eng_l2', 'scot_l1', 'scot_l2', 'scottish_championship', 'scottish_league_cup'
+  'eng_l1', 'eng_l2', 'scot_l1', 'scot_l2', 'scottish_championship', 'scottish_league_cup',
+  'ecuador', 'germany_3liga', 'hungary', 'indian_super_league', 'liga_portugal_2', 'trendyol_1lig'
 ]);
 
 /**
@@ -103,27 +133,29 @@ export const STANDARD_NO_CORNERS_LEAGUES = new Set([
  * Betting apps reliably offer standard Corner markets (Winner, Match/1H Totals, Ranges)
  * in these Tier 1/2, continental, major women's, and established leagues.
  * Friendlies, college NCAA, micro-leagues, Scottish Premiership, English League One/Two,
- * WSL, Liga F, Women's FA Cup, and unsupported regional leagues are EXCLUDED.
+ * WSL, Liga F, Women's FA Cup, LigaPro Ecuador, Botola Pro, Germany 3. Liga,
+ * Hungary OTP Bank Liga, Indian Super League, Liga Portugal 2, Trendyol 1. Lig,
+ * and Winner/DC-only leagues are EXCLUDED.
  */
 export const CORNER_ELIGIBLE_LEAGUES = new Set([
-  // Top European & UK (excluding scotprem, eng_l1 & eng_l2 which lack bookmaker corners)
+  // Top European & UK (excluding scotprem, eng_l1, eng_l2, germany_3liga, hungary, liga_portugal_2, trendyol_1lig)
   'epl', 'laliga', 'seriea', 'bundesliga', 'ligue1',
   'championship', 'laliga2', 'serieb', 'bundesliga2', 'ligue2',
-  'eredivisie', 'ligaportugal', 'jupiler', 'belgium_challenger', 'superlig', 'trendyol_1lig', 'greece',
+  'eredivisie', 'ligaportugal', 'jupiler', 'belgium_challenger', 'superlig', 'greece',
   'austria', 'austria_erste', 'superliga', 'swiss', 'swiss_challenge', 'ekstraklasa', 'czech', 'croatia', 'serbia',
-  'romania', 'hungary', 'russia', 'ukraine', 'eliteserien', 'allsvenskan',
+  'romania', 'russia', 'ukraine', 'eliteserien', 'allsvenskan',
   'finland', 'ireland', 'israel', 'israel_leumit', 'cyprus', 'bulgaria', 'slovakia', 'slovenia',
-  'netherlands_eerste', 'germany_3liga', 'france_national', 'iceland_urvalsdeild', 'liga_portugal_2', 'england_national_league',
+  'netherlands_eerste', 'france_national', 'iceland_urvalsdeild', 'england_national_league',
   // Continental, FIFA & Major International / Domestic Cups
   'ucl', 'uel', 'uecl', 'uefa_nations', 'afcon', 'world_cup', 'euro', 'copa_america',
   'libertadores', 'sudamericana', 'caf_cl', 'caf_cc', 'afc_cl', 'asean_cc', 'fifa_intercontinental_cup',
   'eng_efl_cup', 'copa_del_rey', 'dfb_pokal', 'coppa_italia', 'coupe_de_france',
   'taca_portugal', 'knvb_beker', 'turkiye_cup', 'dbu_pokalen', 'sa_league_cup', 'copa_colombia',
-  // South Africa & Global Tier 1/2
-  'psl', 'egypt', 'botola', 'tunisia', 'algeria', 'algeria_2',
+  // South Africa & Global Tier 1/2 (excluding botola, ecuador, indian_super_league)
+  'psl', 'egypt', 'tunisia', 'algeria', 'algeria_2',
   'brasileirao', 'brasileiro_serieb', 'argliga', 'mls', 'usl_championship', 'ligamx',
-  'colombia', 'chile', 'ecuador', 'uruguay', 'paraguay', 'peru',
-  'saudi', 'saudi_div1', 'uae_pro_league', 'uae_div1', 'qatar_stars', 'j1', 'j2', 'kleague1', 'aleague', 'csl', 'indian_super_league',
+  'colombia', 'chile', 'uruguay', 'paraguay', 'peru',
+  'saudi', 'saudi_div1', 'uae_pro_league', 'uae_div1', 'qatar_stars', 'j1', 'j2', 'kleague1', 'aleague', 'csl',
   // Major Women's & Cup Competitions with Bookmaker Corner Coverage (excluding wsl, liga_f, womens_fa_cup)
   'nwsl', 'frauen_bundesliga', 'premiere_ligue',
   'uwcl', 'fifa_wwc', 'uefa_w_euro', 'uefa_w_nations', 'olympic_w_football',
@@ -133,6 +165,7 @@ export const CORNER_ELIGIBLE_LEAGUES = new Set([
 export function isCornerMarketAvailable(leagueId) {
   if (!leagueId) return false;
   const id = String(leagueId).toLowerCase();
+  if (WINNER_AND_DOUBLE_CHANCE_ONLY_LEAGUES.has(id)) return false;
   if (SPORTSBOOK_NO_CORNERS_LEAGUES.has(id)) return false;
   return CORNER_ELIGIBLE_LEAGUES.has(id);
 }
@@ -143,11 +176,25 @@ export function isCornerMarketAvailable(leagueId) {
  */
 export function getLeagueMarketCoverage(leagueId = '') {
   const id = String(leagueId || '').toLowerCase();
+  if (WINNER_AND_DOUBLE_CHANCE_ONLY_LEAGUES.has(id)) {
+    return {
+      tier: 'WINNER_DC_ONLY',
+      winnerAndDoubleChanceOnly: true,
+      hasCorners: false,
+      hasTotalShots: false,
+      hasGoalscorersAndMatchflow: false,
+      hasBookings: false,
+      hasFirstTeamBooked: false,
+      hasFirstHalfBookings: false,
+      hasEarlyTimeSegments: false
+    };
+  }
   const hasCorners = !SPORTSBOOK_NO_CORNERS_LEAGUES.has(id) && CORNER_ELIGIBLE_LEAGUES.has(id);
 
   if (ELITE_FULL_SPORTSBOOK_LEAGUES.has(id)) {
     return {
       tier: 'FULL',
+      winnerAndDoubleChanceOnly: false,
       hasCorners,
       hasTotalShots: true,
       hasGoalscorersAndMatchflow: true,
@@ -160,6 +207,7 @@ export function getLeagueMarketCoverage(leagueId = '') {
   if (CORNER_ELIGIBLE_LEAGUES.has(id) && hasCorners) {
     return {
       tier: 'CORNER_STANDARD',
+      winnerAndDoubleChanceOnly: false,
       hasCorners: true,
       hasTotalShots: false,
       hasGoalscorersAndMatchflow: false,
@@ -172,6 +220,7 @@ export function getLeagueMarketCoverage(leagueId = '') {
   if (STANDARD_NO_CORNERS_LEAGUES.has(id)) {
     return {
       tier: 'STANDARD_NO_CORNERS',
+      winnerAndDoubleChanceOnly: false,
       hasCorners: false,
       hasTotalShots: false,
       hasGoalscorersAndMatchflow: false,
@@ -183,6 +232,7 @@ export function getLeagueMarketCoverage(leagueId = '') {
   }
   return {
     tier: 'CORE_ONLY',
+    winnerAndDoubleChanceOnly: false,
     hasCorners: false,
     hasTotalShots: false,
     hasGoalscorersAndMatchflow: false,
@@ -316,6 +366,13 @@ export function isBannedOrDisallowedMarket(market = '', selection = '', leagueId
 
   // Rule 3: Strictly gate league-specific sportsbook availability (never predict unavailable props)
   if (leagueId) {
+    if (isWinnerAndDoubleChanceOnlyLeague(leagueId)) {
+      const isOutrightWinner = /^match\s+winner|^full\s+time\s*\/\s*match\s+result/i.test(mLow) && !/^x\s*·|^\s*draw\s*$/i.test(sLow);
+      const isWinnerOrDraw = /^double\s+chance/i.test(mLow) && /^(1x|x2)\b/i.test(sLow);
+      if (!isOutrightWinner && !isWinnerOrDraw) {
+        return { banned: true, reason: 'SPORTSBOOK_WINNER_DC_ONLY_LEAGUE' };
+      }
+    }
     const cov = getLeagueMarketCoverage(leagueId);
     if (!cov.hasTotalShots && (/match\s+total\s+shots|total\s+match\s+shots/i.test(mLow) || /\btotal\s+shots\b/i.test(sLow))) {
       return { banned: true, reason: 'SPORTSBOOK_MARKET_UNAVAILABLE_IN_LEAGUE' };

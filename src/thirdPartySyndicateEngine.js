@@ -484,13 +484,15 @@ export function reanalyseWithThirdPartySyndicate({
 
   const pickSel = String(internalTopPick?.selection || '').trim();
   const pickMkt = String(internalTopPick?.market || '').toLowerCase();
+  const isNeutralQuantMarket = /corner|shot|booking|card|10 minutes|15 minutes|first goal interval|odd\/even|multigoal|highest scoring half|1st-half totals|2nd-half totals|clean sheet|odd goals|even goals/i.test(pickMkt);
   let agreedSitesCount = homePicksCount + homeDcCount;
 
-  if (/^2(\s|$|·)|\bX2\b/i.test(pickSel)) {
+  if (/^2(\s|$|·)|\bX2\b/i.test(pickSel) || (awayName && pickSel.toLowerCase().includes(awayName.toLowerCase()) && !pickSel.toLowerCase().includes(homeName.toLowerCase()))) {
     agreedSitesCount = awayPicksCount + awayDcCount;
   } else if (pickMkt.includes('goal') || pickMkt.includes('btts') || pickMkt.includes('score') || /over\s+\d|under\s+\d/i.test(pickSel)) {
-    // Goal/scoring picks align with goal-market picks as well as consensus directional leans unless conflicting
     agreedSitesCount = Math.min(totalSites, goalsPicksCount + Math.max(homePicksCount + homeDcCount, awayPicksCount + awayDcCount));
+  } else if (isNeutralQuantMarket) {
+    agreedSitesCount = Math.min(totalSites, Math.max(homePicksCount + homeDcCount, awayPicksCount + awayDcCount) + goalsPicksCount);
   } else if (/^X(\s|$|·)/i.test(pickSel)) {
     agreedSitesCount = drawPicksCount + doubleChanceCount;
   }
@@ -502,8 +504,8 @@ export function reanalyseWithThirdPartySyndicate({
 
   // Determine Divergence Severity
   let divergenceType = 'PERFECT_ALIGNMENT';
-  if (divergenceDelta > 12.0) divergenceType = 'HIGH_DIVERGENCE';
-  else if (divergenceDelta > 6.0) divergenceType = 'MODERATE_ALIGNMENT';
+  if (divergenceDelta > 14.0) divergenceType = 'HIGH_DIVERGENCE';
+  else if (divergenceDelta > 8.0) divergenceType = 'MODERATE_ALIGNMENT';
 
   // -------------------------------------------------------------
   // STRICT CERTAINTY APPROVAL PROTOCOL
@@ -515,13 +517,13 @@ export function reanalyseWithThirdPartySyndicate({
   const unmetCriteria = [];
   const uncertaintyWarnings = [];
 
-  // Check 1: Win Probability Strict Standard (>= 78.0%)
-  if (calibratedProbability < 78.0) {
-    unmetCriteria.push(`Calibrated win probability (${calibratedProbability}%) is below 78.0% elite zero-guess threshold.`);
+  // Check 1: Win Probability Strict Standard (>= 85.0%)
+  if (calibratedProbability < 85.0) {
+    unmetCriteria.push(`Calibrated win probability (${calibratedProbability}%) is below 85.0% elite zero-guess threshold.`);
   }
 
-  // Check 2: 36-Model Consensus Agreement (>= 78.0%)
-  if (internalModelAgreement < 78.0) {
+  // Check 2: 36-Model Consensus Agreement (>= 80.0%)
+  if (internalModelAgreement < 80.0) {
     unmetCriteria.push(`Internal 36-model agreement (${internalModelAgreement}%) has high variance across neural & statistical stack.`);
   }
 
@@ -531,8 +533,8 @@ export function reanalyseWithThirdPartySyndicate({
     uncertaintyWarnings.push(`Only ${agreedSitesCount} of 12 verified external prediction sites agree with the primary outcome.`);
   }
 
-  // Check 4: Divergence Delta Ceiling (< 9.0%)
-  if (divergenceDelta >= 9.0) {
+  // Check 4: Divergence Delta Ceiling (< 12.5% for 85%+ high-conviction cushions)
+  if (divergenceDelta >= 12.5) {
     unmetCriteria.push(`External vs internal model divergence delta (${divergenceDelta}%) indicates sharp difference in situational data.`);
     uncertaintyWarnings.push(`External tipster confidence diverges by ${divergenceDelta}% from platform quant models.`);
   }
@@ -556,7 +558,7 @@ export function reanalyseWithThirdPartySyndicate({
   }
 
   // Check 8: Local Derby Volatility
-  if (isDerby && calibratedProbability < 84.0) {
+  if (isDerby && calibratedProbability < 87.0) {
     unmetCriteria.push(`Derby Volatility: High emotional entropy in local rivalry restricts pure mathematical certainty.`);
     uncertaintyWarnings.push(`Local rivalry variance introduces unpredictable card and tactical game scripts.`);
   }
@@ -569,7 +571,7 @@ export function reanalyseWithThirdPartySyndicate({
     : '⚠️ UNCERTAIN - CAUTION FLAGGED';
 
   const certaintyScore = isVettedApproved
-    ? +(Math.min(99.4, 94.0 + (calibratedProbability - 80) * 0.35 + (syndicateAgreementPct - 75) * 0.15)).toFixed(1)
+    ? +(Math.min(99.4, 94.0 + (calibratedProbability - 85) * 0.35 + (syndicateAgreementPct - 75) * 0.15)).toFixed(1)
     : +(Math.max(45.0, 70.0 - unmetCriteria.length * 7.5)).toFixed(1);
 
   // Construct Objective Analytical Synthesis

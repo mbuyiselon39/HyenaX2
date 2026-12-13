@@ -140,7 +140,7 @@ export const FixturesView: React.FC = () => {
         <div>
           <h1 className="fb-page-title">Global Fixtures &amp; High-Probability Signals</h1>
           <p className="text-[13.5px] sm:text-sm text-[var(--text-muted)] mt-1">
-            Official competition schedule across all active leagues. Every surfaced market satisfies the strict &ge; 78.0% high-probability filter.
+            Official competition schedule across all active leagues. Every surfaced market satisfies the strict &ge; 85.0% high-probability filter.
           </p>
         </div>
         <span className="badge badge-paid self-start sm:self-center shrink-0">{dataSource}</span>
@@ -352,8 +352,8 @@ export const FixturesView: React.FC = () => {
                 {isOpen && (
                   <div className="divide-y divide-[var(--border)]">
                     {group.matches.map(match => {
-                      const highProbPreds = (match.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 78.0);
-                      const top = (match.topPick && Number(match.topPick.probability) >= 78.0)
+                      const highProbPreds = (match.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 85.0);
+                      const top = (match.topPick && Number(match.topPick.probability) >= 85.0)
                         ? match.topPick
                         : highProbPreds[0] || null;
                       const prob = top ? Number(top.probability) : 0;
@@ -458,7 +458,7 @@ export const FixturesView: React.FC = () => {
                             </div>
                           </div>
 
-                          {top && (
+                          {top ? (
                             <div className="flex items-center justify-between md:justify-end gap-2.5 sm:gap-3 pt-2.5 sm:pt-0 border-t border-[var(--border)]/60 sm:border-t-0 shrink-0">
                               <div className="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-left sm:text-right min-w-0 flex-1 sm:flex-initial">
                                 <div className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
@@ -508,6 +508,10 @@ export const FixturesView: React.FC = () => {
                                   <PlusCircle className="w-4 h-4" />
                                 )}
                               </button>
+                            </div>
+                          ) : (
+                            <div className="px-2.5 py-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)]/60 text-xs text-[var(--text-muted)] shrink-0">
+                              Protected · No &ge; 85% edge
                             </div>
                           )}
                         </div>

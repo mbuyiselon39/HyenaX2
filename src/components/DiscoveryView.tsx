@@ -58,7 +58,7 @@ export const DiscoveryView: React.FC = () => {
           const steam = m.marketPsychology?.steamMoveRadar;
           const bf = m.marketPsychology?.betfairExchange;
           const top = m.topPick || (m.predictions && m.predictions[0]);
-          if (!steam || !top || Number(top.probability) < 78.0) return;
+          if (!steam || !top || Number(top.probability) < 85.0) return;
           const shift = Number(steam.shiftPct || 0);
           if (Math.abs(shift) < 1.2 && !steam.alertTriggered) return;
           const currentOdds = Number(

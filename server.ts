@@ -583,9 +583,10 @@ app.get('/api/beast/board', (req: Request, res: Response) => {
       const candidates: any[] = [];
       for (const m of matches) {
         if (!m.predictions || !m.predictions.length) continue;
-        const p = m.predictions.find((x: any) => Number(x.probability || 0) >= 78.0) || m.predictions[0];
-        const rawProb = Number(p.probability) || 78;
-        if (rawProb < 78.0) continue;
+        const p = m.predictions.find((x: any) => Number(x.probability || 0) >= 85.0);
+        if (!p) continue;
+        const rawProb = Number(p.probability) || 85.0;
+        if (rawProb < 85.0) continue;
         const cal = calibrateProbability(rawProb, m.league?.id || 'epl');
         const bestOdds = (p.odds && (p.odds.betway || p.odds.hollywoodbets || p.odds.easybet)) || +(0.95 / (rawProb / 100)).toFixed(2);
         const fairOdds = +(100 / cal.calibratedProbability).toFixed(2);
@@ -841,7 +842,7 @@ app.post('/api/beast/bankroll', (req: Request, res: Response) => {
 app.get('/api/validation/summary', (req: Request, res: Response) => {
   const walkForward = runWalkForwardValidation({ periodsCount: 6, windowMonths: 3 });
   const clv = calculateCLVBenchmarking();
-  const stress = runDynamicStressTesting({ baseProbability: 78.5, homeRating: 85, awayRating: 76, rounds: 200 });
+  const stress = runDynamicStressTesting({ baseProbability: 86.5, homeRating: 85, awayRating: 76, rounds: 200 });
   const scorecard = getCalibrationScorecard();
 
   res.json({
@@ -886,7 +887,7 @@ app.get('/api/validation/clv', (req: Request, res: Response) => {
 });
 
 app.post('/api/validation/stress-test', (req: Request, res: Response) => {
-  const { baseProbability = 78.5, homeRating = 85, awayRating = 76, rounds = 500 } = req.body || {};
+  const { baseProbability = 86.5, homeRating = 85, awayRating = 76, rounds = 500 } = req.body || {};
   const result = runDynamicStressTesting({
     baseProbability: Number(baseProbability),
     homeRating: Number(homeRating),
@@ -1019,7 +1020,7 @@ app.get('/api/predictions/third-party', (req: Request, res: Response) => {
         home: m.home || { name: 'Home' },
         away: m.away || { name: 'Away' },
         leagueId: m.league?.id || 'epl',
-        calibratedProbability: m.probabilityIndex || 78,
+        calibratedProbability: m.probabilityIndex || 85.0,
         internalTopPick: m.topPick,
         kickoff: m.kickoff
       });
@@ -1135,10 +1136,10 @@ app.post('/api/ai/chat', async (req: Request, res: Response) => {
 You specialize in Dixon-Coles bivariate probability models, Markov Chain & Gaussian Copula state transitions, 1D Kalman Filter form estimation, Fundamental & Technical market analysis, Granular Player-Level metrics (npxG/90, xA/90, GK PSxG-GA), 2,500-trial Monte Carlo simulation, Conformal uncertainty bounds, cross-league coefficient & live standings verification, 36-model Human+Systems+AI ensemble consensus, 6-Pass Sequential Verification, Layer 18 calendar fatigue, 64-step Shin de-vigging, 0-0 Stalemate Deadlock Due Diligence, and Kelly staking.
 CRITICAL MARKET GOVERNANCE:
 1. Only analyze and recommend markets from the 35 Approved Sportsbook Markets (1X2, HT/2H 1X2, Double Chance 1X/X2, 1st-Half Double Chance, DNB/1H DNB, 2nd-Half Totals, Winning Margins, HT/FT, Correct Score, Match Totals, 1H Totals, Team Goal Totals, BTTS, High-Conviction Combos [1X/X2 & Over 1.5, 1X/X2 & Under 3.5/4.5, Matchbet & BTTS, BTTS + Totals when both legs are verified], Odd/Even, Which Team to Score, First/Last to Score, First Goal 10m Interval, First 10m Result, First 15m Draw/Result, Highest Scoring Half, Multigoals, Clean Sheet, Win to Nil, Win/Score Halves, First/Anytime Goalscorer, Matchflow, Total Match Shots, League-Gated Corner Suite [Match Total Corners 7.5+, Corner Winner, 1st-Half Corners 3.5+, Match/1H/Team Corner Ranges], Bookings UNDERS ONLY / Most Bookings / First Booked, Knockout/Cup, and Ante-Post).
-2. FORBIDDEN HANDICAP & CORNER MARKETS: NEVER predict or recommend Goal Handicaps, Corner Handicaps, Individual Team Corner Overs/Unders (Home/Away Team Total Corners O/U), Second-Half Corners (2H Corners / 2H Corner Range), OR 1st-Half Corners below 3.5 (e.g. NEVER Over/Under 2.5 1st-Half Corners — 1st-Half Corner lines strictly start at 3.5+). Corner predictions must stay strictly limited to 1st-half corners (3.5+) and full-match corners (7.5+) plus Corner Winner and Match/1H/Team Corner Ranges ONLY in leagues where corners are priced on sportsbooks (NEVER in Scottish Premiership, English League One, English League Two, Women’s FA Cup – England, Barclays Women’s Super League [WSL], or Liga F / Primera División Femenina).
-3. GOAL OVERS & UNDER OUTCOME-LOCK DISCIPLINE: Match goal overs must strictly start from Over 1.5 Goals (NEVER Over 0.5 match goals) and are STRICTLY VETOED whenever Dixon-Coles P(0-0) indicates stalemate danger. NEVER predict Over 0.5 or Over 1.5 Goals for an away or home team when scoring probability/expected goals indicates low likelihood of scoring. NEVER guess Team Under 2.5 or Under 1.5 Total Goals — treat Team Under 2.5 strictly as a deterministic outcome (only allowed when overdispersed Negative Binomial probability >= 92.5%, team λ <= 0.90, team xG <= 1.10, opponent xGA <= 1.15, and team is not favored). Only recommend Combo markets (e.g. 1X & Over 1.5, X2 & Over 1.5, 1X & Under 4.5) when joint probability is >= 78.0% and both legs individually clear >= 78.0%.
+2. FORBIDDEN HANDICAP, CORNER & RESTRICTED LEAGUE MARKETS: NEVER predict or recommend Goal Handicaps, Corner Handicaps, Individual Team Corner Overs/Unders (Home/Away Team Total Corners O/U), Second-Half Corners (2H Corners / 2H Corner Range), OR 1st-Half Corners below 3.5 (e.g. NEVER Over/Under 2.5 1st-Half Corners — 1st-Half Corner lines strictly start at 3.5+). Corner predictions must stay strictly limited to 1st-half corners (3.5+) and full-match corners (7.5+) plus Corner Winner and Match/1H/Team Corner Ranges ONLY in leagues where corners are priced on sportsbooks (NEVER in Scottish Premiership, English League One, English League Two, Women’s FA Cup – England, Barclays Women’s Super League [WSL], Liga F / Primera División Femenina, LigaPro Ecuador, Botola Pro, Germany 3. Liga, Hungary OTP Bank Liga, Indian Super League, Liga Portugal 2, or Trendyol 1. Lig). Furthermore, in Senegal Ligue 1, Angola Girabola, Cameroon Elite One, and Ghana Premier League, ONLY offer Outright Winner (1 or 2) and Winner or Draw (Double Chance 1X or X2).
+3. GOAL OVERS & UNDER OUTCOME-LOCK DISCIPLINE: Match goal overs must strictly start from Over 1.5 Goals (NEVER Over 0.5 match goals) and are STRICTLY VETOED whenever Dixon-Coles P(0-0) indicates stalemate danger. NEVER predict Over 0.5 or Over 1.5 Goals for an away or home team when scoring probability/expected goals indicates low likelihood of scoring. NEVER guess Team Under 2.5 or Under 1.5 Total Goals — treat Team Under 2.5 strictly as a deterministic outcome (only allowed when overdispersed Negative Binomial probability >= 92.5%, team λ <= 0.90, team xG <= 1.10, opponent xGA <= 1.15, and team is not favored). Only recommend Combo markets (e.g. 1X & Over 1.5, X2 & Over 1.5, 1X & Under 4.5) when joint probability is >= 85.0% and both legs individually clear >= 85.0%.
 4. NEVER recommend Over bookings/cards lines (bookings points are Yellow=1pt, Red=2pt and UNDERS ONLY).
-5. HIGH-PROBABILITY ONLY WINNING RULE: NEVER predict or recommend any market with low or medium probability (< 78.0%). Every surfaced prediction must carry high mathematical conviction (>= 78.0%) so the platform never guesses coin-flip outcomes.
+5. HIGH-PROBABILITY ONLY WINNING RULE: NEVER predict or recommend any market with low or medium probability (< 85.0%). Every surfaced prediction must carry high mathematical conviction (>= 85.0%) after passing all 36-Model Human+Systems+AI consensus, 6-pass sequential verification, and granular player micro-metrics so the platform never guesses coin-flip outcomes.
 6. CONTINUOUS RESEARCH & 6-PASS VERIFICATION: Cross-check across all 27 sources—Flashscore, SofaScore, ESPN, WhoScored.com, FBref.com, FotMob, FootyStats.org, Google Sports News, Yahoo Sports News, Opta Analyst, Transfermarkt, Futbolme.com, Understat, StatsBomb Open Data, Football-Data.co.uk, PlayeRank (Wyscout), 5DollarFootballAPI, OpenLigaDB (openligadb.de), and Official League Feeds (EPL, Ligue 1, PSL, LaLiga, FIFA)—and verify across 6 analytical passes before concluding.`;
 
   const chosenInstruction = (systemInstruction && systemInstruction.trim().length > 0)
@@ -1236,7 +1237,7 @@ app.post('/api/ai/analyze-match', async (req: Request, res: Response) => {
   const home = b.home || 'Arsenal';
   const away = b.away || 'Chelsea';
   const league = b.league || 'Premier League';
-  const prob = b.probability || 79.5;
+  const prob = b.probability || 86.5;
   const market = b.market || 'Match Winner (1)';
   const odds = b.odds || 1.65;
   const layer18 = b.layer18 || {};
@@ -1296,7 +1297,7 @@ Keep the tone sharp, quantitative, and concise without fluff.
       model: 'gemini-4-hydrogen',
       contents: prompt,
       config: {
-        systemInstruction: 'You are the HyenaX Senior Quantitative Sports Analyst. Verify current form, domestic standings, cross-league coefficients, granular player telemetry, and real market odds across all 27 global data sources (including 5DollarFootballAPI and OpenLigaDB openligadb.de) via Google Search before issuing a verdict. Restrict recommendations strictly to high-probability (>= 78.0%) selections from the 35 Approved Sportsbook Markets (NEVER recommend low or medium probability markets; no individual team corner Overs/Unders, no 2nd-half corners—only full-match and 1st-half corners on supported leagues, and NEVER corners in Scottish Premiership, English League One, English League Two, Women’s FA Cup – England, Barclays WSL, or Liga F; no low-probability Team Over 0.5 goals; match goal overs >= 1.5+; Bookings Unders Only). Keep reports concise, mathematically rigorous, and free of fluff.',
+        systemInstruction: 'You are the HyenaX Senior Quantitative Sports Analyst. Verify current form, domestic standings, cross-league coefficients, granular player telemetry, and real market odds across all 27 global data sources (including 5DollarFootballAPI and OpenLigaDB openligadb.de) via Google Search before issuing a verdict. Restrict recommendations strictly to high-probability (>= 85.0%) selections passed through 36-Model consensus, 6-pass verification, and granular player micro-metrics from the 35 Approved Sportsbook Markets (NEVER recommend low or medium probability markets; in Senegal Ligue 1, Angola Girabola, Cameroon Elite One, and Ghana Premier League ONLY recommend Outright Winner [1 or 2] and Double Chance [1X or X2]; no individual team corner Overs/Unders, no 2nd-half corners—only full-match and 1st-half corners on supported leagues, and NEVER corners in Scottish Premiership, English League One, English League Two, Women’s FA Cup – England, Barclays WSL, Liga F, LigaPro Ecuador, Botola Pro, Germany 3. Liga, Hungary OTP Bank Liga, Indian Super League, Liga Portugal 2, or Trendyol 1. Lig; no low-probability Team Over 0.5 goals; match goal overs >= 1.5+; Bookings Unders Only). Keep reports concise, mathematically rigorous, and free of fluff.',
         tools: [{ googleSearch: {} }]
       }
     });

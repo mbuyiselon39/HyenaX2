@@ -62,7 +62,7 @@ export function auditFixturePrediction(fixture) {
     competition: league.name,
     originalMarket: topPick.market || 'Match Winner (1X2)',
     originalSelection: topPick.selection || '1',
-    originalProbability: Number(topPick.probability) || 78.0,
+    originalProbability: Number(topPick.probability) || 85.0,
     originalOdds: (topPick.odds && typeof topPick.odds === 'object')
       ? Number(topPick.odds.betway || topPick.odds.hollywoodbets || topPick.odds.easybet || 1.35)
       : Number(topPick.odds || 1.35),
@@ -471,11 +471,11 @@ export function auditFixturePrediction(fixture) {
   if (goalDd.deadlockRisk && /goals\s+over/i.test(layer1.originalMarket)) {
     contradictionEvidence.push(`0-0 Deadlock Risk (${goalDd.pZeroZeroPct}% P(0-0)): Low-scoring tactical profile contradicts Goal Over prediction.`);
   }
-  if (layer1.originalProbability < 78.0) {
-    contradictionEvidence.push(`Low/Medium Probability (${layer1.originalProbability}% < 78.0%): Rejected under strict Elite High-Probability-Only winning discipline.`);
+  if (layer1.originalProbability < 85.0) {
+    contradictionEvidence.push(`Low/Medium Probability (${layer1.originalProbability}% < 85.0%): Rejected under strict Elite High-Probability-Only winning discipline.`);
   }
-  if (topPick.odds && typeof topPick.odds === 'number' && topPick.odds < 1.25) {
-    contradictionEvidence.push('Retail Odds Trap: Price below 1.25 creates extreme asymmetric negative expectation on draw scenarios.');
+  if (topPick.odds && typeof topPick.odds === 'number' && (topPick.odds < 1.05 || ((layer1.originalProbability / 100) * topPick.odds) < 0.96)) {
+    contradictionEvidence.push('Retail Odds Trap: Price creates negative expected utility relative to calibrated probability.');
   }
 
   let contradictionLevel = 'NONE';
@@ -602,7 +602,7 @@ export function auditFixturePrediction(fixture) {
   // LAYER 16 — CONFIDENCE ENGINE (Separate Model Probability vs Analytical Confidence)
   // --------------------------------------------------------------------------
   let analyticalConfidence = 'HIGH';
-  if (layer1.originalProbability < 78.0 || dataQualityGrade === 'LOW' || dataQualityGrade === 'INSUFFICIENT' || contradictionLevel === 'SEVERE') {
+  if (layer1.originalProbability < 85.0 || dataQualityGrade === 'LOW' || dataQualityGrade === 'INSUFFICIENT' || contradictionLevel === 'SEVERE') {
     analyticalConfidence = 'LOW';
   } else if (contradictionLevel === 'HIGH' || consensusGrade === 'HIGH DISAGREEMENT' || isDerby) {
     analyticalConfidence = 'LOW';
@@ -626,7 +626,7 @@ export function auditFixturePrediction(fixture) {
   let finalVerdict = '🟢 CONFIRMED';
   let verdictCode = 'CONFIRMED';
 
-  if (layer1.originalProbability < 78.0 || contradictionLevel === 'SEVERE' || dataQualityGrade === 'INSUFFICIENT' || (contradictionLevel === 'HIGH' && isDerby) || modelAgreement < 74) {
+  if (layer1.originalProbability < 85.0 || contradictionLevel === 'SEVERE' || dataQualityGrade === 'INSUFFICIENT' || (contradictionLevel === 'HIGH' && isDerby) || modelAgreement < 74) {
     finalVerdict = '🔴 NO BET';
     verdictCode = 'NO_BET';
   } else if (contradictionLevel === 'HIGH' || analyticalConfidence === 'LOW' || consensusGrade === 'HIGH DISAGREEMENT') {

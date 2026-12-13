@@ -7,7 +7,7 @@ import {
 
 export const RealityCheckView: React.FC = () => {
   const [legs, setLegs] = useState<number>(5);
-  const [avgProb, setAvgProb] = useState<number>(80);
+  const [avgProb, setAvgProb] = useState<number>(86);
   const [avgOdds, setAvgOdds] = useState<number>(1.45);
   const [openBlindspot, setOpenBlindspot] = useState<number | null>(0);
 
@@ -59,7 +59,7 @@ export const RealityCheckView: React.FC = () => {
         </div>
         <h1 className="fb-page-title">Reality Check &amp; Ruin Calculator</h1>
         <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
-          Expose hidden compounding margins that drain accumulators and simulate true survival rates alongside our strict &ge; 78.0% high-probability selection floor.
+          Expose hidden compounding margins that drain accumulators and simulate true survival rates alongside our strict &ge; 85.0% high-probability selection floor.
         </p>
       </div>
 
