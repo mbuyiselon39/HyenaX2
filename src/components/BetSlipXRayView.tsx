@@ -7,20 +7,14 @@ import { Scan } from 'lucide-react';
 
 export const BetSlipXRayView: React.FC = () => {
   const { addToast } = useApp();
-  const [slipCode, setSlipCode] = useState<string>('HW-8942-NDLELA');
+  const [slipText, setSlipText] = useState<string>('');
   const [bookmakerHint, setBookmakerHint] = useState<string>('auto');
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [analysisResult, setAnalysisResult] = useState<any>(null);
 
-  const presets = [
-    { label: 'Hollywoodbets (6 Legs)', code: 'HW-8942-NDLELA', bookmaker: 'hollywoodbets' },
-    { label: 'Betway Gold Ticket (3 Legs)', code: 'BW-7731-GOLD', bookmaker: 'betway' },
-    { label: 'EasyBet High Conviction (5 Legs)', code: 'EB-3310-SAFE', bookmaker: 'easybet' },
-  ];
-
   const handleAnalyze = async () => {
-    if (!slipCode.trim()) {
-      addToast('Input Required', 'Please enter a Bet Slip Code or paste bet slip text', 'warning');
+    if (!slipText.trim()) {
+      addToast('Input Required', 'Please paste one or more match lines to analyze', 'warning');
       return;
     }
     setIsAnalyzing(true);
@@ -29,22 +23,23 @@ export const BetSlipXRayView: React.FC = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          input: slipCode,
+          input: slipText,
           bookmakerHint: bookmakerHint === 'auto' ? undefined : bookmakerHint
         })
       });
 
-      if (res.ok && res.data) {
+      if (res.ok && res.data && !res.data.error) {
         setAnalysisResult(res.data);
         addToast('X-Ray Complete', `Parsed ${res.data.legs?.length || 0} legs with full probability audit`, 'success');
       } else {
         const xray = new BetSlipXRayEngine();
-        const localData = xray.parseBetSlip(slipCode, bookmakerHint === 'auto' ? 'auto' : bookmakerHint);
+        const localData = xray.parseBetSlip(slipText, bookmakerHint === 'auto' ? 'auto' : bookmakerHint);
         if (localData && !localData.error) {
           setAnalysisResult(localData);
-          addToast('X-Ray Complete', `Parsed ${localData.legs?.length || 0} legs via Quantitative X-Ray Engine`, 'success');
+          addToast('X-Ray Complete', `Parsed ${localData.legs?.length || 0} legs from pasted text`, 'success');
         } else {
-          addToast('X-Ray Failed', localData?.error || res.error || 'Failed to parse bet slip code', 'error');
+          setAnalysisResult(null);
+          addToast('Could Not Parse Slip', localData?.error || res.data?.error || res.error || 'Paste one match per line (e.g. "Arsenal vs Chelsea — 1X @1.35").', 'warning');
         }
       }
     } catch (e: any) {
@@ -71,47 +66,27 @@ export const BetSlipXRayView: React.FC = () => {
           <span>·</span>
           <span>Bookmaker Margin &amp; Survival Audit</span>
         </div>
-        <h1 className="fb-page-title">Bet Slip Code X-Ray</h1>
+        <h1 className="fb-page-title">Bet Slip X-Ray</h1>
         <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
-          Enter booking codes or paste multi-line bet slip text from Hollywoodbets, Betway, or EasyBet. We de-vig each selection, isolate Dixon-Coles expectation, and flag legs below the 85.0% safety threshold.
+          Paste your actual multi-line match selections below. Each leg is de-vigged honestly using your entered odds and flagged whenever implied survival falls below the 85.0% safety threshold.
         </p>
       </div>
 
-      {/* Input & Presets */}
+      {/* Pasted Match Input */}
       <div className="card p-4 sm:p-6 space-y-4">
         <div className="space-y-2">
-          <div className="fb-label">Quick Test Presets</div>
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap">
-            {presets.map(p => (
-              <button
-                key={p.code}
-                onClick={() => {
-                  setSlipCode(p.code);
-                  setBookmakerHint(p.bookmaker);
-                }}
-                className={`chip shrink-0 min-h-[38px] sm:min-h-0 px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                  slipCode === p.code ? 'active' : ''
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-2">
           <label className="fb-label block">
-            Bet Slip Booking Code or Pasted Multi-Line Slip Text
+            Paste Match Lines (one match per line, optional market &amp; odds)
           </label>
           <div className="flex flex-col gap-3">
             <textarea
-              rows={3}
-              value={slipCode}
-              onChange={(e) => setSlipCode(e.target.value)}
+              rows={5}
+              value={slipText}
+              onChange={(e) => setSlipText(e.target.value)}
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') handleAnalyze();
               }}
-              placeholder={"e.g. HW-8942-NDLELA or paste multi-line matches:\nArsenal vs Chelsea\n1.85"}
+              placeholder={"Arsenal vs Chelsea — 1X @1.35\nLiverpool vs Everton — Over 1.5 @1.22\nReal Madrid vs Sevilla\n1.40"}
               className="fieldbook-input w-full font-mono text-xs resize-y"
             />
 
@@ -120,21 +95,35 @@ export const BetSlipXRayView: React.FC = () => {
                 value={bookmakerHint}
                 onChange={(e) => setBookmakerHint(e.target.value)}
                 className="fieldbook-input w-full sm:w-auto text-xs font-semibold"
+                aria-label="Select bookmaker label"
               >
-                <option value="auto">Auto-Detect Bookmaker</option>
+                <option value="auto">Auto-Label Slip</option>
                 <option value="hollywoodbets">Hollywoodbets</option>
                 <option value="betway">Betway</option>
                 <option value="easybet">EasyBet</option>
               </select>
 
-              <button
-                onClick={handleAnalyze}
-                disabled={isAnalyzing}
-                className="button w-full sm:w-auto"
-              >
-                <Scan className="w-4 h-4" />
-                <span>{isAnalyzing ? 'Scanning...' : 'X-Ray Slip'}</span>
-              </button>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                {slipText.trim() && (
+                  <button
+                    onClick={() => {
+                      setSlipText('');
+                      setAnalysisResult(null);
+                    }}
+                    className="btn-secondary flex-1 sm:flex-none"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  onClick={handleAnalyze}
+                  disabled={isAnalyzing}
+                  className="button flex-1 sm:flex-none"
+                >
+                  <Scan className="w-4 h-4" />
+                  <span>{isAnalyzing ? 'Scanning...' : 'X-Ray Slip'}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

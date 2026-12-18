@@ -65,7 +65,7 @@ export const GeminiChatModal: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-label="HyenaX Quantitative Oracle"
-        className="w-full max-w-2xl bg-[var(--surface)] border-t sm:border border-[var(--border)] rounded-t-2xl sm:rounded-[var(--radius-md)] h-[92dvh] sm:h-[85vh] sm:max-h-[750px] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom-sheet sm:zoom-in-95"
+        className="modal-landscape-fit w-full max-w-2xl bg-[var(--surface)] border-t sm:border border-[var(--border)] rounded-t-2xl sm:rounded-[var(--radius-md)] h-[92dvh] sm:h-[88dvh] sm:max-h-[750px] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom-sheet sm:zoom-in-95 pb-safe"
       >
         {/* Mobile Drag Handle */}
         <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-[var(--surface-alt)] shrink-0">

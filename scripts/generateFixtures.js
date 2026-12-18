@@ -5058,40 +5058,160 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
   const seenMatches = new Set();
   const seenByLeagueDate = new Map(); // `${leagueId}|${matchDate}` -> Array<{ hTokens, aTokens, coreH, coreA }>
 
-  const stopTokenRe = /^(fc|sc|ac|cf|sv|fk|sk|nk|gnk|ks|bsc|vfb|vfl|tsg|fsv|rb|ogc|osc|aj|us|ss|uc|ud|cd|ca|rc|rcd|rv|tv|bv|united|city|town|rovers|albion|wanderers|hotspur|athletic|atletico|real|sporting|club|deportivo|olympique|stade|racing|borussia|eintracht|dynamo|lokomotiv|spartak|inter|internazionale|team|women|ladies|femenino|femeni|frauen|femminile|al|el|de|la|del|los|las|san|st|1|04|05|07|09|1899|1907|1909|1913)$/;
-  const extractTeamSig = (name = '') => {
-    const clean = String(name)
+  const TEAM_ALIAS_RE = [
+    [/\b(fc\s*)?internazionale(\s*milano)?\b/g, 'inter milan'],
+    [/\binter\s+d\s*escaldes\b/g, 'inter escaldes'],
+    [/\bstvv\b/g, 'sint truidense'],
+    [/\bagf\b/g, 'aarhus'],
+    [/\bhearts\b/g, 'heart midlothian'],
+    [/\bcrvena\s+zvezda\b/g, 'red star belgrade'],
+    [/\bwolves\b/g, 'wolverhampton wanderers'],
+    [/\bqpr\b/g, 'queens park rangers'],
+    [/\bhamburger\b/g, 'hamburg'],
+    [/\berzurumspor\b/g, 'erzurum'],
+    [/\berzurum\s+bb\b/g, 'erzurum'],
+    [/\bman\s+utd\b/g, 'manchester united'],
+    [/\bman\s+city\b/g, 'manchester city'],
+    [/\bpsg\b/g, 'paris saint germain'],
+    [/\bspurs\b/g, 'tottenham hotspur'],
+    [/\bnott'?m\s+forest\b/g, 'nottingham forest'],
+    [/\bsheff\s+utd\b/g, 'sheffield united'],
+    [/\bsheff\s+wed\b/g, 'sheffield wednesday'],
+    [/\bwest\s+brom\b/g, 'west bromwich albion'],
+    [/\bbrighton\b/g, 'brighton hove albion'],
+    [/\bgladbach\b/g, 'monchengladbach'],
+    [/\bkoln\b/g, 'cologne'],
+    [/\bmunchen\b/g, 'munich'],
+    [/\bathletic\s+club\s+bilbao\b/g, 'athletic bilbao'],
+    [/\bdeportivo\s+a?\s*coruna\b/g, 'deportivo coruna'],
+    [/\bswansea\s+city\b/g, 'swansea'],
+    [/\bpafos\s+fc\b/g, 'pafos'],
+    [/\bmaccabi\s+tlv\b/g, 'maccabi tel aviv'],
+    [/\bbarca\b/g, 'barcelona'],
+    [/\bjuve\b/g, 'juventus'],
+    [/\boh\s+leuven\b/g, 'oud heverlee leuven'],
+    [/^deportivo$/g, 'deportivo coruna'],
+    [/^athletic\s+club$/g, 'athletic bilbao']
+  ];
+
+  const stopTokenRe = /^(fc|sc|ac|cf|sv|fk|sk|nk|gnk|ks|bsc|vfb|vfl|tsg|fsv|rb|ogc|osc|aj|us|ss|uc|ud|cd|ca|rc|rcd|rv|tv|bv|afc|cfc|united|city|town|rovers|albion|wanderers|hotspur|athletic|atletico|real|sporting|club|deportivo|olympique|stade|racing|borussia|eintracht|dynamo|lokomotiv|spartak|team|women|ladies|femenino|femeni|frauen|femminile|al|el|de|la|del|los|las|san|st|of|1|04|05|07|09|1899|1907|1909|1913)$/;
+  const qualifierTokenRe = /\b(u19|u20|u21|u23|jong|reserves|ii|b|women|ladies|femenino|femeni|frauen|femminile)\b/i;
+
+  const normalizeAliasStr = (name = '') => {
+    let clean = String(name)
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
+      .replace(/['’`.]/g, ' ')
       .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim();
-    const rawTokens = clean.split(/\s+/).filter(Boolean);
+    for (const [re, rep] of TEAM_ALIAS_RE) {
+      clean = clean.replace(re, rep);
+    }
+    return clean.replace(/\s+/g, ' ').trim();
+  };
+
+  const extractTeamSig = (name = '') => {
+    const aliased = normalizeAliasStr(name);
+    const rawTokens = aliased.split(/\s+/).filter(Boolean);
     const sigTokens = rawTokens.filter(t => t.length >= 2 && !stopTokenRe.test(t));
     const finalTokens = sigTokens.length ? sigTokens : rawTokens;
+    const core = finalTokens.join(' ');
+    const compact = core.replace(/\s+/g, '');
+    const acronym = finalTokens.length >= 2 ? finalTokens.map(t => t[0]).join('') : '';
+    const qual = (aliased.match(qualifierTokenRe) || [])[1] || '';
     return {
-      core: finalTokens.join(' '),
+      core,
+      compact,
+      acronym,
+      qual,
       tokens: new Set(finalTokens)
     };
   };
 
-  const registerOrCheckDup = (leagueId, matchDate, rawHome, rawAway) => {
-    const normKey = `${leagueId}-${normalizeTeamName(rawHome)}-${normalizeTeamName(rawAway)}-${matchDate}`;
-    if (seenMatches.has(normKey)) return true;
-    const hSig = extractTeamSig(rawHome);
-    const aSig = extractTeamSig(rawAway);
-    const bucketKey = `${leagueId}|${matchDate}`;
-    const existingList = seenByLeagueDate.get(bucketKey) || [];
-    for (const prev of existingList) {
-      if (prev.coreH === hSig.core && prev.coreA === aSig.core) return true;
-      const hOverlap = [...hSig.tokens].some(t => (t.length >= 4 || hSig.tokens.size === 1) && prev.hTokens.has(t));
-      const aOverlap = [...aSig.tokens].some(t => (t.length >= 4 || aSig.tokens.size === 1) && prev.aTokens.has(t));
-      if (hOverlap && aOverlap) return true;
+  const teamsLikelySame = (a, b) => {
+    if (a.qual !== b.qual) return false;
+    if (!a.core || !b.core) return false;
+    if (a.core === b.core || a.compact === b.compact) return true;
+    if (a.compact.length >= 5 && b.compact.length >= 5 && (a.compact.includes(b.compact) || b.compact.includes(a.compact))) return true;
+    if (a.acronym && a.acronym === b.compact) return true;
+    if (b.acronym && b.acronym === a.compact) return true;
+    const sharedStrong = [...a.tokens].some(t => (t.length >= 5 && b.tokens.has(t)));
+    if (sharedStrong && (a.tokens.size === 1 || b.tokens.size === 1)) return true;
+    // Handle stem pairs like milan/milano or hamburg/hamburger (diff <= 2 chars at tail)
+    if (a.tokens.size === 1 && b.tokens.size === 1 && a.compact.length >= 5 && b.compact.length >= 5) {
+      const shortC = a.compact.length <= b.compact.length ? a.compact : b.compact;
+      const longC = a.compact.length > b.compact.length ? a.compact : b.compact;
+      if (longC.startsWith(shortC) && longC.length - shortC.length <= 2) return true;
     }
-    seenMatches.add(normKey);
-    existingList.push({ hTokens: hSig.tokens, aTokens: aSig.tokens, coreH: hSig.core, coreA: aSig.core });
-    seenByLeagueDate.set(bucketKey, existingList);
     return false;
+  };
+
+  const findAndMergeDuplicate = ({ lg, matchDate, kickoffDate, rawHomeName, rawAwayName, homeComp, awayComp, venueName, matchStatus, score, finalScore, feedSourceTag, excludeEntry = null }) => {
+    const normKey = `${lg.id}-${normalizeAliasStr(rawHomeName)}-${normalizeAliasStr(rawAwayName)}-${matchDate}`;
+    const hSig = extractTeamSig(rawHomeName);
+    const aSig = extractTeamSig(rawAwayName);
+    const kMs = kickoffDate.getTime();
+    const existingList = seenByLeagueDate.get(lg.id) || [];
+
+    const mergeInto = (prevRec) => {
+      const m = prevRec.rec;
+      if (!m) return;
+      if (!m.home.logo && homeComp?.team?.logo) m.home.logo = homeComp.team.logo;
+      if (!m.away.logo && awayComp?.team?.logo) m.away.logo = awayComp.team.logo;
+      if (!m.home.short && homeComp?.team?.abbreviation) m.home.short = homeComp.team.abbreviation;
+      if (!m.away.short && awayComp?.team?.abbreviation) m.away.short = awayComp.team.abbreviation;
+      if (!m.venue && venueName) m.venue = venueName;
+      if (matchStatus === 'FINISHED' && m.matchStatus !== 'FINISHED' && score) {
+        m.matchStatus = 'FINISHED';
+        m.score = score;
+        m.finalScore = finalScore || `${score.home}-${score.away}`;
+        if (m.topPick) {
+          m.topPick.result = settlePredictionResult(m.topPick, score, m.home.name, m.away.name);
+        }
+      } else if (matchStatus === 'IN_PLAY' && m.matchStatus === 'TIMED' && score) {
+        m.matchStatus = 'IN_PLAY';
+        m.score = score;
+        m.finalScore = finalScore || `${score.home}-${score.away}`;
+      }
+      if (m.dataQuality && feedSourceTag && !m.dataQuality.includes('MERGED')) {
+        m.dataQuality = `${m.dataQuality} · MERGED`;
+      }
+    };
+
+    for (const prev of existingList) {
+      if (excludeEntry && prev === excludeEntry) continue;
+      const timeDiffMin = Math.abs(kMs - prev.kMs) / 60000;
+      if (timeDiffMin > 360) continue; // within 6h handles UTC/SAST midnight boundary
+      const homeSame = teamsLikelySame(hSig, prev.hSig);
+      const awaySame = teamsLikelySame(aSig, prev.aSig);
+      if (homeSame && awaySame) {
+        mergeInto(prev);
+        return true;
+      }
+      // Exact same league + kickoff minute (±10 min): one club cannot play two matches at once
+      if (timeDiffMin <= 10 && (homeSame || awaySame)) {
+        const otherA = homeSame ? aSig : hSig;
+        const otherB = homeSame ? prev.aSig : prev.hSig;
+        const weakOther =
+          otherA.qual === otherB.qual && (
+            teamsLikelySame(otherA, otherB) ||
+            (otherA.compact.length >= 3 && otherB.compact.length >= 3 && otherA.compact.slice(0, 3) === otherB.compact.slice(0, 3))
+          );
+        if (weakOther) {
+          mergeInto(prev);
+          return true;
+        }
+      }
+    }
+
+    if (seenMatches.has(normKey)) return true;
+    seenMatches.add(normKey);
+    const entry = { hSig, aSig, kMs, rec: null };
+    existingList.push(entry);
+    seenByLeagueDate.set(lg.id, existingList);
+    return entry;
   };
 
   const buildNormalizedMatchRecord = ({
@@ -5117,10 +5237,30 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
     const matchDate = rsaInfo.matchDate;
     const kickoffTime = rsaInfo.kickoffTime;
 
-    if (registerOrCheckDup(lg.id, matchDate, rawHomeName, rawAwayName)) return null;
+    const dedupEntry = findAndMergeDuplicate({
+      lg, matchDate, kickoffDate, rawHomeName, rawAwayName,
+      homeComp, awayComp, venueName, matchStatus, score, finalScore, feedSourceTag
+    });
+    if (dedupEntry === true) return null;
 
     const home = getTeamObj(lg.id, rawHomeName, homeComp, standingsMap);
     const away = getTeamObj(lg.id, rawAwayName, awayComp, standingsMap);
+
+    // Secondary dedupe check on canonicalized team names (catches cases where raw feed names differed like 'Athletic Club' vs 'Athletic Bilbao')
+    if (home.name !== rawHomeName || away.name !== rawAwayName) {
+      const canonDup = findAndMergeDuplicate({
+        lg, matchDate, kickoffDate,
+        rawHomeName: home.name, rawAwayName: away.name,
+        homeComp, awayComp, venueName, matchStatus, score, finalScore, feedSourceTag,
+        excludeEntry: dedupEntry
+      });
+      if (canonDup === true) return null;
+      if (canonDup && typeof canonDup === 'object' && dedupEntry && typeof dedupEntry === 'object') {
+        canonDup.rec = null;
+        // Reuse the latest entry pointer
+        dedupEntry.canon = canonDup;
+      }
+    }
 
     const homeInitial = homeComp?.team?.abbreviation || home.short || rawHomeName.slice(0, 3).toUpperCase();
     const awayInitial = awayComp?.team?.abbreviation || away.short || rawAwayName.slice(0, 3).toUpperCase();
@@ -5175,7 +5315,7 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
 
     const matchId = `${lg.id}-${sourceEventId || matchDate + '-' + normalizeTeamName(home.name) + '-' + normalizeTeamName(away.name)}`;
 
-    return {
+    const builtRec = {
       id: matchId,
       league: {
         id: lg.id,
@@ -5205,8 +5345,6 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
         isValueBet: topPick.isValueBet,
         odds: topPick.odds,
         sixPassVerified: true,
-        modelsActive: 36,
-        playerGranularVerified: true,
         result: topPickResult
       } : null,
       probabilityIndex: topPick ? topPick.probability : 0,
@@ -5218,6 +5356,11 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
       isTradeableOnSABooks: SA_TRADEABLE_LEAGUES.has(lg.id),
       ...telePayload
     };
+    if (dedupEntry && typeof dedupEntry === 'object') {
+      dedupEntry.rec = builtRec;
+      if (dedupEntry.canon) dedupEntry.canon.rec = builtRec;
+    }
+    return builtRec;
   };
 
   for (const { lg, e } of eventsMap.values()) {
@@ -5681,6 +5824,12 @@ function settlePredictionResult(pick, score, homeName = '', awayName = '') {
     const rngMatch = sel.match(/(\d+)-(\d+)/);
     if (rngMatch) return (teamTarget >= Number(rngMatch[1]) && teamTarget <= Number(rngMatch[2])) ? 'WON' : 'LOST';
     if (/4\+/.test(sel)) return teamTarget >= 4 ? 'WON' : 'LOST';
+  } else if (mkt === '1st-Half Totals' || mkt === '2nd-Half Totals') {
+    // Purely deterministic bounds from FT score (never guesses when HT score is unknown)
+    const un = sel.match(/Under\s+(\d+\.5)/i);
+    if (un && tot < parseFloat(un[1])) return 'WON';
+    const ov = sel.match(/Over\s+(\d+\.5)/i);
+    if (ov && tot < parseFloat(ov[1])) return 'LOST';
   } else if (/corner/i.test(mkt) && score.corners && score.corners.home !== undefined && score.corners.away !== undefined) {
     const ch = Number(score.corners.home);
     const ca = Number(score.corners.away);
@@ -5772,25 +5921,65 @@ export function optimizeFixturesPayload(fixturesData) {
       m.predictions = m.predictions.slice(0, 36).map(p => {
         const cleanP = { ...p };
         delete cleanP.deepVetting;
+        delete cleanP.safetyChecksPassed;
+        delete cleanP.verifierPenalty;
+        delete cleanP.verifierBonus;
+        delete cleanP.playerGranularVerified;
+        delete cleanP.modelsActive;
+        if (Array.isArray(cleanP.disqualifications) && cleanP.disqualifications.length === 0) {
+          delete cleanP.disqualifications;
+        }
         return cleanP;
       });
     }
-    if (!cov.hasCorners && m.cornerVolatilityProfile) {
-      m.cornerVolatilityProfile.cornersSupported = false;
-      m.cornerVolatilityProfile.teamCornerProjections = null;
+    if (m.topPick) {
+      delete m.topPick.safetyChecksPassed;
+      delete m.topPick.verifierPenalty;
+      delete m.topPick.verifierBonus;
+      delete m.topPick.playerGranularVerified;
+      delete m.topPick.modelsActive;
+      if (Array.isArray(m.topPick.disqualifications) && m.topPick.disqualifications.length === 0) {
+        delete m.topPick.disqualifications;
+      }
     }
-    if (!cov.hasEarlyTimeSegments && m.timeSegmentProfile) {
-      m.timeSegmentProfile.first10MinModel = null;
-      m.timeSegmentProfile.first15MinModel = null;
-      m.timeSegmentProfile.firstGoalIntervalModel = null;
+    if (!cov.hasCorners || !m.cornerVolatilityProfile?.teamCornerProjections) {
+      m.cornerVolatilityProfile = { cornersSupported: false, teamCornerProjections: null };
     }
-    if (!cov.hasTotalShots && m.shootingMetricsProfile) {
-      m.shootingMetricsProfile.shotsSupported = false;
-      m.shootingMetricsProfile.matchTotalShotsExp = null;
-      m.shootingMetricsProfile.matchShotLines = null;
+    if (!cov.hasEarlyTimeSegments || (!m.timeSegmentProfile?.first10MinModel && !m.timeSegmentProfile?.first15MinModel)) {
+      m.timeSegmentProfile = {
+        highestScoringHalfExpectation: m.timeSegmentProfile?.highestScoringHalfExpectation || '2ND_HALF',
+        first10MinModel: null,
+        first15MinModel: null,
+        firstGoalIntervalModel: null
+      };
+    }
+    if (!cov.hasTotalShots || !m.shootingMetricsProfile?.matchTotalShotsExp) {
+      m.shootingMetricsProfile = { shotsSupported: false, matchTotalShotsExp: null, matchShotLines: null };
+    }
+    if (m.situationalFactors?.goalDueDiligence) {
+      const g = m.situationalFactors.goalDueDiligence;
+      m.situationalFactors.goalDueDiligence = {
+        verdict: g.verdict,
+        verdictReason: g.verdictReason,
+        deadlockRisk: Boolean(g.deadlockRisk),
+        pZeroZeroPct: g.pZeroZeroPct,
+        pAwayOver05Pct: g.pAwayOver05Pct,
+        allowOver15: Boolean(g.allowOver15),
+        allowOver25: Boolean(g.allowOver25),
+        allowMatchUnder15: Boolean(g.allowMatchUnder15),
+        allowMatchUnder25: Boolean(g.allowMatchUnder25),
+        allowHomeOver05: Boolean(g.allowHomeOver05),
+        allowHomeOver15: Boolean(g.allowHomeOver15),
+        allowHomeUnder15: Boolean(g.allowHomeUnder15),
+        allowHomeUnder25: Boolean(g.allowHomeUnder25),
+        allowAwayOver05: Boolean(g.allowAwayOver05),
+        allowAwayOver15: Boolean(g.allowAwayOver15),
+        allowAwayUnder15: Boolean(g.allowAwayUnder15),
+        allowAwayUnder25: Boolean(g.allowAwayUnder25)
+      };
     }
 
-    // Strip redundant/unused bloat so all worldwide scheduled fixtures fit cleanly under Cloudflare's 24MB file guardrail
+    // Strip redundant/unused bloat so mobile load stays fast and under Cloudflare's 24MB file guardrail
     delete m.tacticalProfiles;
     delete m.multiLayerVerification;
     delete m.contextAudit;
@@ -5802,6 +5991,29 @@ export function optimizeFixturesPayload(fixturesData) {
     delete m.playerPropAnalytics;
     if (m.tacticalFeeds?.ppdaPressing) {
       m.tacticalFeeds = { ppdaPressing: m.tacticalFeeds.ppdaPressing };
+    }
+    if (m.refereeReport) {
+      m.refereeReport = {
+        name: m.refereeReport.name,
+        avgYellows: m.refereeReport.avgYellows,
+        strictness: m.refereeReport.strictness,
+        isConfirmed: Boolean(m.refereeReport.isConfirmed)
+      };
+    }
+    if (m.playerGranular) {
+      m.playerGranular = {
+        home: {
+          strikerNpxg90: m.playerGranular.home?.strikerNpxg90 ?? 0.4,
+          spineAvailabilityPct: m.playerGranular.home?.spineAvailabilityPct,
+          shotConversionPct: m.playerGranular.home?.shotConversionPct
+        },
+        away: {
+          spineAvailabilityPct: m.playerGranular.away?.spineAvailabilityPct,
+          shotConversionPct: m.playerGranular.away?.shotConversionPct
+        },
+        playerMicroEdgeHomePct: m.playerGranular.playerMicroEdgeHomePct,
+        summary: m.playerGranular.summary
+      };
     }
     if (m.h2h) {
       delete m.h2h.rawRecent;
@@ -5819,7 +6031,7 @@ export function optimizeFixturesPayload(fixturesData) {
         syndicateAgreementPct: m.thirdPartySyndicate.syndicateAgreementPct,
         certaintyScore: m.thirdPartySyndicate.certaintyScore,
         mostFrequentScore: m.thirdPartySyndicate.mostFrequentScore,
-        predictions: m.thirdPartySyndicate.predictions.slice(0, 8).map(p => ({
+        predictions: m.thirdPartySyndicate.predictions.slice(0, 5).map(p => ({
           sourceName: p.sourceName,
           pick: p.pick,
           confidencePct: p.confidencePct,
@@ -5828,14 +6040,34 @@ export function optimizeFixturesPayload(fixturesData) {
       };
     }
     if (m.strictVetting) {
-      delete m.strictVetting.multiLayerVerification;
-      delete m.strictVetting.noGoViolations;
+      m.strictVetting = {
+        isFullyQualified: Boolean(m.strictVetting.isFullyQualified),
+        probability: m.strictVetting.probability,
+        odds: m.strictVetting.odds,
+        modelAgreementScore: m.strictVetting.modelAgreementScore,
+        safetyTier: m.strictVetting.safetyTier,
+        safetyBadge: m.strictVetting.safetyBadge
+      };
     }
     if (m.beastMeta) {
       delete m.beastMeta.hybridLayer;
       delete m.beastMeta.kellyRiskAllocation;
       delete m.beastMeta.shinMethod;
       delete m.beastMeta.systemProtection;
+      if (m.beastMeta.bayesianDynamicUpdate) {
+        const bdu = m.beastMeta.bayesianDynamicUpdate;
+        m.beastMeta.bayesianDynamicUpdate = {
+          priorElo: bdu.priorElo,
+          posteriorElo: bdu.posteriorElo,
+          eloAdjustmentDelta: bdu.eloAdjustmentDelta,
+          shieldVerdict: bdu.shieldVerdict
+        };
+      }
+      if (m.beastMeta.derbyInfo) {
+        m.beastMeta.derbyInfo = m.beastMeta.derbyInfo.isDerby
+          ? { isDerby: true, derbyName: m.beastMeta.derbyInfo.derbyName || 'Regional Derby' }
+          : { isDerby: false };
+      }
       if (m.beastMeta.outlierFilters) {
         m.beastMeta.outlierFilters = { rosterIntegrity: Boolean(m.beastMeta.outlierFilters.rosterIntegrity) };
       }
@@ -5871,9 +6103,10 @@ export function optimizeFixturesPayload(fixturesData) {
         verifiedTopPick: safeVerifiedPick ? {
           market: safeVerifiedPick.market,
           selection: safeVerifiedPick.selection,
+          marketCategory: safeVerifiedPick.marketCategory,
           probability: safeVerifiedPick.probability,
           odds: safeVerifiedPick.odds,
-          verifierScore: safeVerifiedPick.verifierScore ?? m.engineVerifier.verifierScore
+          sixPassVerified: true
         } : null
       };
     }

@@ -45,7 +45,7 @@ export const MatchDrawer: React.FC = () => {
     accumulatorLegs
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'ensemble' | 'layer18' | 'h2h' | 'predictions' | 'syndicate' | 'ai'>('ensemble');
+  const [activeTab, setActiveTab] = useState<'predictions' | 'ensemble' | 'layer18' | 'h2h' | 'syndicate' | 'ai'>('predictions');
   const [aiReport, setAiReport] = useState<string>('');
   const [aiSources, setAiSources] = useState<Array<{ title: string; uri: string }>>([]);
   const [aiError, setAiError] = useState<string>('');
@@ -56,7 +56,7 @@ export const MatchDrawer: React.FC = () => {
   const [marketSubFilter, setMarketSubFilter] = useState<'ALL' | 'CORE' | 'GOALS_COMBOS' | 'HALVES_TIMING' | 'BOOKINGS_SCORERS' | 'CORNERS'>('ALL');
 
   useEffect(() => {
-    setActiveTab('ensemble');
+    setActiveTab('predictions');
     setMarketSubFilter('ALL');
     setAiReport('');
     setAiSources([]);
@@ -231,7 +231,7 @@ export const MatchDrawer: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-label={`${m.home.name} vs ${m.away.name} match analysis`}
-        className="w-full sm:max-w-2xl bg-[var(--surface)] border-t sm:border-t-0 sm:border-l border-[var(--border)] h-[92dvh] sm:h-full rounded-t-2xl sm:rounded-none overflow-y-auto overscroll-contain flex flex-col shadow-xl animate-in slide-in-from-bottom-sheet sm:slide-in-from-right pb-safe"
+        className="drawer-landscape-scroll w-full sm:max-w-2xl bg-[var(--surface)] border-t sm:border-t-0 sm:border-l border-[var(--border)] h-[92dvh] sm:h-[100dvh] rounded-t-2xl sm:rounded-none overflow-y-auto overscroll-contain flex flex-col shadow-xl animate-in slide-in-from-bottom-sheet sm:slide-in-from-right pb-safe"
       >
         {/* Mobile Drag Handle */}
         <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-[var(--surface)] shrink-0">
@@ -239,7 +239,7 @@ export const MatchDrawer: React.FC = () => {
         </div>
 
         {/* Drawer Header */}
-        <div className="sticky top-0 z-20 bg-[var(--surface)] px-4 py-3 sm:p-5 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
+        <div className="drawer-sticky-header main-safe-x sticky top-0 z-20 bg-[var(--surface)] py-3 sm:p-5 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-lg shrink-0">{m.league.flag}</span>
             <span className="font-bold text-sm text-[var(--text)] truncate">
@@ -329,10 +329,10 @@ export const MatchDrawer: React.FC = () => {
         {/* Drawer Tabs */}
         <div className="flex items-center gap-2 px-4 sm:px-5 py-2.5 border-b border-[var(--border)] overflow-x-auto no-scrollbar bg-[var(--surface)] shrink-0">
           {[
+            { id: 'predictions', label: `Verified Picks >= 85% (${highProbPreds.length})` },
             { id: 'ensemble', label: `${models.length || ens.totalModelsActive || 36}-Model Consensus` },
             { id: 'layer18', label: '6-Pass, Players & Physics' },
             { id: 'h2h', label: 'H2H & Form' },
-            { id: 'predictions', label: `High-Prob Markets (${highProbPreds.length})` },
             { id: 'syndicate', label: `Syndicate (${syndicatePredictions.length || 12})` },
             { id: 'ai', label: 'AI Scout' },
           ].map(tab => (

@@ -44,11 +44,14 @@ export const DailyTop20View: React.FC = () => {
     isSyncing,
     loadError,
     refreshFixtures,
-    dataSource
+    dataSource,
+    query,
+    setQuery
   } = useApp();
 
   const [marketFilter, setMarketFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('versatile');
+  const [showSettled, setShowSettled] = useState<boolean>(false);
 
   const marketOptions = [
     { id: 'all', label: 'All High-Probability Markets (>= 85%)' },
@@ -189,33 +192,74 @@ export const DailyTop20View: React.FC = () => {
       });
     });
 
+    const q = query.trim().toLowerCase();
+    const matched = q
+      ? candidates.filter(c =>
+          c.match.toLowerCase().includes(q) ||
+          (c.league?.name || '').toLowerCase().includes(q) ||
+          (c.league?.country || '').toLowerCase().includes(q) ||
+          c.market.toLowerCase().includes(q) ||
+          c.selection.toLowerCase().includes(q)
+        )
+      : candidates;
+
     if (sortBy === 'odds') {
-      candidates.sort((a, b) => b.odds - a.odds);
+      matched.sort((a, b) => b.odds - a.odds);
     } else if (sortBy === 'modelAgreement') {
-      candidates.sort((a, b) => b.modelAgreement - a.modelAgreement);
+      matched.sort((a, b) => b.modelAgreement - a.modelAgreement);
     } else if (sortBy === 'bankerScore') {
-      candidates.sort((a, b) => b.bankerScore - a.bankerScore);
+      matched.sort((a, b) => b.bankerScore - a.bankerScore);
     } else if (sortBy === 'versatile') {
-      candidates.sort((a, b) => getMarketVersatilityScore(b) - getMarketVersatilityScore(a));
+      matched.sort((a, b) => getMarketVersatilityScore(b) - getMarketVersatilityScore(a));
     } else {
-      candidates.sort((a, b) => b.probability - a.probability);
+      matched.sort((a, b) => b.probability - a.probability);
     }
 
-    const finalPicks: TopBankerPick[] = (marketFilter === 'all' && sortBy === 'versatile')
-      ? diversifyTopSelections(candidates, { limit: 20, maxPerBucket: 3, maxPassiveTotal: 2 })
-      : candidates.slice(0, 20);
+    const finalPicks: TopBankerPick[] = (marketFilter === 'all' && sortBy === 'versatile' && !q)
+      ? diversifyTopSelections(matched, { limit: 20, maxPerBucket: 3, maxPassiveTotal: 2 })
+      : matched.slice(0, 20);
 
     return finalPicks.map((c, idx) => ({
       ...c,
       rank: idx + 1,
       rankLabel: idx === 0 ? '#1 Top Surest Win' : idx === 1 ? '#2 Prime Lock' : idx === 2 ? '#3 Prime Lock' : `#${idx + 1} High-Prob Lock`
     }));
-  }, [fixtures, selectedDate, marketFilter, sortBy]);
+  }, [fixtures, selectedDate, marketFilter, sortBy, query]);
+
+  const activePicks = useMemo(() => filteredPicks.filter(p => !p.isFinished), [filteredPicks]);
+  const settledPicks = useMemo(() => filteredPicks.filter(p => p.isFinished), [filteredPicks]);
+  const settledExpanded = showSettled || (activePicks.length === 0 && settledPicks.length > 0);
 
   const avgProb = useMemo(() => {
     if (!filteredPicks.length) return 0;
     return +(filteredPicks.reduce((s, p) => s + p.probability, 0) / filteredPicks.length).toFixed(1);
   }, [filteredPicks]);
+
+  const dailyResultsSummary = useMemo(() => {
+    if (!fixtures.length || !selectedDate) return null;
+    const dayMatches = fixtures.filter(m => (m.matchDate || (m.kickoff ? m.kickoff.split('T')[0] : '')) === selectedDate);
+    let won = 0;
+    let lost = 0;
+    let voided = 0;
+    let pendingFinished = 0;
+    for (const m of dayMatches) {
+      if (m.matchStatus !== 'FINISHED' || !m.topPick) continue;
+      const res = String((m.topPick as any).result || '').toUpperCase();
+      if (res === 'WON') won++;
+      else if (res === 'LOST') lost++;
+      else if (res === 'VOID') voided++;
+      else pendingFinished++;
+    }
+    const decided = won + lost;
+    if (decided === 0 && voided === 0) return null;
+    return {
+      won,
+      lost,
+      voided,
+      pendingFinished,
+      winRate: decided > 0 ? +((won / decided) * 100).toFixed(1) : null
+    };
+  }, [fixtures, selectedDate]);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -262,6 +306,27 @@ export const DailyTop20View: React.FC = () => {
             <div className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">Incl. 5Dollar &amp; OpenLigaDB</div>
           </div>
         </div>
+
+        {dailyResultsSummary && (
+          <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center flex-wrap gap-2">
+              <span className="font-semibold text-[var(--text)]">Daily Results ({selectedDate}):</span>
+              <span className="badge badge-paid font-num">{dailyResultsSummary.won} Won</span>
+              <span className="badge badge-overdue font-num">{dailyResultsSummary.lost} Lost</span>
+              {dailyResultsSummary.voided > 0 && (
+                <span className="badge badge-due font-num">{dailyResultsSummary.voided} Void</span>
+              )}
+              {dailyResultsSummary.pendingFinished > 0 && (
+                <span className="text-[var(--text-muted)] font-num">· {dailyResultsSummary.pendingFinished} awaiting HT/corner data</span>
+              )}
+            </div>
+            {dailyResultsSummary.winRate !== null && (
+              <span className="font-num font-bold text-[var(--success)]">
+                {dailyResultsSummary.winRate}% Settled Win Rate
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {loadError && (
@@ -339,6 +404,22 @@ export const DailyTop20View: React.FC = () => {
         </div>
       </div>
 
+      {/* Active Header Search Indicator */}
+      {query.trim().length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-[var(--radius-sm)] border border-[var(--primary)]/40 bg-[var(--surface-alt)] text-xs">
+          <span className="text-[var(--text)]">
+            Showing Top 20 matches for <strong className="text-[var(--primary)]">&ldquo;{query.trim()}&rdquo;</strong> ({filteredPicks.length} found)
+          </span>
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            className="font-semibold text-[var(--primary)] hover:underline cursor-pointer"
+          >
+            Clear search
+          </button>
+        </div>
+      )}
+
       {/* Bankers Cards Grid */}
       {isSyncing && fixtures.length === 0 ? (
         <div className="card p-12 text-center text-sm text-[var(--text-muted)]">
@@ -349,143 +430,216 @@ export const DailyTop20View: React.FC = () => {
           <Calendar className="w-10 h-10 text-[var(--primary)] mx-auto" />
           <h3 className="fb-section-title">No High-Probability Picks Match Current Filter</h3>
           <p className="text-sm text-[var(--text-muted)] max-w-md mx-auto">
-            Low and medium probability selections (&lt; 85.0%) are hidden to protect accuracy. Select another date or reset the market filter.
+            Low and medium probability selections (&lt; 85.0%) are hidden to protect accuracy. Select another date or reset your search and market filters.
           </p>
-          {marketFilter !== 'all' && (
+          {(marketFilter !== 'all' || query.trim().length > 0) && (
             <button
-              onClick={() => setMarketFilter('all')}
+              onClick={() => {
+                setMarketFilter('all');
+                if (query.trim().length > 0) setQuery('');
+              }}
               className="button mx-auto"
             >
-              Show All High-Prob Markets
+              Reset Filters
             </button>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
-          {filteredPicks.map((pick) => {
-            const isAlreadyInAcca = accumulatorLegs.some(
-              l => l.matchId === pick.matchId && l.selection === pick.selection
-            );
+        <div className="space-y-4 sm:space-y-6">
+          {activePicks.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
+              {activePicks.map((pick) => {
+                const isAlreadyInAcca = accumulatorLegs.some(
+                  l => l.matchId === pick.matchId && l.selection === pick.selection
+                );
 
-            return (
-              <div
-                key={pick.id}
-                onClick={() => {
-                  setSelectedMatchId(pick.matchId);
-                  setDrawerOpen(true);
-                }}
-                className="card card-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5 sm:gap-4 cursor-pointer"
-              >
-                {/* Card Header */}
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5 sm:pb-3">
-                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-xs">
-                    <span className="font-bold text-[var(--primary)] shrink-0 font-num">
-                      {pick.rankLabel}
-                    </span>
-                    <span className="text-[var(--text-muted)]">·</span>
-                    <span className="text-[var(--text-muted)] truncate">
-                      {pick.league.flag} {pick.league.name}
-                    </span>
+                return (
+                  <div
+                    key={pick.id}
+                    onClick={() => {
+                      setSelectedMatchId(pick.matchId);
+                      setDrawerOpen(true);
+                    }}
+                    className="card card-interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5 sm:gap-4 cursor-pointer"
+                  >
+                    {/* Card Header */}
+                    <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5 sm:pb-3">
+                      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-xs">
+                        <span className="font-bold text-[var(--primary)] shrink-0 font-num">
+                          {pick.rankLabel}
+                        </span>
+                        <span className="text-[var(--text-muted)]">·</span>
+                        <span className="text-[var(--text-muted)] truncate">
+                          {pick.league.flag} {pick.league.name}
+                        </span>
+                      </div>
+
+                      <span className="text-xs font-num text-[var(--text-muted)] font-semibold shrink-0">
+                        {pick.kickoffTime}
+                      </span>
+                    </div>
+
+                    {/* Match & Probability */}
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="space-y-1.5 flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <TeamMiniLogo logo={pick.home.logo} name={pick.home.name} />
+                          <span className="font-bold text-[15px] text-[var(--text)] truncate">
+                            {pick.home.name}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <TeamMiniLogo logo={pick.away.logo} name={pick.away.name} />
+                          <span className="font-semibold text-[15px] text-[var(--text-muted)] truncate">
+                            {pick.away.name}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col items-end shrink-0">
+                        <span className="text-xl sm:text-2xl font-bold font-num text-[var(--success)]">
+                          {pick.probability.toFixed(1)}%
+                        </span>
+                        <div className="flex items-center gap-1 mt-0.5">
+                          <span className="badge badge-paid">{pick.safetyBadge}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Market & Odds Summary */}
+                    <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface-alt)] border border-[var(--border)] flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="fb-label">{pick.market}</div>
+                        <div className="font-bold text-[14px] sm:text-[15px] text-[var(--primary)] truncate">
+                          {pick.selection}
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <div className="text-xs text-[var(--text-muted)]">Best SA Odds</div>
+                        <div className="font-num font-bold text-base text-[var(--text)]">
+                          @{pick.odds.toFixed(2)}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Card Footer */}
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+                      <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-xs text-[var(--text-muted)] font-num min-w-0">
+                        <span>HW {pick.allOdds?.hollywoodbets ?? pick.odds}</span>
+                        <span>·</span>
+                        <span>BW {pick.allOdds?.betway ?? pick.odds}</span>
+                        <span>·</span>
+                        <span>EB {pick.allOdds?.easybet ?? pick.odds}</span>
+                      </div>
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!isAlreadyInAcca) {
+                            addAccaLeg({
+                              id: `acca-${pick.matchId}-${pick.selection.replace(/\s+/g, '_')}`,
+                              matchId: pick.matchId,
+                              fixture: pick.match,
+                              league: pick.league.name,
+                              selection: pick.selection,
+                              market: pick.market,
+                              probability: pick.probability,
+                              odds: pick.odds
+                            });
+                          }
+                        }}
+                        className={`min-h-[42px] sm:min-h-0 px-3.5 sm:px-3 py-2 sm:py-1.5 rounded-[var(--radius-sm)] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 border ${
+                          isAlreadyInAcca
+                            ? 'bg-[var(--surface-alt)] text-[var(--success)] border-[var(--success)]/40'
+                            : 'bg-[var(--primary)] text-[var(--on-primary)] border-transparent hover:bg-[var(--primary-hover)]'
+                        }`}
+                      >
+                        {isAlreadyInAcca ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Added</span>
+                          </>
+                        ) : (
+                          <>
+                            <PlusCircle className="w-3.5 h-3.5" />
+                            <span>Add Acca</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="card p-5 text-center text-sm text-[var(--text-muted)]">
+              All Top 20 picks for {selectedDate} have finished. Settled results are shown below.
+            </div>
+          )}
 
-                  <span className="text-xs font-num text-[var(--text-muted)] font-semibold shrink-0">
-                    {pick.kickoffTime}
+          {settledPicks.length > 0 && (
+            <section className="card overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowSettled(prev => !prev)}
+                className="w-full p-4 flex items-center justify-between gap-2 text-left hover:bg-[var(--surface-alt)]/60 transition-colors cursor-pointer"
+                aria-expanded={settledExpanded}
+              >
+                <div className="flex items-center flex-wrap gap-2">
+                  <h2 className="fb-section-title">Settled Picks ({selectedDate})</h2>
+                  <span className="badge badge-due font-num">{settledPicks.length}</span>
+                  <span className="text-xs text-[var(--text-muted)]">
+                    Finished matches moved out of active picks
                   </span>
                 </div>
+                {activePicks.length > 0 && (
+                  <span className="text-xs font-semibold text-[var(--primary)] shrink-0">
+                    {settledExpanded ? 'Hide' : 'Show'}
+                  </span>
+                )}
+              </button>
 
-                {/* Match & Probability */}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <TeamMiniLogo logo={pick.home.logo} name={pick.home.name} />
-                      <span className="font-bold text-[15px] text-[var(--text)] truncate">
-                        {pick.home.name}
-                      </span>
+              {settledExpanded && (
+                <div className="p-4 pt-0 grid grid-cols-1 md:grid-cols-2 gap-3.5 border-t border-[var(--border)]">
+                  {settledPicks.map(pick => (
+                    <div
+                      key={pick.id}
+                      onClick={() => {
+                        setSelectedMatchId(pick.matchId);
+                        setDrawerOpen(true);
+                      }}
+                      className="mt-3.5 p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between gap-3 cursor-pointer hover:border-[var(--primary)]/50 transition-colors"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="text-xs text-[var(--text-muted)] truncate">
+                          {pick.rankLabel} · {pick.league.flag} {pick.league.name}
+                        </div>
+                        <div className="font-bold text-sm text-[var(--text)] truncate">
+                          {pick.match}
+                        </div>
+                        <div className="text-xs text-[var(--primary)] font-semibold truncate">
+                          {pick.market}: {pick.selection}
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-end shrink-0 gap-1">
+                        <span className="text-sm font-bold font-num text-[var(--success)]">
+                          {pick.probability.toFixed(1)}%
+                        </span>
+                        {pick.settledResult === 'WON' && <span className="badge badge-paid font-num">WON{pick.finalScore ? ` ${pick.finalScore}` : ''}</span>}
+                        {pick.settledResult === 'LOST' && <span className="badge badge-overdue font-num">LOST{pick.finalScore ? ` ${pick.finalScore}` : ''}</span>}
+                        {pick.settledResult === 'VOID' && <span className="badge badge-due font-num">VOID</span>}
+                        {(!pick.settledResult || pick.settledResult === 'PENDING') && (
+                          <span className="badge badge-due font-num">FT{pick.finalScore ? ` ${pick.finalScore}` : ''}</span>
+                        )}
+                      </div>
                     </div>
-
-                    <div className="flex items-center gap-2">
-                      <TeamMiniLogo logo={pick.away.logo} name={pick.away.name} />
-                      <span className="font-semibold text-[15px] text-[var(--text-muted)] truncate">
-                        {pick.away.name}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col items-end shrink-0">
-                    <span className="text-xl sm:text-2xl font-bold font-num text-[var(--success)]">
-                      {pick.probability.toFixed(1)}%
-                    </span>
-                    <span className="badge badge-paid mt-0.5">
-                      {pick.safetyBadge}
-                    </span>
-                  </div>
+                  ))}
                 </div>
-
-                {/* Market & Odds Summary */}
-                <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface-alt)] border border-[var(--border)] flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="fb-label">{pick.market}</div>
-                    <div className="font-bold text-[14px] sm:text-[15px] text-[var(--primary)] truncate">
-                      {pick.selection}
-                    </div>
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <div className="text-xs text-[var(--text-muted)]">Best SA Odds</div>
-                    <div className="font-num font-bold text-base text-[var(--text)]">
-                      @{pick.odds.toFixed(2)}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card Footer */}
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-                  <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-xs text-[var(--text-muted)] font-num min-w-0">
-                    <span>HW {pick.allOdds?.hollywoodbets ?? pick.odds}</span>
-                    <span>·</span>
-                    <span>BW {pick.allOdds?.betway ?? pick.odds}</span>
-                    <span>·</span>
-                    <span>EB {pick.allOdds?.easybet ?? pick.odds}</span>
-                  </div>
-
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (!isAlreadyInAcca) {
-                        addAccaLeg({
-                          id: `acca-${pick.matchId}-${pick.selection.replace(/\s+/g, '_')}`,
-                          matchId: pick.matchId,
-                          fixture: pick.match,
-                          league: pick.league.name,
-                          selection: pick.selection,
-                          market: pick.market,
-                          probability: pick.probability,
-                          odds: pick.odds
-                        });
-                      }
-                    }}
-                    className={`min-h-[42px] sm:min-h-0 px-3.5 sm:px-3 py-2 sm:py-1.5 rounded-[var(--radius-sm)] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 border ${
-                      isAlreadyInAcca
-                        ? 'bg-[var(--surface-alt)] text-[var(--success)] border-[var(--success)]/40'
-                        : 'bg-[var(--primary)] text-[var(--on-primary)] border-transparent hover:bg-[var(--primary-hover)]'
-                    }`}
-                  >
-                    {isAlreadyInAcca ? (
-                      <>
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Added</span>
-                      </>
-                    ) : (
-                      <>
-                        <PlusCircle className="w-3.5 h-3.5" />
-                        <span>Add Acca</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+              )}
+            </section>
+          )}
         </div>
       )}
     </div>

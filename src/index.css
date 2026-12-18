@@ -37,6 +37,8 @@
     scroll-behavior: smooth;
     color-scheme: dark;
     -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
   }
 
   body {
@@ -47,7 +49,8 @@
       radial-gradient(ellipse 65% 40% at 90% 0%, rgba(16, 185, 129, 0.07), transparent 55%);
     color: var(--text);
     font: 400 15px/1.55 "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-    overflow-x: hidden;
+    overflow-x: clip;
+    min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
@@ -132,12 +135,46 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ─── Safe Area Helpers ─── */
+/* ─── Safe Area & Rotation Helpers ─── */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 .mb-safe {
   margin-bottom: env(safe-area-inset-bottom, 0px);
+}
+.main-safe-x {
+  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+}
+@media (min-width: 640px) {
+  .main-safe-x {
+    padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+  }
+}
+/* Compact header/bottom nav/drawer chrome on rotated phones (short landscape screens) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .header-bar-inner {
+    height: 44px !important;
+  }
+  .bottom-nav-inner {
+    height: 44px !important;
+  }
+  .footer-landscape-safe {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .drawer-landscape-scroll {
+    height: 100dvh !important;
+    border-radius: 0 !important;
+  }
+  .drawer-sticky-header {
+    position: static !important;
+  }
+  .modal-landscape-fit {
+    height: 96dvh !important;
+    max-height: 96dvh !important;
+    border-radius: 12px !important;
+  }
 }
 
 /* ─── Dark Glass Cards & Surfaces ─── */

@@ -282,8 +282,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addAccaLeg = useCallback((leg: AccumulatorLeg) => {
     setAccumulatorLegs(prev => {
-      if (prev.some(l => l.matchId === leg.matchId && l.selection === leg.selection)) {
+      const existingSamePick = prev.find(l => l.matchId === leg.matchId && l.selection === leg.selection);
+      if (existingSamePick) {
         addToast('Leg Exists', `${leg.selection} is already on your ticket`, 'warning');
+        return prev;
+      }
+      const existingSameMatch = prev.find(l => l.matchId === leg.matchId);
+      if (existingSameMatch) {
+        addToast(
+          'Same Match Blocked',
+          `${leg.fixture} already has "${existingSameMatch.selection}" on your slip. Remove it first to swap picks.`,
+          'warning'
+        );
         return prev;
       }
       const updated = [...prev, leg];

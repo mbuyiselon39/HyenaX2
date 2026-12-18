@@ -818,30 +818,16 @@ export function analyzeAccumulator(selections = []) {
 export class BetSlipXRayEngine {
   constructor() {
     this.adapters = {
-      hollywoodbets: this.parseHollywoodbetsCode.bind(this),
-      easybet: this.parseEasybetCode.bind(this),
-      betway: this.parseBetwayCode.bind(this),
       genericText: this.parseGenericBetSlipText.bind(this)
     };
   }
 
   parseBetSlip(inputString, bookmakerHint = 'auto') {
     const clean = String(inputString || '').trim();
-    if (!clean) return { error: 'Empty bet slip payload provided.' };
-
-    // Detect format
-    if (clean.startsWith('HW-') || clean.length <= 10 && /^[A-Z0-9]+$/i.test(clean)) {
-      return this.parseHollywoodbetsCode(clean);
+    if (!clean) {
+      return { error: 'Please paste your match selections (e.g. "Arsenal vs Chelsea — 1X @1.35").' };
     }
-    if (clean.startsWith('EB-') || clean.startsWith('EASY-')) {
-      return this.parseEasybetCode(clean);
-    }
-    if (clean.startsWith('BW-')) {
-      return this.parseBetwayCode(clean);
-    }
-
-    // Default to multi-line text parser
-    return this.parseGenericBetSlipText(clean);
+    return this.parseGenericBetSlipText(clean, bookmakerHint);
   }
 
   formatOutput(bookmaker, code, analysis) {
@@ -861,77 +847,91 @@ export class BetSlipXRayEngine {
     };
   }
 
-  parseHollywoodbetsCode(code) {
-    const mockSelections = [
-      { match: 'Arsenal vs Chelsea', league: 'Premier League', selection: 'Arsenal Win (1)', market: '1X2', odds: 1.85, probability: 74 },
-      { match: 'Mamelodi Sundowns vs Kaizer Chiefs', league: 'Betway Premiership', selection: 'Sundowns Win (1)', market: '1X2', odds: 1.55, probability: 82 },
-      { match: 'Real Madrid vs Barcelona', league: 'LaLiga', selection: 'Over 2.5 Goals', market: 'Total Goals', odds: 1.62, probability: 76 },
-      { match: 'Inter Miami vs LAFC', league: 'MLS', selection: 'BTTS - Yes', market: 'Both Teams To Score', odds: 1.52, probability: 78 },
-      { match: 'Bayern Munich vs Leverkusen', league: 'Bundesliga', selection: 'Over 2.5 Goals', market: 'Total Goals', odds: 1.48, probability: 80 },
-      { match: 'Atalanta vs Roma', league: 'Serie A', selection: 'Atalanta Win (1)', market: '1X2', odds: 2.15, probability: 51 }
-    ];
-
-    return this.formatOutput('Hollywoodbets SA', code, analyzeAccumulator(mockSelections));
-  }
-
-  parseEasybetCode(code) {
-    const mockSelections = [
-      { match: 'Manchester City vs Liverpool', league: 'Premier League', selection: 'Over 1.5 Goals', market: 'Total Goals', odds: 1.22, probability: 88 },
-      { match: 'Orlando Pirates vs Cape Town City', league: 'Betway Premiership', selection: 'Pirates Win (1)', market: '1X2', odds: 1.68, probability: 75 },
-      { match: 'Celtic vs Rangers', league: 'Scottish Premiership', selection: '1X (Home or Draw)', market: 'Double Chance', odds: 1.30, probability: 84 },
-      { match: 'Galatasaray vs Beşiktaş', league: 'Süper Lig', selection: 'Galatasaray Win', market: '1X2', odds: 1.72, probability: 72 },
-      { match: 'Osasuna vs Getafe', league: 'LaLiga', selection: 'Osasuna Win (1)', market: '1X2', odds: 2.25, probability: 44 }
-    ];
-    return this.formatOutput('EasyBet SA', code, analyzeAccumulator(mockSelections));
-  }
-
-  parseBetwayCode(code) {
-    const mockSelections = [
-      { match: 'Sporting CP vs Braga', league: 'Liga Portugal', selection: 'Sporting CP Win', market: '1X2', odds: 1.45, probability: 81 },
-      { match: 'Club América vs Tigres', league: 'Liga MX Apertura', selection: 'Club América Win', market: '1X2', odds: 1.95, probability: 68 },
-      { match: 'Bodø/Glimt vs Molde', league: 'Eliteserien', selection: 'Over 2.5 Goals', market: 'Total Goals', odds: 1.55, probability: 77 }
-    ];
-    return this.formatOutput('Betway SA', code, analyzeAccumulator(mockSelections));
-  }
-
-  parseGenericBetSlipText(text) {
-    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  parseGenericBetSlipText(text, bookmakerHint = 'auto') {
+    const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
     const parsed = [];
+
+    const detectMarketAndSelection = (raw, home, away) => {
+      const s = String(raw || '');
+      if (/\b1x\b|home\s+or\s+draw/i.test(s)) return { market: 'Double Chance', selection: '1X · Home or Draw' };
+      if (/\bx2\b|away\s+or\s+draw/i.test(s)) return { market: 'Double Chance', selection: 'X2 · Away or Draw' };
+      const ov = s.match(/over\s*(\d+\.5)/i);
+      if (ov) return { market: 'Goals Over/Under', selection: `Over ${ov[1]} Goals` };
+      const un = s.match(/under\s*(\d+\.5)/i);
+      if (un) return { market: 'Goals Over/Under', selection: `Under ${un[1]} Goals` };
+      if (/btts\s*(?:yes|y)\b|both\s+teams\s+to\s+score\s*(?:yes)?/i.test(s)) return { market: 'Both Teams to Score', selection: 'BTTS · Yes' };
+      if (/draw\s+no\s+bet|\bdnb\b/i.test(s)) return { market: 'Draw No Bet', selection: `${home} (DNB)` };
+      if (/\bdraw\b|\(x\)/i.test(s)) return { market: 'Match Winner', selection: 'X · Draw' };
+      if (away && new RegExp(`\\b${away.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*(?:win)?\\b|\\(2\\)`, 'i').test(s) && !s.toLowerCase().includes(`${home.toLowerCase()} vs`)) {
+        return { market: 'Match Winner', selection: `${away} Win` };
+      }
+      return { market: 'Match Winner', selection: `${home} Win` };
+    };
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
-      // Regex search for matches like "Arsenal vs Chelsea" or "1.85"
-      if (line.toLowerCase().includes('vs') || line.toLowerCase().includes(' v ')) {
-        const parts = line.split(/vs|v/i);
-        const home = parts[0]?.trim() || 'Team A';
-        const away = parts[1]?.trim() || 'Team B';
-        
-        let odds = 1.65;
-        let selection = `${home} Win`;
-        
-        if (lines[i + 1] && /\d+\.\d+/.test(lines[i + 1])) {
-          const matchOdds = lines[i + 1].match(/\d+\.\d+/);
-          if (matchOdds) odds = parseFloat(matchOdds[0]);
-        }
+      if (!/\bvs\.?\b|\sv\s/i.test(line)) continue;
 
-        parsed.push({
-          match: `${home} vs ${away}`,
-          home,
-          away,
-          selection,
-          market: 'Match Winner',
-          odds,
-          probability: Math.min(88, Math.max(45, Math.round((1 / odds) * 100 * 1.05)))
-        });
+      const splitMatch = line.split(/\s+(?:vs\.?|v)\s+/i);
+      if (splitMatch.length < 2) continue;
+
+      const home = splitMatch[0].replace(/^[\d.)\-•\s]+/, '').trim();
+      const rest = splitMatch.slice(1).join(' vs ').trim();
+      const parts = rest.split(/\s*[—–\-|:,]\s*|\s+@/);
+      const away = (parts[0] || '').replace(/\s+\d+\.\d+\s*$/, '').trim();
+      if (!home || !away) continue;
+
+      let contextText = parts.slice(1).join(' ').trim();
+      let odds = null;
+
+      const extractOddsToken = (str) => {
+        const atMatch = str.match(/@\s*(\d+\.\d{1,3})\b/);
+        if (atMatch) return parseFloat(atMatch[1]);
+        const cleaned = str.replace(/(?:over|under)\s+\d+\.5\b/gi, '');
+        const allNums = [...cleaned.matchAll(/\b(\d+\.\d{1,3})\b/g)];
+        return allNums.length ? parseFloat(allNums[allNums.length - 1][1]) : null;
+      };
+
+      const inlineOdds = extractOddsToken(rest);
+      if (inlineOdds !== null) {
+        odds = inlineOdds;
+      } else if (lines[i + 1] && !/\bvs\.?\b|\sv\s/i.test(lines[i + 1])) {
+        const nextLine = lines[i + 1];
+        contextText = contextText ? `${contextText} ${nextLine}` : nextLine;
+        const nextOdds = extractOddsToken(nextLine);
+        if (nextOdds !== null) {
+          odds = nextOdds;
+          i++; // consume details line
+        }
       }
+
+      const validOdds = (odds && odds > 1.01 && odds < 100) ? odds : 1.5;
+      const { market, selection } = detectMarketAndSelection(contextText, home, away);
+
+      parsed.push({
+        match: `${home} vs ${away}`,
+        home,
+        away,
+        selection,
+        market,
+        odds: validOdds,
+        probability: Math.min(92, Math.max(20, Math.round((1 / validOdds) * 100 * 0.94)))
+      });
     }
 
     if (parsed.length === 0) {
-      // Fallback sample
-      return this.parseHollywoodbetsCode('SAMPLE-RAW-TEXT');
+      return {
+        error: 'No match lines found. Paste one match per line, e.g. "Arsenal vs Chelsea — 1X @1.35" (booking codes are not supported).'
+      };
     }
 
-    return this.formatOutput('Generic / User Text Input', 'CUSTOM_TEXT_IMPORT', analyzeAccumulator(parsed));
+    const bookLabel =
+      bookmakerHint === 'hollywoodbets' ? 'Hollywoodbets SA (Pasted Slip)' :
+      bookmakerHint === 'betway' ? 'Betway SA (Pasted Slip)' :
+      bookmakerHint === 'easybet' ? 'EasyBet SA (Pasted Slip)' :
+      'Pasted Bet Slip';
+
+    return this.formatOutput(bookLabel, 'PASTED_SLIP', analyzeAccumulator(parsed));
   }
 }
 

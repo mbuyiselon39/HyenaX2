@@ -7,7 +7,9 @@ import {
   Trash2,
   AlertTriangle,
   Layers,
-  Calculator
+  Calculator,
+  Share2,
+  Check
 } from 'lucide-react';
 
 export const AccaStudioView: React.FC = () => {
@@ -22,6 +24,7 @@ export const AccaStudioView: React.FC = () => {
   const [stakeZAR, setStakeZAR] = useState<number>(100);
   const [activePreset, setActivePreset] = useState<'full' | 'best3' | 'best5'>('full');
   const [optimizedResult, setOptimizedResult] = useState<any>(null);
+  const [copiedSlip, setCopiedSlip] = useState<boolean>(false);
 
   useEffect(() => {
     setOptimizedResult(null);
@@ -84,8 +87,66 @@ export const AccaStudioView: React.FC = () => {
     ? legs.reduce((min, cur) => cur.probability < min.probability ? cur : min, legs[0])
     : null;
   const weakestLink = activeAnalysis?.weakestLink || localWeakest;
-  const weakestSelection = weakestLink?.selection;
+  const weakestLegObj = (weakestLink && legs.find(l =>
+    (weakestLink.id && l.id === weakestLink.id) ||
+    (weakestLink.matchId && l.matchId === weakestLink.matchId && l.selection === weakestLink.selection) ||
+    ((weakestLink.fixture || weakestLink.match) && l.fixture === (weakestLink.fixture || weakestLink.match) && l.selection === weakestLink.selection)
+  )) || localWeakest;
   const weakestProb = Number(weakestLink?.calibratedProbability ?? weakestLink?.probability ?? localWeakest?.probability ?? 75);
+
+  const handleCopyWhatsAppSlip = async () => {
+    const shareLegs: any[] = (optimizedResult && Array.isArray(optimizedResult.legs) && optimizedResult.legs.length > 0)
+      ? optimizedResult.legs
+      : legs;
+    if (!shareLegs.length) return;
+
+    const lines = shareLegs.map((l: any, idx: number) => {
+      const fixture = l.fixture || l.match || 'Match';
+      const prob = Number(l.calibratedProbability ?? l.probability ?? 0).toFixed(1);
+      const odds = Number(l.odds ?? 1).toFixed(2);
+      return `${idx + 1}. *${fixture}*\n   ${l.market}: ${l.selection} (@${odds} · ${prob}%)`;
+    });
+
+    const summary = [
+      `*HyenaX Accumulator Slip (${shareLegs.length} ${shareLegs.length === 1 ? 'Leg' : 'Legs'})*`,
+      '',
+      ...lines,
+      '',
+      `Combined Odds: *@${compoundOdds.toFixed(2)}*`,
+      `Survival Prob: *${trueProbPct.toFixed(1)}%*`,
+      `Stake: R ${stakeZAR} · Est. Payout: *R ${payoutZAR.toLocaleString()}*`
+    ].join('\n');
+
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+        await navigator.share({ title: 'HyenaX Accumulator Slip', text: summary });
+        addToast('Slip Shared', 'Ready to send on WhatsApp or messaging apps', 'success');
+        return;
+      }
+    } catch {
+      // User cancelled or share unavailable — fall through to clipboard copy
+    }
+
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(summary);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = summary;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopiedSlip(true);
+      addToast('Copied for WhatsApp', 'Paste your formatted slip straight into WhatsApp', 'success');
+      window.setTimeout(() => setCopiedSlip(false), 2200);
+    } catch {
+      addToast('Copy Failed', 'Could not copy slip text in this browser', 'error');
+    }
+  };
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -159,8 +220,12 @@ export const AccaStudioView: React.FC = () => {
 
             <div className="space-y-3">
               {legs.map((leg, index) => {
-                const isWeakest = weakestSelection === leg.selection && legs.length > 2;
-                const serverLeg = (activeAnalysis?.legs || []).find((sl: any) => sl.selection === leg.selection);
+                const isWeakest = !!(weakestLegObj && weakestLegObj.id === leg.id && legs.length > 2);
+                const serverLeg = (activeAnalysis?.legs || []).find((sl: any) =>
+                  (sl.id && sl.id === leg.id) ||
+                  (sl.matchId && sl.matchId === leg.matchId && sl.selection === leg.selection) ||
+                  ((sl.fixture || sl.match) === leg.fixture && sl.selection === leg.selection)
+                );
                 const statusBadge = serverLeg?.status;
 
                 return (
@@ -232,17 +297,29 @@ export const AccaStudioView: React.FC = () => {
             </div>
 
             {/* Weakest Link Alert */}
-            {weakestLink && legs.length > 2 && (
-              <div className="card border-[var(--danger)] p-4 flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-[var(--danger)] shrink-0 mt-0.5" />
-                <div className="space-y-1 text-sm">
-                  <div className="font-bold text-[var(--danger)]">
-                    Weakest Link Optimization Alert
-                  </div>
-                  <div className="text-[var(--text-muted)] leading-relaxed">
-                    <strong className="text-[var(--text)]">{weakestLink.match || weakestLink.fixture} — {weakestSelection}</strong> carries the lowest survival expectation ({weakestProb.toFixed(1)}%). Trimming it raises ticket survival from <strong className="text-[var(--text)]">{trueProbPct.toFixed(1)}%</strong> to <strong className="text-[var(--success)]">{Math.min(99, +(trueProbPct / Math.max(0.01, weakestProb / 100)).toFixed(1))}%</strong>.
+            {weakestLegObj && legs.length > 2 && (
+              <div className="card border-[var(--danger)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <AlertTriangle className="w-5 h-5 text-[var(--danger)] shrink-0 mt-0.5" />
+                  <div className="space-y-1 text-sm min-w-0">
+                    <div className="font-bold text-[var(--danger)]">
+                      Weakest Link Optimization Alert
+                    </div>
+                    <div className="text-[var(--text-muted)] leading-relaxed">
+                      <strong className="text-[var(--text)]">{weakestLegObj.fixture} — {weakestLegObj.selection}</strong> carries the lowest survival expectation ({weakestProb.toFixed(1)}%). Trimming it raises ticket survival from <strong className="text-[var(--text)]">{trueProbPct.toFixed(1)}%</strong> to <strong className="text-[var(--success)]">{Math.min(99, +(trueProbPct / Math.max(0.01, weakestProb / 100)).toFixed(1))}%</strong>.
+                    </div>
                   </div>
                 </div>
+                <button
+                  onClick={() => {
+                    removeAccaLeg(weakestLegObj.id);
+                    addToast('Weakest Link Removed', `Removed ${weakestLegObj.fixture} (${weakestLegObj.selection}) to raise survival odds.`, 'success');
+                  }}
+                  className="btn-secondary border-[var(--danger)]/50 text-[var(--danger)] hover:bg-[var(--danger)]/10 shrink-0 whitespace-nowrap"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Remove Weakest Link</span>
+                </button>
               </div>
             )}
           </div>
@@ -337,6 +414,15 @@ export const AccaStudioView: React.FC = () => {
                   Net Profit: +R {profitZAR.toLocaleString()}
                 </div>
               </div>
+
+              {/* WhatsApp Copy / Share Slip */}
+              <button
+                onClick={handleCopyWhatsAppSlip}
+                className="button w-full"
+              >
+                {copiedSlip ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                <span>{copiedSlip ? 'Copied for WhatsApp!' : 'Copy / Share for WhatsApp'}</span>
+              </button>
 
               {/* Risk Protocol */}
               <div className="text-xs text-[var(--text-muted)] bg-[var(--surface-alt)] p-3 rounded-[var(--radius-sm)] border border-[var(--border)] space-y-1">

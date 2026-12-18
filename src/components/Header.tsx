@@ -84,7 +84,7 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[#090d16]/90 backdrop-blur-md">
-      <div className="mx-auto max-w-[1280px] px-3 sm:px-6 h-[54px] lg:h-[60px] flex items-center justify-between gap-2 sm:gap-4">
+      <div className="header-bar-inner main-safe-x mx-auto max-w-[1280px] h-[54px] lg:h-[60px] flex items-center justify-between gap-2 sm:gap-4">
 
         {/* Brand Zone */}
         <button

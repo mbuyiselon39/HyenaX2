@@ -1,6 +1,6 @@
 {
   "name": "HyenaX - The Ndlela Millionaires GoldPack",
-  "description": "Ndlela Millionaires Beast Mode Football Intelligence Engine featuring Daily Top 20 Banker Predictions, 17-Model Unified Consensus Stack (GBDT, GNNs, LSTMs, Transformers, Bradley-Terry, and Bivariate Poisson), Empirical Probability Calibration, Fair Odds & +EV Detection, Trust & Volatility Scoring, Accumulator Optimizer, Bet Slip Code X-Ray (Hollywoodbets, EasyBet, Betway), and live fixture synchronization across 141 global men's and women's leagues in South African Standard Time (SAST, UTC+2).",
+  "description": "Ndlela Millionaires Beast Mode Football Intelligence Engine featuring Daily Top 20 Banker Predictions (>= 85.0% threshold), 36-Model Human+Systems+AI Consensus Stack with 6-Pass Sequential Verification, Granular Player Metrics, Empirical Probability Calibration, Fair Odds & +EV Detection, Accumulator Studio with WhatsApp slip sharing, Bet Slip X-Ray (pasted match text), and live fixture synchronization across 213 supported global men's and women's leagues in South African Standard Time (SAST, UTC+2).",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

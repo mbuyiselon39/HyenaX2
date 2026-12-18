@@ -791,10 +791,13 @@ app.post('/api/accumulator/optimize', handleAccumulatorOptimize);
 const handleBetSlipXRay = (req: Request, res: Response) => {
   const input = req.body?.input || req.body?.betSlipText || req.body?.text;
   const bookmakerHint = req.body?.bookmakerHint || req.body?.bookmaker;
-  if (!input) {
-    return res.status(400).json({ error: 'Please supply a Bet Slip Code or paste bet slip text.' });
+  if (!input || !String(input).trim()) {
+    return res.status(400).json({ error: 'Please paste your match selections (e.g. "Arsenal vs Chelsea — 1X @1.35").' });
   }
   const result = betSlipXRay.parseBetSlip(input, bookmakerHint);
+  if (result && 'error' in result && result.error) {
+    return res.status(400).json(result);
+  }
   res.json(result);
 };
 app.post('/api/beast/betslip/xray', handleBetSlipXRay);

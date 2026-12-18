@@ -76,7 +76,7 @@ export const MobileBottomNav: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label="HyenaX Intelligence Suite Menu"
-            className="w-full max-h-[84dvh] bg-[var(--surface)] border-t border-[var(--border)] rounded-t-2xl shadow-2xl overflow-y-auto overscroll-contain pb-safe animate-in slide-in-from-bottom-sheet"
+            className="w-full max-h-[84dvh] bg-[var(--surface)] border-t border-[var(--border)] rounded-t-2xl shadow-2xl overflow-y-auto overscroll-contain pb-safe main-safe-x animate-in slide-in-from-bottom-sheet"
           >
             {/* Grab Handle */}
             <div className="flex justify-center pt-2.5 pb-1">
@@ -166,7 +166,7 @@ export const MobileBottomNav: React.FC = () => {
         aria-label="Mobile bottom navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border)] bg-[#090d16]/95 backdrop-blur-md pb-safe"
       >
-        <div className="grid grid-cols-5 h-[56px] max-w-2xl mx-auto">
+        <div className="bottom-nav-inner main-safe-x grid grid-cols-5 h-[56px] max-w-2xl mx-auto">
           {primaryTabs.map(({ id, label, Icon, count }) => {
             const active = activeView === id && !moreOpen;
             return (

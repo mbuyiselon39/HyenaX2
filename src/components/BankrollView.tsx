@@ -39,6 +39,7 @@ export const BankrollView: React.FC = () => {
       const dateStr = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
       const localRows = (fixtures || [])
         .filter((m: any) => {
+          if (m.matchStatus === 'FINISHED') return false;
           const p = (m.predictions && m.predictions[0]) || m.topPick;
           return p && Number(p.probability) >= 85.0;
         })
@@ -81,8 +82,9 @@ export const BankrollView: React.FC = () => {
   const computeBankrollAllocations = useCallback(async () => {
     setBankrollLoading(true);
     setBankrollError(null);
-    const opportunities = dailyTop20Picks.length > 0
-      ? dailyTop20Picks.slice(0, 6).map(p => ({
+    const activeTopPicks = dailyTop20Picks.filter(p => !p.isFinished);
+    const opportunities = activeTopPicks.length > 0
+      ? activeTopPicks.slice(0, 6).map(p => ({
           match: p.match,
           selection: `${p.market}: ${p.selection}`,
           calibratedProbability: Math.max(85.0, p.calibratedProb || p.probability),

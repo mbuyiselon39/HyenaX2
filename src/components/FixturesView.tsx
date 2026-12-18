@@ -58,10 +58,17 @@ export const FixturesView: React.FC = () => {
   } = useApp();
 
   const [openLeagues, setOpenLeagues] = useState<Record<string, boolean>>({});
+  const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'live' | 'finished'>('all');
+  const [marketFilter, setMarketFilter] = useState<string>('all');
+
+  const isLeagueOpen = (lid: string) => {
+    if (query.trim().length > 0 && openLeagues[lid] === undefined) return true;
+    return openLeagues[lid] === true;
+  };
 
   const toggleLeague = (lid: string) => {
     setOpenLeagues(prev => {
-      const currentlyOpen = prev[lid] !== false;
+      const currentlyOpen = query.trim().length > 0 && prev[lid] === undefined ? true : prev[lid] === true;
       return { ...prev, [lid]: !currentlyOpen };
     });
   };
@@ -71,7 +78,23 @@ export const FixturesView: React.FC = () => {
     setSelectedLeague('');
     setBigOnly(false);
     setApprovedOnly(false);
+    setStatusFilter('all');
+    setMarketFilter('all');
     setSelectedDate('all');
+  };
+
+  const matchesMarketFilter = (p: any, filterId: string): boolean => {
+    if (filterId === 'all') return true;
+    const cat = String(p?.marketCategory || '');
+    const mkt = String(p?.market || '').toLowerCase();
+    if (filterId === 'WINNERS_DC') return cat === 'WINNERS_DC' || /match winner|double chance|draw no bet/i.test(mkt);
+    if (filterId === 'GOALS_TEAM') return cat === 'GOAL_OVERS_UNDERS' || cat === 'TEAM_GOALS' || /goals over\/under|team total goals|multigoals|odd\/even/i.test(mkt);
+    if (filterId === 'HALF_MARKETS') return cat === 'HALF_MARKETS' || /half|ht\/ft/i.test(mkt);
+    if (filterId === 'CORNERS') return cat === 'CORNERS' || cat === 'TEAM_CORNERS' || mkt.includes('corner');
+    if (filterId === 'SHOOTING') return cat === 'SHOOTING' || mkt.includes('shots');
+    if (filterId === 'BTTS_COMBOS') return cat === 'BTTS' || cat === 'BTTS_COMBOS' || /btts|matchbet/i.test(mkt);
+    if (filterId === 'TIME_SEGMENTS') return cat === 'TIME_SEGMENTS' || /first\s*10|first\s*15|first\s*goal/i.test(mkt);
+    return true;
   };
 
   const allLeagues = useMemo(() => {
@@ -87,19 +110,34 @@ export const FixturesView: React.FC = () => {
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [fixtures]);
 
-  const filteredGroups = useMemo(() => {
+  const { filteredGroups, statusCounts } = useMemo(() => {
     const q = query.trim().toLowerCase();
     const sel = selectedLeague;
 
-    const list = fixtures.filter(m => {
+    const baseList = fixtures.filter(m => {
       const matchDateKey = m.matchDate || (m.kickoff ? m.kickoff.split('T')[0] : '');
       const dateMatch = selectedDate === 'all' || q ? true : matchDateKey === selectedDate;
       const bigMatch = !bigOnly || m.isBig;
       const appMatch = !approvedOnly || m.approvalStatus === 'APPROVED' || m.isVettedApproved;
       const leagueMatch = !sel || m.league.id === sel;
       const queryMatch = !q || m.home.name.toLowerCase().includes(q) || m.away.name.toLowerCase().includes(q) || m.league.name.toLowerCase().includes(q);
+      const marketMatch = marketFilter === 'all' || (m.predictions || []).some((p: any) => Number(p?.probability ?? 0) >= 85.0 && matchesMarketFilter(p, marketFilter));
 
-      return dateMatch && bigMatch && appMatch && leagueMatch && queryMatch;
+      return dateMatch && bigMatch && appMatch && leagueMatch && queryMatch && marketMatch;
+    });
+
+    const counts = { all: baseList.length, upcoming: 0, live: 0, finished: 0 };
+    for (const m of baseList) {
+      if (m.matchStatus === 'FINISHED') counts.finished++;
+      else if (m.matchStatus === 'IN_PLAY') counts.live++;
+      else counts.upcoming++;
+    }
+
+    const list = baseList.filter(m => {
+      if (statusFilter === 'finished') return m.matchStatus === 'FINISHED';
+      if (statusFilter === 'live') return m.matchStatus === 'IN_PLAY';
+      if (statusFilter === 'upcoming') return m.matchStatus !== 'FINISHED' && m.matchStatus !== 'IN_PLAY';
+      return true;
     });
 
     const groupsMap = new Map<string, { league: any; matches: Fixture[] }>();
@@ -112,8 +150,8 @@ export const FixturesView: React.FC = () => {
       }
     });
 
-    return Array.from(groupsMap.values());
-  }, [fixtures, selectedDate, query, selectedLeague, bigOnly, approvedOnly]);
+    return { filteredGroups: Array.from(groupsMap.values()), statusCounts: counts };
+  }, [fixtures, selectedDate, query, selectedLeague, bigOnly, approvedOnly, statusFilter, marketFilter]);
 
   const expandAllLeagues = () => {
     const next: Record<string, boolean> = {};
@@ -131,7 +169,7 @@ export const FixturesView: React.FC = () => {
     setOpenLeagues(prev => ({ ...prev, ...next }));
   };
 
-  const expandedCount = filteredGroups.filter(g => openLeagues[g.league.id] !== false).length;
+  const expandedCount = filteredGroups.filter(g => isLeagueOpen(g.league.id)).length;
   const totalFilteredCount = filteredGroups.reduce((acc, g) => acc + g.matches.length, 0);
 
   return (
@@ -207,56 +245,100 @@ export const FixturesView: React.FC = () => {
         </div>
 
         {/* Search & Filter Toolbar */}
-        <div className="card p-3.5 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative w-full sm:flex-1 min-w-0">
-            <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search club, competition, or country..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="fieldbook-input w-full pl-9 pr-4"
-            />
+        <div className="card p-3.5 sm:p-4 space-y-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="relative w-full sm:flex-1 min-w-0">
+              <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search club, competition, or country..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="fieldbook-input w-full pl-9 pr-4"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+              <select
+                value={selectedLeague}
+                onChange={(e) => setSelectedLeague(e.target.value)}
+                className="fieldbook-input col-span-2 sm:col-span-1 w-full sm:w-auto min-w-0 text-xs font-semibold"
+                aria-label="Filter by competition"
+              >
+                <option value="">All Competitions ({allLeagues.length})</option>
+                {allLeagues.map(l => (
+                  <option key={l.id} value={l.id}>
+                    {l.flag} {l.name} ({l.count})
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={marketFilter}
+                onChange={(e) => setMarketFilter(e.target.value)}
+                className="fieldbook-input col-span-2 sm:col-span-1 w-full sm:w-auto min-w-0 text-xs font-semibold"
+                aria-label="Filter by market category"
+              >
+                <option value="all">All Markets (&ge; 85%)</option>
+                <option value="WINNERS_DC">1X2 / Double Chance / DNB</option>
+                <option value="GOALS_TEAM">Totals &amp; Team Goals</option>
+                <option value="HALF_MARKETS">1H / 2H &amp; Halves</option>
+                <option value="CORNERS">Corners (Match &amp; 1H)</option>
+                <option value="SHOOTING">Total Match Shots</option>
+                <option value="BTTS_COMBOS">BTTS &amp; Combos</option>
+                <option value="TIME_SEGMENTS">First 10m / 15m</option>
+              </select>
+
+              <button
+                onClick={() => setBigOnly(!bigOnly)}
+                className={`min-h-[42px] sm:min-h-0 px-3 py-2 rounded-[var(--radius-sm)] border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                  bigOnly
+                    ? 'border-[var(--primary)] bg-[var(--surface-alt)] text-[var(--primary)]'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                <Flame className="w-3.5 h-3.5 text-[var(--primary)]" />
+                <span>Marquee</span>
+              </button>
+
+              <button
+                onClick={() => setApprovedOnly(!approvedOnly)}
+                className={`min-h-[42px] sm:min-h-0 px-3 py-2 rounded-[var(--radius-sm)] border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                  approvedOnly
+                    ? 'border-[var(--success)] bg-[var(--surface-alt)] text-[var(--success)]'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                <CheckCircle className="w-3.5 h-3.5 text-[var(--success)]" />
+                <span>Vetted</span>
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
-            <select
-              value={selectedLeague}
-              onChange={(e) => setSelectedLeague(e.target.value)}
-              className="fieldbook-input col-span-2 sm:col-span-1 w-full sm:w-auto min-w-0 text-xs font-semibold"
-              aria-label="Filter by competition"
-            >
-              <option value="">All Competitions ({allLeagues.length})</option>
-              {allLeagues.map(l => (
-                <option key={l.id} value={l.id}>
-                  {l.flag} {l.name} ({l.count})
-                </option>
-              ))}
-            </select>
-
-            <button
-              onClick={() => setBigOnly(!bigOnly)}
-              className={`min-h-[42px] sm:min-h-0 px-3 py-2 rounded-[var(--radius-sm)] border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                bigOnly
-                  ? 'border-[var(--primary)] bg-[var(--surface-alt)] text-[var(--primary)]'
-                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
-              }`}
-            >
-              <Flame className="w-3.5 h-3.5 text-[var(--primary)]" />
-              <span>Marquee</span>
-            </button>
-
-            <button
-              onClick={() => setApprovedOnly(!approvedOnly)}
-              className={`min-h-[42px] sm:min-h-0 px-3 py-2 rounded-[var(--radius-sm)] border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                approvedOnly
-                  ? 'border-[var(--success)] bg-[var(--surface-alt)] text-[var(--success)]'
-                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
-              }`}
-            >
-              <CheckCircle className="w-3.5 h-3.5 text-[var(--success)]" />
-              <span>Vetted</span>
-            </button>
+          {/* Match Status Filter Chips */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1 border-t border-[var(--border)]/60">
+            {[
+              { id: 'all', label: 'All', count: statusCounts.all },
+              { id: 'upcoming', label: 'Upcoming', count: statusCounts.upcoming },
+              { id: 'live', label: 'Live', count: statusCounts.live },
+              { id: 'finished', label: 'Finished', count: statusCounts.finished }
+            ].map(chip => {
+              const active = statusFilter === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  onClick={() => setStatusFilter(chip.id as any)}
+                  className={`chip shrink-0 min-h-[36px] sm:min-h-0 px-3 py-1.5 text-xs font-semibold cursor-pointer flex items-center gap-1.5 ${
+                    active ? 'active' : ''
+                  }`}
+                >
+                  <span>{chip.label}</span>
+                  <span className={`font-num text-[11px] ${active ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'}`}>
+                    {chip.count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -268,7 +350,7 @@ export const FixturesView: React.FC = () => {
             Showing <strong className="text-[var(--text)]">{totalFilteredCount}</strong> fixtures across{' '}
             <strong className="text-[var(--text)]">{filteredGroups.length}</strong> competitions
           </span>
-          {(query || selectedLeague || bigOnly || approvedOnly) && (
+          {(query || selectedLeague || bigOnly || approvedOnly || statusFilter !== 'all' || marketFilter !== 'all') && (
             <button onClick={resetAllFilters} className="text-[var(--primary)] hover:underline cursor-pointer font-semibold min-h-[36px] sm:min-h-0">
               Clear all filters
             </button>
@@ -315,7 +397,7 @@ export const FixturesView: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {filteredGroups.map(group => {
-            const isOpen = openLeagues[group.league.id] !== false;
+            const isOpen = isLeagueOpen(group.league.id);
 
             return (
               <div
@@ -353,9 +435,14 @@ export const FixturesView: React.FC = () => {
                   <div className="divide-y divide-[var(--border)]">
                     {group.matches.map(match => {
                       const highProbPreds = (match.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 85.0);
-                      const top = (match.topPick && Number(match.topPick.probability) >= 85.0)
-                        ? match.topPick
-                        : highProbPreds[0] || null;
+                      const filteredPreds = marketFilter === 'all'
+                        ? highProbPreds
+                        : highProbPreds.filter((p: any) => matchesMarketFilter(p, marketFilter));
+                      const top = marketFilter !== 'all'
+                        ? (filteredPreds.slice().sort((a: any, b: any) => (Number(b.probability) || 0) - (Number(a.probability) || 0))[0] || null)
+                        : ((match.topPick && Number(match.topPick.probability) >= 85.0)
+                            ? match.topPick
+                            : highProbPreds[0] || null);
                       const prob = top ? Number(top.probability) : 0;
                       const oddsVal = top?.odds ? (typeof top.odds === 'object' ? Number(top.odds.betway || top.odds.hollywoodbets || 1.35) : Number(top.odds)) : 1.35;
                       const isAccaAdded = !!(top && accumulatorLegs.some(
