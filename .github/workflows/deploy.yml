@@ -29,16 +29,6 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Test Layer 18 Motivation Modifier & Validation Suite
-        run: |
-          python3 motivation_modifier.py
-          python3 validation_suite.py
-
       - name: Set up Node.js runtime
         uses: actions/setup-node@v4
         with:
@@ -53,6 +43,9 @@ jobs:
 
       - name: Build Production Assets
         run: npm run build
+
+      - name: Run Layer 18 & Full Site Validation Suite
+        run: node scripts/fullSiteAudit.js
 
       - name: Validate Production Build & Cloudflare 25MB Guardrail
         run: |
