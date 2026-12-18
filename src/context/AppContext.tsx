@@ -5,6 +5,8 @@ import { fetchJsonSafe } from '../utils/safeFetch.ts';
 import { analyzeAccumulator } from '../beastEngine.js';
 // @ts-ignore
 import { auditFixturePrediction } from '../advancedRiskValidationLayer.js';
+// @ts-ignore
+import { getMarketVersatilityScore, diversifyTopSelections } from '../marketRules.js';
 
 interface AppContextType {
   fixtures: Fixture[];
@@ -401,11 +403,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const allMarkets = rawMarkets.filter((p: any) => Number(p?.probability ?? 0) >= 85.0);
       if (!allMarkets.length) return;
 
-      const sorted = allMarkets.slice().sort((a, b) => {
-        const probA = Number(a.probability) || 0;
-        const probB = Number(b.probability) || 0;
-        return probB - probA;
-      });
+      const sorted = allMarkets.slice().sort((a, b) => getMarketVersatilityScore(b) - getMarketVersatilityScore(a));
 
       const best = sorted[0];
       const oddsVal = extractOdds(best.odds);
@@ -454,11 +452,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     });
 
-    rawCandidates.sort((a, b) => b.pick.probability - a.pick.probability);
+    rawCandidates.sort((a, b) => getMarketVersatilityScore(b.pick) - getMarketVersatilityScore(a.pick));
 
-    return rawCandidates.slice(0, 20).map(({ match, pick }, idx) => {
+    const matchById = new Map<string, Fixture>(rawCandidates.map(({ match }) => [match.id, match]));
+    const diversifiedPicks: TopBankerPick[] = diversifyTopSelections(
+      rawCandidates.map(c => c.pick),
+      { limit: 20, maxPerBucket: 3, maxPassiveTotal: 2 }
+    );
+
+    return diversifiedPicks.map((pick, idx) => {
+      const match = matchById.get(pick.matchId);
       let riskAudit = pick.advancedRiskValidation;
-      if (!riskAudit) {
+      if (!riskAudit && match) {
         try {
           riskAudit = auditFixturePrediction(match);
         } catch {

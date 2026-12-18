@@ -440,3 +440,149 @@ export function filterPredictionsByMarketRules(predictions = [], leagueId = null
     return true;
   });
 }
+
+/**
+ * Passive high-ceiling Under tails that naturally clear 90-97% by Poisson math
+ * even on competitive matches. They remain valid >= 85% fallbacks when no stronger
+ * directional/actionable market exists, but must not drown out 1X, X2, DNB,
+ * Team Goals, Over 1.5, Corners, Shots, Multigoals, or Early Time Segments.
+ */
+export function isPassiveTailUnderMarket(market = '', selection = '') {
+  const mLow = String(market || '').toLowerCase();
+  const sLow = String(selection || '').toLowerCase();
+  if (/1st[- ]?half\s+totals/i.test(mLow) && /under\s+(2\.5|3\.5)/i.test(sLow)) return true;
+  if (/2nd[- ]?half\s+totals/i.test(mLow) && /under\s+(2\.5|3\.5)/i.test(sLow)) return true;
+  if (/goals\s+over\/under|totals\s*\(over\/under/i.test(mLow) && /under\s+4\.5/i.test(sLow)) return true;
+  return false;
+}
+
+export function getMarketDiversityBucket(prediction = {}) {
+  const m = String(prediction?.market || '').toLowerCase();
+  const s = String(prediction?.selection || '').toLowerCase();
+  if (m === 'match winner' || /full\s+time.*1x2/i.test(m)) return 'MATCH_WINNER';
+  if (m === 'double chance') return s.includes('x2') ? 'DOUBLE_CHANCE_X2' : 'DOUBLE_CHANCE_1X';
+  if (m === '1st-half double chance') return 'HT_DOUBLE_CHANCE';
+  if (m === 'draw no bet' || m === '1st half draw no bet') return 'DNB';
+  if (/matchbet|btts\s+and\s+totals/i.test(m)) return 'COMBO';
+  if (/home\s+team\s+total\s+goals|away\s+team\s+total\s+goals/i.test(m)) return 'TEAM_GOALS';
+  if (/goals\s+over\/under|totals\s*\(over\/under/i.test(m)) {
+    if (/over\s+1\.5/i.test(s)) return 'GOALS_OVER_15';
+    if (/under\s+3\.5/i.test(s)) return 'GOALS_UNDER_35';
+    if (/under\s+4\.5/i.test(s)) return 'PASSIVE_GOALS_U45';
+    return 'GOALS_OTHER';
+  }
+  if (/1st[- ]?half\s+totals/i.test(m)) return /under\s+(2\.5|3\.5)/i.test(s) ? 'PASSIVE_1H_U25' : 'HALF_1H_TOTALS';
+  if (/2nd[- ]?half\s+totals/i.test(m)) return /under\s+(2\.5|3\.5)/i.test(s) ? 'PASSIVE_2H_U25' : 'HALF_2H_TOTALS';
+  if (/match\s+total\s+corners/i.test(m)) {
+    if (/under\s+12\.5/i.test(s)) return 'CORNERS_UNDER_125';
+    if (/over\s+8\.5|over\s+9\.5/i.test(s)) return 'CORNERS_OVER_85';
+    if (/over/i.test(s)) return 'CORNERS_OVER_75';
+    return 'CORNERS_UNDER';
+  }
+  if (/1st[- ]?half\s+corners/i.test(m)) return 'CORNERS_1H';
+  if (/corner\s+winner/i.test(m)) return 'CORNER_WINNER';
+  if (/match\s+total\s+shots/i.test(m)) return 'SHOTS';
+  if (/first\s*10\s*min|first\s*15\s*min/i.test(m)) return 'EARLY_TIME';
+  if (/multigoals/i.test(m)) return 'MULTIGOALS';
+  if (/win\s+either\s+half|clean\s+sheet|win\s+to\s+nil/i.test(m)) return 'TEAM_PERF';
+  if (/penalty\s+shootout|to\s+qualify|extra\s+time/i.test(m)) return 'CUP';
+  return m.toUpperCase().replace(/[^A-Z0-9]+/g, '_') || 'OTHER';
+}
+
+function extractNumericOdds(odds) {
+  if (typeof odds === 'number' && !Number.isNaN(odds)) return odds;
+  if (odds && typeof odds === 'object') {
+    const v = Number(odds.betway || odds.hollywoodbets || odds.easybet || 1.12);
+    return Number.isNaN(v) ? 1.12 : v;
+  }
+  const parsed = parseFloat(odds);
+  return Number.isNaN(parsed) ? 1.12 : parsed;
+}
+
+/**
+ * Computes a versatility-aware ranking score for a prediction that has already
+ * passed the >= 85.0% probability gate. Higher-signal directional and varied
+ * markets rank ahead of passive high-ceiling Under tails (e.g. 1H Under 2.5).
+ */
+export function getMarketVersatilityScore(prediction = {}) {
+  const prob = Number(prediction?.probability ?? prediction?.prob ?? 0);
+  const market = String(prediction?.market || '');
+  const selection = String(prediction?.selection || '');
+  const oddsVal = extractNumericOdds(prediction?.odds);
+  const mLow = market.toLowerCase();
+  const sLow = selection.toLowerCase();
+
+  let actionabilityBonus = 4;
+  if (isPassiveTailUnderMarket(market, selection)) {
+    actionabilityBonus = -8;
+  } else if (mLow === 'match winner' || /full\s+time.*1x2/i.test(mLow)) {
+    actionabilityBonus = 20;
+  } else if (mLow === 'double chance' && (sLow.startsWith('1x') || sLow.startsWith('x2'))) {
+    actionabilityBonus = 18;
+  } else if (/matchbet|btts\s+and\s+totals/i.test(mLow)) {
+    actionabilityBonus = 18;
+  } else if (mLow === 'draw no bet' || mLow === '1st half draw no bet') {
+    actionabilityBonus = 16;
+  } else if (/home\s+team\s+total\s+goals|away\s+team\s+total\s+goals/i.test(mLow)) {
+    actionabilityBonus = 15;
+  } else if (mLow === '1st-half double chance') {
+    actionabilityBonus = 14;
+  } else if (/goals\s+over\/under|totals\s*\(over\/under/i.test(mLow)) {
+    actionabilityBonus = /over\s+1\.5/i.test(sLow) ? 14 : /under\s+3\.5/i.test(sLow) ? 13 : 6;
+  } else if (/win\s+either\s+half|clean\s+sheet|win\s+to\s+nil|winning\s+margins/i.test(mLow)) {
+    actionabilityBonus = 13;
+  } else if (/multigoals/i.test(mLow)) {
+    actionabilityBonus = 12;
+  } else if (/corner\s+winner|1st[- ]?half\s+corners/i.test(mLow)) {
+    actionabilityBonus = 12;
+  } else if (/match\s+total\s+corners/i.test(mLow)) {
+    actionabilityBonus = /under\s+12\.5/i.test(sLow) ? 6 : 11;
+  } else if (/match\s+total\s+shots/i.test(mLow)) {
+    actionabilityBonus = 11;
+  } else if (/first\s*10\s*min|first\s*15\s*min/i.test(mLow)) {
+    actionabilityBonus = 11;
+  } else if (/penalty\s+shootout|to\s+qualify|extra\s+time/i.test(mLow)) {
+    actionabilityBonus = 9;
+  } else if (/1st[- ]?half\s+totals|2nd[- ]?half\s+totals/i.test(mLow)) {
+    actionabilityBonus = 8;
+  }
+
+  // Reward healthier fair odds slightly over @1.04 micro-odds tails
+  const oddsUtilityBonus = Math.min(4.0, Math.max(0, (oddsVal - 1.05) * 8.0));
+  return +(prob + actionabilityBonus + oddsUtilityBonus).toFixed(2);
+}
+
+/**
+ * Selects up to `limit` top predictions while capping repetitive market buckets
+ * and passive tail Unders on the first pass, then backfilling if needed so the
+ * slate stays complete without weakening any probability threshold.
+ */
+export function diversifyTopSelections(items = [], { limit = 20, maxPerBucket = 3, maxPassiveTotal = 2 } = {}) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const chosen = [];
+  const deferred = [];
+  const bucketCounts = new Map();
+  let passiveCount = 0;
+
+  for (const item of items) {
+    if (chosen.length >= limit) break;
+    const bucket = getMarketDiversityBucket(item);
+    const isPassive = isPassiveTailUnderMarket(item?.market, item?.selection);
+    const used = bucketCounts.get(bucket) || 0;
+
+    if (used < maxPerBucket && (!isPassive || passiveCount < maxPassiveTotal)) {
+      chosen.push(item);
+      bucketCounts.set(bucket, used + 1);
+      if (isPassive) passiveCount++;
+    } else {
+      deferred.push(item);
+    }
+  }
+
+  for (const item of deferred) {
+    if (chosen.length >= limit) break;
+    chosen.push(item);
+  }
+  return chosen;
+}
+

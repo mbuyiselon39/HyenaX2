@@ -39,7 +39,8 @@ import {
 import {
   isBannedOrDisallowedMarket,
   isCornerMarketAvailable,
-  getLeagueMarketCoverage
+  getLeagueMarketCoverage,
+  isPassiveTailUnderMarket
 } from './marketRules.js';
 
 export {
@@ -3120,27 +3121,34 @@ export function evaluateEngineVerifier({
       safetyChecksPassed.push('FAIR_PRICE_UTILITY_VALIDATED');
     }
 
-    // CHECK 3: Structural preference for Double Chance (1X / X2) & DNB
-    if (mkt === 'Double Chance' && (sel.startsWith('1X') || sel.startsWith('X2'))) {
+    // CHECK 3: Structural preference for Match Winner, Double Chance (1X / X2) & DNB
+    if (mkt === 'Match Winner' && prob >= 85.0) {
+      verifierBonus += 28;
+      safetyChecksPassed.push('ELITE_OUTRIGHT_WINNER');
+    } else if (mkt === 'Double Chance' && (sel.startsWith('1X') || sel.startsWith('X2'))) {
       if (prob >= 88.0) {
-        verifierBonus += 22;
+        verifierBonus += 26;
         safetyChecksPassed.push('ELITE_STRUCTURAL_DOUBLE_CHANCE');
       } else if (prob >= 85.0) {
-        verifierBonus += 12;
+        verifierBonus += 22;
         safetyChecksPassed.push('ACCEPTABLE_DOUBLE_CHANCE');
       } else {
         verifierPenalty += 15;
       }
     }
     if ((mkt === 'Draw No Bet' || mkt === '1st Half Draw No Bet') && prob >= 85.0) {
-      verifierBonus += 12;
+      verifierBonus += 22;
       safetyChecksPassed.push('VALIDATED_DNB_CUSHION');
+    }
+    if (mkt === '1st-Half Double Chance' && prob >= 85.0) {
+      verifierBonus += 20;
+      safetyChecksPassed.push('VALIDATED_HALF_DOUBLE_CHANCE');
     }
 
     // CHECK 4: Totals, Team Goal Totals, Multigoals & 0-0 / Low-Probability Team Over Guard
     if ((mkt === 'Goals Over/Under' || mkt === 'Totals (Over/Under Goals)') && sel.includes('Under 3.5')) {
       if (prob >= 85.0) {
-        verifierBonus += 20;
+        verifierBonus += 22;
         safetyChecksPassed.push('HIGH_DENSITY_UNDER_GOALS');
       } else {
         verifierPenalty += 10;
@@ -3152,7 +3160,7 @@ export function evaluateEngineVerifier({
         verifierPenalty += 90;
         disqualifications.push('ZERO_ZERO_STALEMATE_OVER15_VETOED');
       } else if (prob >= 85.0) {
-        verifierBonus += 8;
+        verifierBonus += 21;
         safetyChecksPassed.push('OVERWHELMING_OVER15_GOALS');
       } else {
         verifierPenalty += 20;
@@ -3199,11 +3207,11 @@ export function evaluateEngineVerifier({
       verifierPenalty += 160;
       disqualifications.push('MATCH_UNDER15_OUTCOME_VETOED');
     } else if ((mkt === 'Home Team Total Goals' || mkt === 'Away Team Total Goals') && prob >= 85.0) {
-      verifierBonus += 12;
+      verifierBonus += 21;
       safetyChecksPassed.push('TEAM_GOAL_TOTAL_VALIDATED');
     }
     if (mkt === 'Multigoals' && prob >= 85.0) {
-      verifierBonus += 12;
+      verifierBonus += 18;
       safetyChecksPassed.push('MULTIGOALS_BAND_VALIDATED');
     }
 
@@ -3231,12 +3239,14 @@ export function evaluateEngineVerifier({
     }
 
     // CHECK 7: Halves (HT Result, 2H 1X2, HT/FT, Highest Scoring Half, Win Either/Both Halves)
+    const isPassiveTail = isPassiveTailUnderMarket(mkt, sel);
     if (mkt === 'Highest Scoring Half' && (sel === '2nd Half' || sel === '1st Half') && prob >= 85.0) {
-      verifierBonus += 15;
+      verifierBonus += 18;
       safetyChecksPassed.push('CONFIRMED_DISCRETE_HALF_SCORING');
     }
-    if ((mkt === '1st-Half Totals' || mkt === '2nd Half 1X2' || mkt === 'Half Time Result' || mkt === 'Win Either Half') && prob >= 85.0) {
-      verifierBonus += 10;
+    if ((mkt === '1st-Half Totals' || mkt === '2nd-Half Totals' || mkt === '2nd Half 1X2' || mkt === 'Half Time Result' || mkt === 'Win Either Half') && prob >= 85.0) {
+      // Passive ceiling Unders (1H/2H Under 2.5) stay verified fallbacks without overpowering actionable markets
+      verifierBonus += isPassiveTail ? 0 : (mkt === 'Win Either Half' ? 20 : 14);
       safetyChecksPassed.push('HALF_TIME_TEMPO_VALIDATED');
     }
 
@@ -3260,7 +3270,8 @@ export function evaluateEngineVerifier({
         verifierPenalty += 60;
         disqualifications.push('UNPLAYABLE_SUB_7_5_MATCH_CORNER_LINE');
       } else if (prob >= 85.0) {
-        verifierBonus += 14;
+        const isHighCeilingCornerUnder = mkt === 'Match Total Corners' && /under\s+12\.5/i.test(sel);
+        verifierBonus += isHighCeilingCornerUnder ? 12 : (mkt === 'Corner Winner' || mkt === '1st-Half Corners' ? 20 : 18);
         safetyChecksPassed.push('LEAGUE_GATED_CORNER_LINE_VALIDATED');
       }
     }
@@ -3272,27 +3283,27 @@ export function evaluateEngineVerifier({
         verifierPenalty += 200;
         disqualifications.push('BOOKINGS_OVER_FORBIDDEN_UNDERS_ONLY');
       } else if (prob >= 85.0) {
-        verifierBonus += 14;
+        verifierBonus += 18;
         safetyChecksPassed.push('VALIDATED_BOOKINGS_UNDER_LINE');
       }
     }
 
     // CHECK 10: First 10m Result, First 15m Draw, Goal Intervals & Match Total Shots
     if ((mkt === 'First 10 Minutes Result' || mkt === 'First 15 Minutes Result' || mkt === 'First Goal Interval (10m)') && prob >= 85.0) {
-      verifierBonus += 12;
+      verifierBonus += 19;
       safetyChecksPassed.push('EARLY_WEIBULL_HAZARD_VALIDATED');
     }
     if (mkt === 'Match Total Shots' && prob >= 85.0) {
-      verifierBonus += 10;
+      verifierBonus += 19;
       safetyChecksPassed.push('TOTAL_MATCH_SHOTS_VALIDATED');
     }
 
     // CHECK 11: Margins, High-Conviction Combos, Clean Sheet, Win to Nil, Goalscorers, Matchflow, Cups
     if ((mkt === 'Matchbet + Totals' || mkt === 'Matchbet & BTTS' || mkt === 'BTTS and Totals') && prob >= 85.0) {
-      verifierBonus += 12;
+      verifierBonus += 24;
       safetyChecksPassed.push('HIGH_CONVICTION_COMBO_VALIDATED');
     } else if ((mkt === 'Winning Margins' || mkt === 'Which Team to Score' || mkt === 'To Qualify' || mkt === 'Clean Sheet' || mkt === 'Win to Nil') && prob >= 85.0) {
-      verifierBonus += 10;
+      verifierBonus += 18;
       safetyChecksPassed.push('STRUCTURED_APPROVED_MARKET_VALIDATED');
     }
 

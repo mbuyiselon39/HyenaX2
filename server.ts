@@ -55,6 +55,7 @@ import {
 } from './src/thirdPartySyndicateEngine.js';
 import { FOOTBALL_DATA_SOURCES, runAutomatedDataSanityChecks } from './scrapers/sourcesRegistry.js';
 import { auditFixturePrediction, auditMultipleFixtures } from './src/advancedRiskValidationLayer.js';
+import { getMarketVersatilityScore, diversifyTopSelections, isPassiveTailUnderMarket } from './src/marketRules.js';
 import { GoogleGenAI } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -582,8 +583,12 @@ app.get('/api/beast/board', (req: Request, res: Response) => {
 
       const candidates: any[] = [];
       for (const m of matches) {
-        if (!m.predictions || !m.predictions.length) continue;
-        const p = m.predictions.find((x: any) => Number(x.probability || 0) >= 85.0);
+        const verifiedList = (m.predictions || []).filter((x: any) => Number(x.probability || 0) >= 85.0);
+        if (!verifiedList.length) continue;
+        const rankedList = verifiedList.slice().sort((a: any, b: any) => getMarketVersatilityScore(b) - getMarketVersatilityScore(a));
+        const p = (m.topPick && Number(m.topPick.probability || 0) >= 85.0 && !isPassiveTailUnderMarket(m.topPick.market, m.topPick.selection))
+          ? m.topPick
+          : rankedList[0];
         if (!p) continue;
         const rawProb = Number(p.probability) || 85.0;
         if (rawProb < 85.0) continue;
@@ -591,7 +596,8 @@ app.get('/api/beast/board', (req: Request, res: Response) => {
         const bestOdds = (p.odds && (p.odds.betway || p.odds.hollywoodbets || p.odds.easybet)) || +(0.95 / (rawProb / 100)).toFixed(2);
         const fairOdds = +(100 / cal.calibratedProbability).toFixed(2);
         const evPct = +(((cal.calibratedProbability / 100) * bestOdds - 1) * 100).toFixed(1);
-        const beastScore = +((cal.calibratedProbability * 0.45) + (Math.max(0, evPct) * 2.2) + (m.isBig ? 15 : 10)).toFixed(1);
+        const actionabilityBoost = isPassiveTailUnderMarket(p.market, p.selection) ? -6 : 6;
+        const beastScore = +((cal.calibratedProbability * 0.45) + (Math.max(0, evPct) * 2.2) + (m.isBig ? 15 : 10) + actionabilityBoost).toFixed(1);
 
         candidates.push({
           match: `${m.home?.name || 'Home'} vs ${m.away?.name || 'Away'}`,
@@ -610,13 +616,14 @@ app.get('/api/beast/board', (req: Request, res: Response) => {
           dataQuality: 98,
           volatility: m.isBig ? 'LOW' : 'MEDIUM',
           beastScore,
-          signal: evPct > 0 || cal.calibratedProbability >= 80 ? 'BEAST VALUE' : 'STRONG CONSENSUS',
+          signal: evPct > 0 || cal.calibratedProbability >= 85 ? 'BEAST VALUE' : 'STRONG CONSENSUS',
           mindChanger: m.rationale || `Probability calibrates to ${cal.calibratedProbability}% based on Dixon-Coles goal expectation.`
         });
       }
 
       candidates.sort((a, b) => b.beastScore - a.beastScore);
-      topPicks = candidates.slice(0, 6).map((c, i) => ({ rank: i + 1, ...c }));
+      topPicks = diversifyTopSelections(candidates, { limit: 6, maxPerBucket: 2, maxPassiveTotal: 1 })
+        .map((c: any, i: number) => ({ rank: i + 1, ...c }));
     } catch (e) {
       console.warn('[Beast Board] Error reading fixtures:', e);
     }

@@ -38,6 +38,7 @@ import {
   isBannedOrDisallowedMarket,
   filterPredictionsByMarketRules,
   getLeagueMarketCoverage,
+  isPassiveTailUnderMarket,
   MIN_HIGH_PROBABILITY_PCT
 } from '../src/marketRules.js';
 import {
@@ -2615,31 +2616,33 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     });
 
     let reliabilityBonus = 0;
+    const isPassiveTail = isPassiveTailUnderMarket(m.market, m.selection);
     const isHighTensionDefensiveGoalTrap = (leagueId === 'uefa_nations' || leagueId.includes('nations') || (lg && lg.avgGoals < 2.35) || goalDd.deadlockRisk) && (m.selection.includes('Over 1.5') || m.selection.includes('Over 2.5')) && m.category !== 'TEAM_CORNERS';
-    const isDefensiveStructuralMarket = (leagueId === 'uefa_nations' || leagueId.includes('nations') || (lg && lg.avgGoals < 2.35) || goalDd.deadlockRisk) && (m.selection.includes('Under 3.5') || m.selection.includes('Under 2.5') || m.type === 'DOUBLE_CHANCE');
+    const isDefensiveStructuralMarket = (leagueId === 'uefa_nations' || leagueId.includes('nations') || (lg && lg.avgGoals < 2.35) || goalDd.deadlockRisk) && !isPassiveTail && (m.selection.includes('Under 3.5') || m.selection.includes('Under 2.5') || m.type === 'DOUBLE_CHANCE');
 
     if (isLowOddsTrap) reliabilityBonus = -24.0;
     else if (isHighTensionDefensiveGoalTrap) reliabilityBonus = -26.0;
     else if (isDerbyFavoriteTrap) reliabilityBonus = -22.0;
-    else if (isDefensiveStructuralMarket) reliabilityBonus = +8.5;
-    else if (m.type === 'DOUBLE_CHANCE') reliabilityBonus = probability >= 88 ? +7.5 : +4.5;
-    else if (m.type === 'COMBINATIONS') reliabilityBonus = probability >= 87 ? +7.2 : +4.0;
-    else if (m.type === 'HIGHEST_SCORING_HALF') reliabilityBonus = probability >= 85 ? +6.0 : +2.0;
-    else if (m.type === 'TEAM_HALF_GOALS') reliabilityBonus = probability >= 85 ? +6.5 : +2.5;
-    else if (m.type === 'WIN_EITHER_HALF') reliabilityBonus = probability >= 85 ? +6.5 : +2.5;
-    else if (m.type === 'GOALS_HIGH_PROB' || m.market === '1st-Half Totals') reliabilityBonus = probability >= 86 ? +7.0 : +3.5;
-    else if (m.type === 'TEAM_TOTAL_GOALS') reliabilityBonus = probability >= 85 ? +6.5 : +2.5;
-    else if (m.type === 'MULTIGOALS') reliabilityBonus = probability >= 85 ? +6.5 : +2.0;
-    else if (m.category === 'CORNERS' && probability >= 85) reliabilityBonus = +5.5;
-    else if (m.category === 'TEAM_CORNERS' && probability >= 85) reliabilityBonus = +5.0;
-    else if (m.category === 'SHOOTING' && probability >= 85) reliabilityBonus = +5.0;
-    else if ((m.category === 'TIME_SEGMENTS' || m.type === 'FIRST_15_MIN') && probability >= 85) reliabilityBonus = +5.5;
-    else if (m.category === 'BOOKINGS' && probability >= 85) reliabilityBonus = +5.5;
-    else if (m.type === 'DNB') reliabilityBonus = probability >= 85 ? +5.0 : +1.5;
-    else if (m.type === '1X2') reliabilityBonus = probability >= 85 ? +5.5 : -4.0;
-    else if (m.type === 'TEAM_PERF') reliabilityBonus = probability >= 85 ? +5.0 : -2.0;
-    else if (m.type === 'CUP') reliabilityBonus = probability >= 85 ? +5.0 : 0.0;
-    else if (m.type === 'GOALS_MED_PROB' || m.type === 'BTTS') reliabilityBonus = probability >= 86 ? +2.5 : -5.0;
+    else if (isPassiveTail) reliabilityBonus = -2.5;
+    else if (isDefensiveStructuralMarket) reliabilityBonus = +10.5;
+    else if (m.type === 'DOUBLE_CHANCE') reliabilityBonus = probability >= 88 ? +12.0 : +9.5;
+    else if (m.type === 'COMBINATIONS') reliabilityBonus = probability >= 85 ? +11.5 : +4.0;
+    else if (m.type === 'HIGHEST_SCORING_HALF') reliabilityBonus = probability >= 85 ? +8.5 : +2.0;
+    else if (m.type === 'TEAM_HALF_GOALS') reliabilityBonus = probability >= 85 ? +8.5 : +2.5;
+    else if (m.type === 'WIN_EITHER_HALF') reliabilityBonus = probability >= 85 ? +9.5 : +2.5;
+    else if (m.type === 'GOALS_HIGH_PROB' || m.market === '1st-Half Totals') reliabilityBonus = probability >= 86 ? +6.5 : +4.5;
+    else if (m.type === 'TEAM_TOTAL_GOALS') reliabilityBonus = probability >= 85 ? +9.5 : +2.5;
+    else if (m.type === 'MULTIGOALS') reliabilityBonus = probability >= 85 ? +8.5 : +2.0;
+    else if (m.category === 'CORNERS' && probability >= 85) reliabilityBonus = /under\s+12\.5/i.test(m.selection) ? +3.0 : +8.0;
+    else if (m.category === 'TEAM_CORNERS' && probability >= 85) reliabilityBonus = +7.0;
+    else if (m.category === 'SHOOTING' && probability >= 85) reliabilityBonus = +8.5;
+    else if ((m.category === 'TIME_SEGMENTS' || m.type === 'FIRST_15_MIN') && probability >= 85) reliabilityBonus = +8.5;
+    else if (m.category === 'BOOKINGS' && probability >= 85) reliabilityBonus = +8.0;
+    else if (m.type === 'DNB') reliabilityBonus = probability >= 85 ? +10.0 : +1.5;
+    else if (m.type === '1X2') reliabilityBonus = probability >= 85 ? +12.5 : -4.0;
+    else if (m.type === 'TEAM_PERF') reliabilityBonus = probability >= 85 ? +8.5 : -2.0;
+    else if (m.type === 'CUP') reliabilityBonus = probability >= 85 ? +6.5 : 0.0;
+    else if (m.type === 'GOALS_MED_PROB' || m.type === 'BTTS') reliabilityBonus = probability >= 86 ? +4.0 : -5.0;
     else reliabilityBonus = -3.0;
 
     const entropyFactor = entropySkellam.certaintyIndexPct >= 22 ? +0.6 : -0.4;
@@ -2683,23 +2686,41 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     let structuralModA = 0;
     let structuralModB = 0;
 
-    if (a.market === 'Double Chance' && (a.selection.startsWith('1X') || a.selection.startsWith('X2'))) structuralModA += 18;
-    if (b.market === 'Double Chance' && (b.selection.startsWith('1X') || b.selection.startsWith('X2'))) structuralModB += 18;
+    if (a.market === 'Double Chance' && (a.selection.startsWith('1X') || a.selection.startsWith('X2'))) structuralModA += 22;
+    if (b.market === 'Double Chance' && (b.selection.startsWith('1X') || b.selection.startsWith('X2'))) structuralModB += 22;
 
-    if ((a.market === 'Matchbet + Totals' || a.market === 'Matchbet & BTTS') && a.probability >= 74) structuralModA += 12;
-    if ((b.market === 'Matchbet + Totals' || b.market === 'Matchbet & BTTS') && b.probability >= 74) structuralModB += 12;
+    if (a.market === '1st-Half Double Chance' && a.probability >= 85) structuralModA += 15;
+    if (b.market === '1st-Half Double Chance' && b.probability >= 85) structuralModB += 15;
 
-    if (a.market === 'Goals Over/Under' && a.selection.includes('Under 3.5')) structuralModA += 15;
-    if (b.market === 'Goals Over/Under' && b.selection.includes('Under 3.5')) structuralModB += 15;
+    if ((a.market === 'Draw No Bet' || a.market === '1st Half Draw No Bet') && a.probability >= 85) structuralModA += 18;
+    if ((b.market === 'Draw No Bet' || b.market === '1st Half Draw No Bet') && b.probability >= 85) structuralModB += 18;
 
-    if (a.market === 'Goals Over/Under' && a.selection.includes('Over 1.5') && a.probability >= 85 && goalDd.allowOver15) structuralModA += 8;
-    if (b.market === 'Goals Over/Under' && b.selection.includes('Over 1.5') && b.probability >= 85 && goalDd.allowOver15) structuralModB += 8;
+    if ((a.market === 'Matchbet + Totals' || a.market === 'Matchbet & BTTS') && a.probability >= 85) structuralModA += 18;
+    if ((b.market === 'Matchbet + Totals' || b.market === 'Matchbet & BTTS') && b.probability >= 85) structuralModB += 18;
 
-    if (a.market === 'Highest Scoring Half' && a.selection.includes('2nd Half') && a.probability >= 70) structuralModA += 12;
-    if (b.market === 'Highest Scoring Half' && b.selection.includes('2nd Half') && b.probability >= 70) structuralModB += 12;
+    if ((a.market === 'Home Team Total Goals' || a.market === 'Away Team Total Goals') && a.probability >= 85) structuralModA += 16;
+    if ((b.market === 'Home Team Total Goals' || b.market === 'Away Team Total Goals') && b.probability >= 85) structuralModB += 16;
 
-    if (a.market === 'Match Winner' && a.probability >= 64) structuralModA += 10;
-    if (b.market === 'Match Winner' && b.probability >= 64) structuralModB += 10;
+    if (a.market === 'Goals Over/Under' && a.selection.includes('Under 3.5')) structuralModA += 16;
+    if (b.market === 'Goals Over/Under' && b.selection.includes('Under 3.5')) structuralModB += 16;
+
+    if (a.market === 'Goals Over/Under' && a.selection.includes('Over 1.5') && a.probability >= 85 && goalDd.allowOver15) structuralModA += 15;
+    if (b.market === 'Goals Over/Under' && b.selection.includes('Over 1.5') && b.probability >= 85 && goalDd.allowOver15) structuralModB += 15;
+
+    if (a.market === 'Highest Scoring Half' && a.selection.includes('2nd Half') && a.probability >= 85) structuralModA += 12;
+    if (b.market === 'Highest Scoring Half' && b.selection.includes('2nd Half') && b.probability >= 85) structuralModB += 12;
+
+    if (a.market === 'Match Winner' && a.probability >= 85) structuralModA += 22;
+    if (b.market === 'Match Winner' && b.probability >= 85) structuralModB += 22;
+
+    if ((a.market === 'Multigoals' || a.market === 'Win Either Half' || a.market === 'Clean Sheet') && a.probability >= 85) structuralModA += 13;
+    if ((b.market === 'Multigoals' || b.market === 'Win Either Half' || b.market === 'Clean Sheet') && b.probability >= 85) structuralModB += 13;
+
+    if ((a.market === 'First 10 Minutes Result' || a.market === 'Match Total Shots') && a.probability >= 85) structuralModA += 12;
+    if ((b.market === 'First 10 Minutes Result' || b.market === 'Match Total Shots') && b.probability >= 85) structuralModB += 12;
+
+    if (isPassiveTailUnderMarket(a.market, a.selection)) structuralModA -= 8;
+    if (isPassiveTailUnderMarket(b.market, b.selection)) structuralModB -= 8;
 
     return (b.convictionScore + structuralModB) - (a.convictionScore + structuralModA);
   });

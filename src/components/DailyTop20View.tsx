@@ -8,6 +8,8 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { TopBankerPick } from '../types.ts';
+// @ts-ignore
+import { getMarketVersatilityScore, diversifyTopSelections } from '../marketRules.js';
 
 const TeamMiniLogo: React.FC<{ logo?: string; name: string }> = ({ logo, name }) => {
   const [failed, setFailed] = useState(false);
@@ -46,7 +48,7 @@ export const DailyTop20View: React.FC = () => {
   } = useApp();
 
   const [marketFilter, setMarketFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<string>('probability');
+  const [sortBy, setSortBy] = useState<string>('versatile');
 
   const marketOptions = [
     { id: 'all', label: 'All High-Probability Markets (>= 85%)' },
@@ -134,7 +136,12 @@ export const DailyTop20View: React.FC = () => {
       }
       if (!eligible.length) return;
 
-      const sorted = eligible.slice().sort((a, b) => (Number(b.probability) || 0) - (Number(a.probability) || 0));
+      const sorted = eligible.slice().sort((a, b) => {
+        if (marketFilter === 'all' && sortBy === 'versatile') {
+          return getMarketVersatilityScore(b) - getMarketVersatilityScore(a);
+        }
+        return (Number(b.probability) || 0) - (Number(a.probability) || 0);
+      });
       const best = sorted[0];
       const oddsVal = extractOdds(best.odds);
       const prob = Number(best.probability) || 85.0;
@@ -188,11 +195,17 @@ export const DailyTop20View: React.FC = () => {
       candidates.sort((a, b) => b.modelAgreement - a.modelAgreement);
     } else if (sortBy === 'bankerScore') {
       candidates.sort((a, b) => b.bankerScore - a.bankerScore);
+    } else if (sortBy === 'versatile') {
+      candidates.sort((a, b) => getMarketVersatilityScore(b) - getMarketVersatilityScore(a));
     } else {
       candidates.sort((a, b) => b.probability - a.probability);
     }
 
-    return candidates.slice(0, 20).map((c, idx) => ({
+    const finalPicks: TopBankerPick[] = (marketFilter === 'all' && sortBy === 'versatile')
+      ? diversifyTopSelections(candidates, { limit: 20, maxPerBucket: 3, maxPassiveTotal: 2 })
+      : candidates.slice(0, 20);
+
+    return finalPicks.map((c, idx) => ({
       ...c,
       rank: idx + 1,
       rankLabel: idx === 0 ? '#1 Top Surest Win' : idx === 1 ? '#2 Prime Lock' : idx === 2 ? '#3 Prime Lock' : `#${idx + 1} High-Prob Lock`
@@ -317,7 +330,8 @@ export const DailyTop20View: React.FC = () => {
             className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
             aria-label="Sort banker predictions"
           >
-            <option value="probability">Sort by Probability</option>
+            <option value="versatile">Sort by Smart Diverse (Best Mix)</option>
+            <option value="probability">Sort by Raw Probability</option>
             <option value="bankerScore">Sort by Banker Score</option>
             <option value="modelAgreement">Sort by Model Agreement</option>
             <option value="odds">Sort by Highest Odds</option>
