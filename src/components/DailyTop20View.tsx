@@ -51,10 +51,13 @@ export const DailyTop20View: React.FC = () => {
 
   const [marketFilter, setMarketFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('versatile');
+  const [minOdds, setMinOdds] = useState<number>(1.06);
+  const [realStatsOnly, setRealStatsOnly] = useState<boolean>(true);
   const [showSettled, setShowSettled] = useState<boolean>(false);
 
   const marketOptions = [
     { id: 'all', label: 'All High-Probability Markets (>= 85%)' },
+    { id: 'FT_VERIFIABLE', label: 'FT-Verifiable Only (No HT/Corners)' },
     { id: 'WINNERS_DC', label: '1X2 / Double Chance / DNB' },
     { id: 'HANDICAP_MARGINS', label: 'Winning Margins & Correct Score' },
     { id: 'HALF_MARKETS', label: 'HT/FT, 1H DC, 2H Totals & Highest Half' },
@@ -88,14 +91,23 @@ export const DailyTop20View: React.FC = () => {
     const candidates: TopBankerPick[] = [];
 
     pool.forEach(m => {
+      const isFlatStats = Math.abs(Number(m.home?.xgFor || 0) - Number(m.away?.xgFor || 0)) < 0.001;
+      if (realStatsOnly && isFlatStats) return;
       const rawMarkets: any[] = Array.isArray(m.predictions) && m.predictions.length ? m.predictions : (m.topPick ? [m.topPick] : []);
-      // Enforce strict High-Probability-Only rule (>= 85.0%)
-      let eligible = rawMarkets.filter(p => Number(p?.probability ?? 0) >= 85.0);
+      // Enforce strict High-Probability-Only rule (>= 85.0%) plus user's minimum payable odds filter
+      let eligible = rawMarkets.filter(p => {
+        if (Number(p?.probability ?? 0) < 85.0) return false;
+        if (minOdds > 0 && extractOdds(p?.odds) < minOdds) return false;
+        return true;
+      });
       if (!eligible.length) return;
 
       if (marketFilter !== 'all') {
         const catFilter = eligible.filter(p => {
           const mktLow = (p.market || '').toLowerCase();
+          if (marketFilter === 'FT_VERIFIABLE') {
+            return /^(match winner|double chance|draw no bet|goals over\/under|home team total goals|away team total goals|both teams to score|clean sheet|win to nil|odd\/even goals|matchbet \+ totals|matchbet & btts|btts and totals|multigoals)$/i.test(String(p.market || '').trim());
+          }
           if (marketFilter === 'TIME_SEGMENTS') {
             return p.marketCategory === 'TIME_SEGMENTS' || /first\s*10|first\s*15|first\s*goal\s*interval|first\s*\/\s*last/i.test(mktLow);
           }
@@ -224,7 +236,7 @@ export const DailyTop20View: React.FC = () => {
       rank: idx + 1,
       rankLabel: idx === 0 ? '#1 Top Surest Win' : idx === 1 ? '#2 Prime Lock' : idx === 2 ? '#3 Prime Lock' : `#${idx + 1} High-Prob Lock`
     }));
-  }, [fixtures, selectedDate, marketFilter, sortBy, query]);
+  }, [fixtures, selectedDate, marketFilter, sortBy, query, minOdds, realStatsOnly]);
 
   const activePicks = useMemo(() => filteredPicks.filter(p => !p.isFinished), [filteredPicks]);
   const settledPicks = useMemo(() => filteredPicks.filter(p => p.isFinished), [filteredPicks]);
@@ -244,6 +256,13 @@ export const DailyTop20View: React.FC = () => {
     let pendingFinished = 0;
     for (const m of dayMatches) {
       if (m.matchStatus !== 'FINISHED' || !m.topPick) continue;
+      const mkt = String((m.topPick as any).market || '');
+      const hasHt = !!(m as any).score?.halftime;
+      // Exclude half-totals lacking halftime scores so headline win rate has zero survivorship bias
+      if ((mkt === '1st-Half Totals' || mkt === '2nd-Half Totals') && !hasHt) {
+        pendingFinished++;
+        continue;
+      }
       const res = String((m.topPick as any).result || '').toUpperCase();
       if (res === 'WON') won++;
       else if (res === 'LOST') lost++;
@@ -251,7 +270,7 @@ export const DailyTop20View: React.FC = () => {
       else pendingFinished++;
     }
     const decided = won + lost;
-    if (decided === 0 && voided === 0) return null;
+    if (decided === 0 && voided === 0 && pendingFinished === 0) return null;
     return {
       won,
       lost,
@@ -390,6 +409,18 @@ export const DailyTop20View: React.FC = () => {
           </select>
 
           <select
+            value={minOdds}
+            onChange={(e) => setMinOdds(Number(e.target.value))}
+            className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
+            aria-label="Filter by minimum estimated odds"
+          >
+            <option value={1.06}>Min Odds: 1.06+ (Skip Dead)</option>
+            <option value={1.08}>Min Odds: 1.08+ (Payable)</option>
+            <option value={1.10}>Min Odds: 1.10+ (Higher Pay)</option>
+            <option value={0}>All Odds (Incl. 1.01–1.05)</option>
+          </select>
+
+          <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
@@ -401,6 +432,16 @@ export const DailyTop20View: React.FC = () => {
             <option value="modelAgreement">Sort by Model Agreement</option>
             <option value="odds">Sort by Highest Odds</option>
           </select>
+          <button
+            type="button"
+            onClick={() => setRealStatsOnly(prev => !prev)}
+            className={`chip min-h-[38px] sm:min-h-0 px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
+              realStatsOnly ? 'active' : ''
+            }`}
+            title="Hide competitions that only have flat league-average goal defaults"
+          >
+            {realStatsOnly ? 'Real Club Stats Only' : 'Include Limited Stats'}
+          </button>
         </div>
       </div>
 
@@ -432,10 +473,12 @@ export const DailyTop20View: React.FC = () => {
           <p className="text-sm text-[var(--text-muted)] max-w-md mx-auto">
             Low and medium probability selections (&lt; 85.0%) are hidden to protect accuracy. Select another date or reset your search and market filters.
           </p>
-          {(marketFilter !== 'all' || query.trim().length > 0) && (
+          {(marketFilter !== 'all' || query.trim().length > 0 || minOdds > 0 || realStatsOnly) && (
             <button
               onClick={() => {
                 setMarketFilter('all');
+                setMinOdds(0);
+                setRealStatsOnly(false);
                 if (query.trim().length > 0) setQuery('');
               }}
               className="button mx-auto"
@@ -501,8 +544,13 @@ export const DailyTop20View: React.FC = () => {
                         <span className="text-xl sm:text-2xl font-bold font-num text-[var(--success)]">
                           {pick.probability.toFixed(1)}%
                         </span>
-                        <div className="flex items-center gap-1 mt-0.5">
+                        <div className="flex items-center gap-1 mt-0.5 flex-wrap justify-end">
                           <span className="badge badge-paid">{pick.safetyBadge}</span>
+                          {Math.abs(Number(pick.home?.xgFor || 0) - Number(pick.away?.xgFor || 0)) < 0.001 && (
+                            <span className="badge badge-due" title="Teams share league-average goal defaults due to limited club-level stats">
+                              Limited stats
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -517,8 +565,10 @@ export const DailyTop20View: React.FC = () => {
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="text-xs text-[var(--text-muted)]">Best SA Odds</div>
-                        <div className="font-num font-bold text-base text-[var(--text)]">
+                        <div className="text-xs text-[var(--text-muted)]">
+                          {pick.odds < 1.06 ? 'Low Pay · Est.' : 'Est. SA Odds'}
+                        </div>
+                        <div className={`font-num font-bold text-base ${pick.odds < 1.06 ? 'text-[var(--warning)]' : 'text-[var(--text)]'}`}>
                           @{pick.odds.toFixed(2)}
                         </div>
                       </div>

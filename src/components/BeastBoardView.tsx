@@ -39,19 +39,26 @@ export const BeastBoardView: React.FC = () => {
 
   const [filterType, setFilterType] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('beastScore');
+  const [minOdds, setMinOdds] = useState<number>(1.06);
+  const [realStatsOnly, setRealStatsOnly] = useState<boolean>(true);
   const [showSettled, setShowSettled] = useState<boolean>(false);
 
   const candidates = useMemo(() => {
+    const readOdds = (o: any) => (o ? (typeof o === 'object' ? Number(o.betway || o.hollywoodbets || o.easybet || 1.01) : Number(o)) : 1.01);
     return fixtures.map(f => {
+      if (realStatsOnly && Math.abs(Number(f.home?.xgFor || 0) - Number(f.away?.xgFor || 0)) < 0.001) return null;
       const highProbList = (f.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 85.0);
-      const top = (f.topPick && Number(f.topPick.probability) >= 85.0) ? f.topPick : highProbList[0];
+      const oddsPool = minOdds > 0 ? highProbList.filter((p: any) => readOdds(p.odds) >= minOdds) : highProbList;
+      const top = (f.topPick && Number(f.topPick.probability) >= 85.0 && (minOdds <= 0 || readOdds(f.topPick.odds) >= minOdds))
+        ? f.topPick
+        : oddsPool[0];
       if (!top) return null;
 
       const pRaw = Number(top.probability) || 85.0;
       if (pRaw < 85.0) return null;
       const bMeta: any = f.beastMeta || {};
       const calProb = Math.max(85.0, Number(bMeta.calibratedProbability || pRaw));
-      const odds = top.odds ? (typeof top.odds === 'object' ? Number(top.odds.betway || top.odds.hollywoodbets || 1.35) : Number(top.odds)) : 1.35;
+      const odds = readOdds(top.odds);
       const fairOdds = +(100 / calProb).toFixed(2);
       const evPct = bMeta.expectedValuePct !== undefined ? bMeta.expectedValuePct : +(((calProb / 100) * odds - 1) * 100).toFixed(1);
       const trustScore = bMeta.trustScore || Math.min(99, Math.round(85 + (calProb - 70) * 0.4));
@@ -84,7 +91,7 @@ export const BeastBoardView: React.FC = () => {
         mindChanger: `A key striker scratch, heavy lineup rotation, or drift beyond ${(fairOdds * 1.02).toFixed(2)} triggers model recalibration.`
       };
     }).filter(Boolean) as any[];
-  }, [fixtures]);
+  }, [fixtures, minOdds, realStatsOnly]);
 
   const { activePicks, settledPicks } = useMemo(() => {
     let list = [...candidates];
@@ -98,6 +105,7 @@ export const BeastBoardView: React.FC = () => {
         (p.selection || '').toLowerCase().includes(q)
       );
     }
+    if (minOdds > 0) list = list.filter(p => p.marketOdds >= minOdds);
     if (filterType === 'elite') list = list.filter(p => p.beastScore >= 70 || p.expectedValuePct >= 6.0);
     else if (filterType === 'value') list = list.filter(p => p.expectedValuePct >= 2.0);
     else if (filterType === 'high_trust') list = list.filter(p => p.trustScore >= 88);
@@ -112,7 +120,7 @@ export const BeastBoardView: React.FC = () => {
     const active = list.filter(p => !p.isFinished).slice(0, 30);
     const settled = list.filter(p => p.isFinished).slice(0, 30);
     return { activePicks: active, settledPicks: settled };
-  }, [candidates, filterType, sortBy, query]);
+  }, [candidates, filterType, sortBy, query, minOdds]);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -145,6 +153,18 @@ export const BeastBoardView: React.FC = () => {
           </select>
 
           <select
+            value={minOdds}
+            onChange={(e) => setMinOdds(Number(e.target.value))}
+            className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
+            aria-label="Filter by minimum estimated odds"
+          >
+            <option value={1.06}>Min Odds: 1.06+</option>
+            <option value={1.08}>Min Odds: 1.08+</option>
+            <option value={1.10}>Min Odds: 1.10+</option>
+            <option value={0}>All Odds</option>
+          </select>
+
+          <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
@@ -156,6 +176,16 @@ export const BeastBoardView: React.FC = () => {
             <option value="trust">Sort by Trust Score</option>
             <option value="odds">Sort by Market Odds</option>
           </select>
+          <button
+            type="button"
+            onClick={() => setRealStatsOnly(prev => !prev)}
+            className={`chip min-h-[38px] sm:min-h-0 px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
+              realStatsOnly ? 'active' : ''
+            }`}
+            title="Hide competitions using flat league-average goal defaults"
+          >
+            {realStatsOnly ? 'Real Stats Only' : 'All Stats'}
+          </button>
         </div>
       </div>
 
@@ -187,6 +217,8 @@ export const BeastBoardView: React.FC = () => {
             onClick={() => {
               setFilterType('all');
               setSortBy('beastScore');
+              setMinOdds(0);
+              setRealStatsOnly(false);
               if (query.trim().length > 0) setQuery('');
             }}
             className="button mx-auto"

@@ -1912,6 +1912,20 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     exactScores.sort((a, b) => b.prob - a.prob);
     const s1x2 = gHome + gDraw + gAway || 1;
 
+    // Negative-Binomial fat-tail adjustment for Under 4.5 to avoid pure-Poisson blowout underestimation
+    const muTotal = Math.max(0.4, lh + la);
+    const hasFlatTeamXg = Math.abs(lh - la) < 0.08;
+    const nbAlpha = hasFlatTeamXg ? 0.20 : 0.10;
+    const nbMu = hasFlatTeamXg ? (muTotal + 0.25) : muTotal;
+    const nbR = 1 / nbAlpha;
+    let nbPmf = Math.pow(nbR / (nbR + nbMu), nbR);
+    let nbCdf4 = nbPmf;
+    for (let k = 1; k <= 4; k++) {
+      nbPmf *= ((k - 1 + nbR) / k) * (nbMu / (nbR + nbMu));
+      nbCdf4 += nbPmf;
+    }
+    const calibratedUnder45 = Math.max(0.03, Math.min(1 - gOver45, nbCdf4));
+
     return {
       pHome: gHome / s1x2,
       pDraw: gDraw / s1x2,
@@ -1924,8 +1938,8 @@ export function generatePredictions(home, away, leagueId, options = {}) {
       pUnder25: Math.max(0.04, 1 - gOver25),
       pOver35: gOver35,
       pUnder35: Math.max(0.04, 1 - gOver35),
-      pOver45: gOver45,
-      pUnder45: Math.max(0.03, 1 - gOver45),
+      pOver45: Math.max(gOver45, 1 - calibratedUnder45),
+      pUnder45: calibratedUnder45,
       pBtts: gBtts,
       pBttsNo: Math.max(0.04, 1 - gBtts),
       pHomeOnly: gHomeOnly,
@@ -2571,35 +2585,16 @@ export function generatePredictions(home, away, leagueId, options = {}) {
     const probability = +(Math.min(0.97, Math.max(0.03, m.prob)) * 100).toFixed(1);
     const fairOdds = 1 / Math.max(0.04, m.prob);
 
-    let marketPricingFactor = 0.94;
-    if (m.type === 'DOUBLE_CHANCE' && m.prob >= 0.75) marketPricingFactor = 1.042;
-    else if (m.type === 'COMBINATIONS' && m.prob >= 0.72) marketPricingFactor = 1.042;
-    else if (m.type === 'WIN_EITHER_HALF' && m.prob >= 0.74) marketPricingFactor = 1.045;
-    else if (m.type === 'HIGHEST_SCORING_HALF' && m.prob >= 0.50) marketPricingFactor = 1.040;
-    else if (m.type === 'TEAM_HALF_GOALS' && m.prob >= 0.65) marketPricingFactor = 1.035;
-    else if (m.category === 'HALF_MARKETS' && m.prob >= 0.52) marketPricingFactor = 1.032;
-    else if (m.type === 'GOALS_HIGH_PROB' && m.prob >= 0.78) marketPricingFactor = 1.038;
-    else if (m.type === 'MULTIGOALS' && m.prob >= 0.68) marketPricingFactor = 1.035;
-    else if (m.type === 'TEAM_TOTAL_GOALS' && m.prob >= 0.68) marketPricingFactor = 1.036;
-    else if (m.type === 'DNB' && m.prob >= 0.68) marketPricingFactor = 1.028;
-    else if (m.type === '1X2' && m.prob >= 0.60) marketPricingFactor = 1.025;
-    else if (m.type === 'TEAM_PERF' && m.prob >= 0.78) marketPricingFactor = 1.035;
-    else if ((m.category === 'EXACT_SCORE' || m.type === 'ODD_EVEN') && m.prob >= 0.78) marketPricingFactor = 1.032;
-    else if (m.category === 'CORNERS' && m.prob >= 0.60) marketPricingFactor = 1.035;
-    else if (m.category === 'TEAM_CORNERS' && m.prob >= 0.60) marketPricingFactor = 1.032;
-    else if (m.category === 'SHOOTING' && m.prob >= 0.68) marketPricingFactor = 1.032;
-    else if (m.category === 'TIME_SEGMENTS' && m.prob >= 0.66) marketPricingFactor = 1.032;
-    else if (m.category === 'BOOKINGS' && m.prob >= 0.72) marketPricingFactor = 1.032;
-    else if (m.type === 'CUP' && m.prob >= 0.68) marketPricingFactor = 1.030;
-
+    // Apply realistic ~6% South African bookmaker margin (never inflate above fair odds)
+    const marketPricingFactor = 0.94;
     const basePrice = fairOdds * marketPricingFactor;
-    const hwOdds = Math.min(26.0, Math.max(1.03, +(basePrice * 0.985).toFixed(2)));
-    const bwOdds = Math.min(26.0, Math.max(1.03, +(basePrice * 1.005).toFixed(2)));
-    const ebOdds = Math.min(26.0, Math.max(1.03, +(basePrice * 0.990).toFixed(2)));
+    const hwOdds = Math.min(26.0, Math.max(1.01, +(basePrice * 0.985).toFixed(2)));
+    const bwOdds = Math.min(26.0, Math.max(1.01, +(basePrice * 1.000).toFixed(2)));
+    const ebOdds = Math.min(26.0, Math.max(1.01, +(basePrice * 0.990).toFixed(2)));
     const bestOdds = Math.max(hwOdds, bwOdds, ebOdds);
     const ev = +(((m.prob * bestOdds) - 1) * 100).toFixed(1);
 
-    const isLowOddsTrap = bestOdds < 1.05 || (m.prob * bestOdds) < 0.96;
+    const isLowOddsTrap = bestOdds < 1.06;
     const isDerbyFavoriteTrap = derbyInfo.isDerby && (m.type === 'DOUBLE_CHANCE' || m.type === '1X2');
 
     const deepVetting = evaluateDeepMarketVetting({
@@ -5825,11 +5820,17 @@ function settlePredictionResult(pick, score, homeName = '', awayName = '') {
     if (rngMatch) return (teamTarget >= Number(rngMatch[1]) && teamTarget <= Number(rngMatch[2])) ? 'WON' : 'LOST';
     if (/4\+/.test(sel)) return teamTarget >= 4 ? 'WON' : 'LOST';
   } else if (mkt === '1st-Half Totals' || mkt === '2nd-Half Totals') {
-    // Purely deterministic bounds from FT score (never guesses when HT score is unknown)
-    const un = sel.match(/Under\s+(\d+\.5)/i);
-    if (un && tot < parseFloat(un[1])) return 'WON';
-    const ov = sel.match(/Over\s+(\d+\.5)/i);
-    if (ov && tot < parseFloat(ov[1])) return 'LOST';
+    // Only settle when actual halftime score is available to prevent one-sided survivorship bias
+    if (score.halftime && score.halftime.home !== undefined && score.halftime.away !== undefined) {
+      const h1 = Number(score.halftime.home);
+      const a1 = Number(score.halftime.away);
+      const targetTot = mkt === '1st-Half Totals' ? (h1 + a1) : (tot - (h1 + a1));
+      const un = sel.match(/Under\s+(\d+\.5)/i);
+      const ov = sel.match(/Over\s+(\d+\.5)/i);
+      if (un) return targetTot < parseFloat(un[1]) ? 'WON' : 'LOST';
+      if (ov) return targetTot > parseFloat(ov[1]) ? 'WON' : 'LOST';
+    }
+    return undefined;
   } else if (/corner/i.test(mkt) && score.corners && score.corners.home !== undefined && score.corners.away !== undefined) {
     const ch = Number(score.corners.home);
     const ca = Number(score.corners.away);

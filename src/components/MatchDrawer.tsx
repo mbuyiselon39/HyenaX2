@@ -54,10 +54,12 @@ export const MatchDrawer: React.FC = () => {
   const [ensembleLoading, setEnsembleLoading] = useState<boolean>(false);
 
   const [marketSubFilter, setMarketSubFilter] = useState<'ALL' | 'CORE' | 'GOALS_COMBOS' | 'HALVES_TIMING' | 'BOOKINGS_SCORERS' | 'CORNERS'>('ALL');
+  const [liveBookieOdds, setLiveBookieOdds] = useState<string>('');
 
   useEffect(() => {
     setActiveTab('predictions');
     setMarketSubFilter('ALL');
+    setLiveBookieOdds('');
     setAiReport('');
     setAiSources([]);
     setAiError('');
@@ -322,6 +324,67 @@ export const MatchDrawer: React.FC = () => {
             <div className="p-3 sm:p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-muted)]">
               <span className="font-bold text-[var(--text)] block">Protected Fixture · &ge; 85.0% Non-Guessing Gate</span>
               No sportsbook market in this fixture cleared the 85.0% 6-pass consensus and player micro-metric threshold.
+            </div>
+          )}
+
+          {top && (() => {
+            const parsedLive = parseFloat(liveBookieOdds);
+            const hasLive = Number.isFinite(parsedLive) && parsedLive > 1.0;
+            const probPct = Number(top.probability) || 85.0;
+            const fairOdds = +(100 / Math.max(1, probPct)).toFixed(2);
+            const liveEv = hasLive ? +(((probPct / 100) * parsedLive - 1) * 100).toFixed(1) : null;
+            const liveImp = hasLive ? +((100 / parsedLive)).toFixed(1) : null;
+            const verdict = !hasLive
+              ? null
+              : parsedLive < 1.06
+                ? { text: 'Low pay — skip dead odds', tone: 'text-[var(--warning)]' }
+                : (liveEv !== null && liveEv >= 1.5)
+                  ? { text: `Good value (+${liveEv}% edge)`, tone: 'text-[var(--success)]' }
+                  : (liveEv !== null && liveEv >= -2.0)
+                    ? { text: `Fair / thin edge (${liveEv}%)`, tone: 'text-[var(--text)]' }
+                    : { text: `Underpaid — skip (${liveEv}%)`, tone: 'text-[var(--danger)]' };
+
+            return (
+              <div className="p-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] space-y-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="live-odds-check" className="font-semibold text-[var(--text)]">
+                    Check your betting-app odds
+                  </label>
+                  <span className="font-num text-[var(--text-muted)]">
+                    Fair: <strong className="text-[var(--text)]">@{fairOdds.toFixed(2)}</strong>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="live-odds-check"
+                    type="number"
+                    step="0.01"
+                    min="1.01"
+                    value={liveBookieOdds}
+                    onChange={(e) => setLiveBookieOdds(e.target.value)}
+                    placeholder="e.g. 1.12"
+                    className="fieldbook-input w-28 py-1.5 text-xs font-num font-bold"
+                  />
+                  {verdict ? (
+                    <div className="min-w-0 leading-tight">
+                      <div className={`font-bold ${verdict.tone}`}>{verdict.text}</div>
+                      <div className="text-[11px] text-[var(--text-muted)] font-num">
+                        Implied {liveImp}% vs Model {probPct}%
+                      </div>
+                    </div>
+                  ) : (
+                    <span className="text-[11px] text-[var(--text-muted)]">
+                      Enter live HW / BW / EB price before staking
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {Math.abs(Number(m.home?.xgFor || 0) - Number(m.away?.xgFor || 0)) < 0.001 && (
+            <div className="px-3 py-2 rounded-[var(--radius-sm)] border border-amber-500/40 bg-amber-950/40 text-xs text-amber-100 leading-relaxed">
+              <strong className="font-semibold">Limited club-level data:</strong> This competition currently lacks separate attacking/defensive xG per club, so model probabilities carry wider uncertainty and extra blowout risk. No prediction is guaranteed.
             </div>
           )}
         </div>

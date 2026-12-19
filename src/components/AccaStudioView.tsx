@@ -22,6 +22,7 @@ export const AccaStudioView: React.FC = () => {
   } = useApp();
 
   const [stakeZAR, setStakeZAR] = useState<number>(100);
+  const [liveAccaOdds, setLiveAccaOdds] = useState<string>('');
   const [activePreset, setActivePreset] = useState<'full' | 'best3' | 'best5'>('full');
   const [optimizedResult, setOptimizedResult] = useState<any>(null);
   const [copiedSlip, setCopiedSlip] = useState<boolean>(false);
@@ -400,6 +401,44 @@ export const AccaStudioView: React.FC = () => {
                   <span>R500</span>
                   <span>R1000</span>
                 </div>
+              </div>
+
+              {/* Real Betting-App Odds Check */}
+              <div className="pt-3 border-t border-[var(--border)] space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="live-acca-odds" className="font-semibold text-[var(--text)]">
+                    Real Slip Odds Check
+                  </label>
+                  <span className="font-num text-[var(--text-muted)]">
+                    Fair: <strong className="text-[var(--text)]">@{(100 / Math.max(0.5, trueProbPct)).toFixed(2)}</strong>
+                  </span>
+                </div>
+                <input
+                  id="live-acca-odds"
+                  type="number"
+                  step="0.01"
+                  min="1.01"
+                  value={liveAccaOdds}
+                  onChange={(e) => setLiveAccaOdds(e.target.value)}
+                  placeholder={`Est. @${compoundOdds.toFixed(2)}`}
+                  className="fieldbook-input w-full py-1.5 text-xs font-num font-bold"
+                />
+                {(() => {
+                  const lo = parseFloat(liveAccaOdds);
+                  if (!Number.isFinite(lo) || lo <= 1.0) return null;
+                  const liveEv = +(((trueProbPct / 100) * lo - 1) * 100).toFixed(1);
+                  const livePay = +(stakeZAR * lo).toFixed(2);
+                  return (
+                    <div className="p-2.5 rounded-[var(--radius-sm)] bg-[var(--surface-alt)] border border-[var(--border)] flex items-center justify-between gap-2 font-num">
+                      <span className={`font-bold ${liveEv >= 1.5 ? 'text-[var(--success)]' : liveEv >= -2 ? 'text-[var(--text)]' : 'text-[var(--danger)]'}`}>
+                        {liveEv >= 0 ? `+${liveEv}% Edge` : `${liveEv}% Underpaid`}
+                      </span>
+                      <span className="text-[var(--text)]">
+                        Pays <strong>R {livePay.toLocaleString()}</strong>
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Payout Box */}
