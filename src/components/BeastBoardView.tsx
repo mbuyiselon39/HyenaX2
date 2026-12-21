@@ -57,12 +57,21 @@ export const BeastBoardView: React.FC = () => {
       const pRaw = Number(top.probability) || 85.0;
       if (pRaw < 85.0) return null;
       const bMeta: any = f.beastMeta || {};
-      const calProb = Math.max(85.0, Number(bMeta.calibratedProbability || pRaw));
+      const isMatchTopPick = Boolean(
+        f.topPick &&
+        f.topPick.market === top.market &&
+        String(f.topPick.selection) === String(top.selection)
+      );
       const odds = readOdds(top.odds);
+      const calProb = isMatchTopPick
+        ? Math.max(85.0, Number(bMeta.calibratedProbability || pRaw))
+        : Math.max(85.0, pRaw);
       const fairOdds = +(100 / calProb).toFixed(2);
-      const evPct = bMeta.expectedValuePct !== undefined ? bMeta.expectedValuePct : +(((calProb / 100) * odds - 1) * 100).toFixed(1);
-      const trustScore = bMeta.trustScore || Math.min(99, Math.round(85 + (calProb - 70) * 0.4));
-      const beastScore = bMeta.beastScore || +((calProb * 0.42) + (Math.max(0, evPct) * 2.3) + (f.isBig ? 12 : 8)).toFixed(1);
+      const evPct = +(((calProb / 100) * odds - 1) * 100).toFixed(1);
+      const trustScore = (isMatchTopPick && bMeta.trustScore)
+        ? bMeta.trustScore
+        : Math.min(99, Math.round(85 + (calProb - 70) * 0.4));
+      const beastScore = +((calProb * 0.42) + (Math.max(0, evPct) * 2.3) + (f.isBig ? 12 : 8)).toFixed(1);
       const volatility = f.isBig ? 'LOW' : 'MEDIUM';
 
       return {

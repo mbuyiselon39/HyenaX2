@@ -394,7 +394,7 @@ export function isBannedOrDisallowedMarket(market = '', selection = '', leagueId
     }
   }
 
-  // Rule 4: Goal Over Discipline — Match/Half goal overs must NOT be Over 0.5; ONLY Team Total Goals can start from Over 0.5
+  // Rule 4: Goal Over Discipline - Match/Half goal overs must NOT be Over 0.5; ONLY Team Total Goals can start from Over 0.5
   const isTeamGoalMarket = /team\s+total\s+goals|team\s+goal\s+totals/i.test(mLow);
   const isGoalOverZeroFive = /\bover\s+0\.5\b/i.test(sLow) && !/corner|card|booking|shot/i.test(combined);
   if (isGoalOverZeroFive && !isTeamGoalMarket) {

@@ -195,7 +195,7 @@ export const AdminCentreView: React.FC = () => {
               {pipelineStatus.dataConflictsResolved ?? 0}
             </div>
             <span className="text-[11px] sm:text-xs text-[var(--text-muted)] font-num truncate block">
-              Updated: {pipelineStatus.timestamp ? new Date(pipelineStatus.timestamp).toLocaleTimeString() : '—'}
+              Updated: {pipelineStatus.timestamp ? new Date(pipelineStatus.timestamp).toLocaleTimeString() : '-'}
             </span>
           </div>
         </div>

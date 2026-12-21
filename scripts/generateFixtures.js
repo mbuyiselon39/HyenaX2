@@ -1415,7 +1415,14 @@ export async function fetchAllStandings() {
       }
 
       const url = `https://site.api.espn.com/apis/v2/sports/soccer/${lg.espn}/standings`;
-      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(6500) });
+      const res = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          'Accept': 'application/json, text/plain, */*',
+          'Accept-Language': 'en-US,en;q=0.9'
+        },
+        signal: AbortSignal.timeout(7000)
+      });
       if (!res.ok) return;
       const data = await res.json();
       const entries = data.children ? data.children.flatMap(c => c.standings?.entries || []) : (data.standings?.entries || []);
@@ -1429,12 +1436,14 @@ export async function fetchAllStandings() {
         if (!teamName) continue;
         const norm = normalizeTeamName(teamName);
         const stats = {};
-        (entry.stats || []).forEach(s => stats[s.name] = s.value);
+        (entry.stats || []).forEach(s => {
+          if (s?.name !== undefined) stats[s.name] = s.value;
+        });
 
-        const rawGp = stats.gamesPlayed ?? 0;
+        const rawGp = stats.gamesPlayed ?? stats.played ?? 0;
         const pts = stats.points ?? 0;
-        const gf = stats.pointsFor ?? 0;
-        const ga = stats.pointsAgainst ?? 0;
+        const gf = stats.pointsFor ?? stats.goalsFor ?? stats.for ?? 0;
+        const ga = stats.pointsAgainst ?? stats.goalsAgainst ?? stats.against ?? 0;
 
         // Skip unplayed or early-stage 0-goal dummy tables
         if (rawGp < 2 && gf === 0 && ga === 0 && pts === 0) {
@@ -5160,10 +5169,40 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
       if (!m.venue && venueName) m.venue = venueName;
       if (matchStatus === 'FINISHED' && m.matchStatus !== 'FINISHED' && score) {
         m.matchStatus = 'FINISHED';
-        m.score = score;
-        m.finalScore = finalScore || `${score.home}-${score.away}`;
+        m.score = {
+          ...(m.score || {}),
+          ...score,
+          halftime: score.halftime || m.score?.halftime,
+          corners: score.corners || m.score?.corners
+        };
+        m.finalScore = finalScore || `${m.score.home}-${m.score.away}`;
+        if (Array.isArray(m.predictions)) {
+          m.predictions.forEach(p => {
+            p.result = settlePredictionResult(p, m.score, m.home.name, m.away.name);
+          });
+        }
         if (m.topPick) {
-          m.topPick.result = settlePredictionResult(m.topPick, score, m.home.name, m.away.name);
+          m.topPick.result = settlePredictionResult(m.topPick, m.score, m.home.name, m.away.name);
+        }
+      } else if (matchStatus === 'FINISHED' && m.matchStatus === 'FINISHED' && score) {
+        let enriched = false;
+        if (!m.score?.halftime && score.halftime) {
+          m.score = { ...(m.score || {}), halftime: score.halftime };
+          enriched = true;
+        }
+        if (!m.score?.corners && score.corners) {
+          m.score = { ...(m.score || {}), corners: score.corners };
+          enriched = true;
+        }
+        if (enriched) {
+          if (Array.isArray(m.predictions)) {
+            m.predictions.forEach(p => {
+              p.result = settlePredictionResult(p, m.score, m.home.name, m.away.name);
+            });
+          }
+          if (m.topPick) {
+            m.topPick.result = settlePredictionResult(m.topPick, m.score, m.home.name, m.away.name);
+          }
         }
       } else if (matchStatus === 'IN_PLAY' && m.matchStatus === 'TIMED' && score) {
         m.matchStatus = 'IN_PLAY';
@@ -5304,8 +5343,13 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
       : (verifiedList[0] || null);
 
     let topPickResult = undefined;
-    if (matchStatus === 'FINISHED' && score && topPick) {
-      topPickResult = settlePredictionResult(topPick, score, home.name, away.name);
+    if (matchStatus === 'FINISHED' && score) {
+      verifiedList.forEach(p => {
+        p.result = settlePredictionResult(p, score, home.name, away.name);
+      });
+      if (topPick) {
+        topPickResult = settlePredictionResult(topPick, score, home.name, away.name);
+      }
     }
 
     const matchId = `${lg.id}-${sourceEventId || matchDate + '-' + normalizeTeamName(home.name) + '-' + normalizeTeamName(away.name)}`;
@@ -5349,6 +5393,7 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
       matchStatus,
       dataQuality: feedSourceTag,
       isTradeableOnSABooks: SA_TRADEABLE_LEAGUES.has(lg.id),
+      oddsSource: (realHomeMl || realAwayMl || realDrawMl) ? 'LIVE_ESPN_ODDS' : 'ESTIMATED_SA_MODEL',
       ...telePayload
     };
     if (dedupEntry && typeof dedupEntry === 'object') {
@@ -5396,6 +5441,32 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
       statusName.includes('FIRST_HALF') ||
       statusName.includes('SECOND_HALF');
 
+    const extractEspnHalftimeAndCorners = (hc, ac) => {
+      let halftime = undefined;
+      let corners = undefined;
+      const hLs = Array.isArray(hc?.linescores) ? hc.linescores : [];
+      const aLs = Array.isArray(ac?.linescores) ? ac.linescores : [];
+      const hP1 = hLs.find(ls => Number(ls?.period) === 1) || hLs[0];
+      const aP1 = aLs.find(ls => Number(ls?.period) === 1) || aLs[0];
+      if (hP1?.value !== undefined && aP1?.value !== undefined && Number.isFinite(Number(hP1.value)) && Number.isFinite(Number(aP1.value))) {
+        halftime = { home: Number(hP1.value), away: Number(aP1.value) };
+      }
+      const readCornerStat = (compSide) => {
+        const statsArr = Array.isArray(compSide?.statistics) ? compSide.statistics : [];
+        const cObj = statsArr.find(s => /corner/i.test(String(s?.name || s?.label || s?.abbreviation || '')));
+        if (cObj && cObj.displayValue !== undefined && Number.isFinite(parseInt(cObj.displayValue, 10))) {
+          return parseInt(cObj.displayValue, 10);
+        }
+        return null;
+      };
+      const ch = readCornerStat(hc);
+      const ca = readCornerStat(ac);
+      if (ch !== null && ca !== null) {
+        corners = { home: ch, away: ca };
+      }
+      return { halftime, corners };
+    };
+
     let matchStatus = 'TIMED';
     let score = null;
     let finalScore = null;
@@ -5403,13 +5474,15 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
       matchStatus = 'FINISHED';
       const hs = parseInt(homeComp.score || 0, 10);
       const as_ = parseInt(awayComp.score || 0, 10);
-      score = { home: hs, away: as_ };
+      const extra = extractEspnHalftimeAndCorners(homeComp, awayComp);
+      score = { home: hs, away: as_, ...(extra.halftime ? { halftime: extra.halftime } : {}), ...(extra.corners ? { corners: extra.corners } : {}) };
       finalScore = `${hs}-${as_}`;
     } else if (isLive) {
       matchStatus = 'IN_PLAY';
       const hs = parseInt(homeComp.score || 0, 10);
       const as_ = parseInt(awayComp.score || 0, 10);
-      score = { home: hs, away: as_ };
+      const extra = extractEspnHalftimeAndCorners(homeComp, awayComp);
+      score = { home: hs, away: as_, ...(extra.halftime ? { halftime: extra.halftime } : {}), ...(extra.corners ? { corners: extra.corners } : {}) };
       finalScore = `${hs}-${as_}`;
     }
 
@@ -5472,6 +5545,17 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
       continue;
     }
 
+    const extract365Halftime = (game) => {
+      const stages = Array.isArray(game?.stages) ? game.stages : [];
+      const htStage = stages.find(s => /1st|first\s*half|half\s*time|ht/i.test(String(s?.name || s?.shortName || '')));
+      if (htStage && Number.isFinite(Number(htStage.homeCompetitorScore)) && Number.isFinite(Number(htStage.awayCompetitorScore))) {
+        const hh = Number(htStage.homeCompetitorScore);
+        const aa = Number(htStage.awayCompetitorScore);
+        if (hh >= 0 && aa >= 0) return { home: hh, away: aa };
+      }
+      return undefined;
+    };
+
     const hsRaw = Number(hc.score);
     const asRaw = Number(ac.score);
     const hasValidScore = Number.isFinite(hsRaw) && hsRaw >= 0 && Number.isFinite(asRaw) && asRaw >= 0;
@@ -5480,11 +5564,13 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
     let finalScore = null;
     if (g.statusGroup === 4 && hasValidScore) {
       matchStatus = 'FINISHED';
-      score = { home: hsRaw, away: asRaw };
+      const ht = extract365Halftime(g);
+      score = { home: hsRaw, away: asRaw, ...(ht ? { halftime: ht } : {}) };
       finalScore = `${hsRaw}-${asRaw}`;
     } else if (g.statusGroup === 3 && hasValidScore) {
       matchStatus = 'IN_PLAY';
-      score = { home: hsRaw, away: asRaw };
+      const ht = extract365Halftime(g);
+      score = { home: hsRaw, away: asRaw, ...(ht ? { halftime: ht } : {}) };
       finalScore = `${hsRaw}-${asRaw}`;
     }
 
@@ -5553,7 +5639,13 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
         if (kickoffDate.getTime() < startD.getTime() || kickoffDate.getTime() > endD.getTime()) continue;
 
         const ftResult = (item.matchResults || []).find(r => r.resultTypeID === 2) || (item.matchResults || [])[0];
+        const htResult = (item.matchResults || []).find(r => r.resultTypeID === 1);
         const isFinished = Boolean(item.matchIsFinished && ftResult);
+        const olScore = isFinished ? {
+          home: Number(ftResult.pointsTeam1 || 0),
+          away: Number(ftResult.pointsTeam2 || 0),
+          ...(htResult ? { halftime: { home: Number(htResult.pointsTeam1 || 0), away: Number(htResult.pointsTeam2 || 0) } } : {})
+        } : null;
         const rec = buildNormalizedMatchRecord({
           lg,
           sourceEventId: `ol-${item.matchID}`,
@@ -5564,8 +5656,8 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
           kickoffDate,
           matchRound: item.group?.groupName || 'Bundesliga Matchday',
           matchStatus: isFinished ? 'FINISHED' : 'TIMED',
-          score: isFinished ? { home: Number(ftResult.pointsTeam1 || 0), away: Number(ftResult.pointsTeam2 || 0) } : null,
-          finalScore: isFinished ? `${Number(ftResult.pointsTeam1 || 0)}-${Number(ftResult.pointsTeam2 || 0)}` : null,
+          score: olScore,
+          finalScore: olScore ? `${olScore.home}-${olScore.away}` : null,
           eventDisplayName: `${rawHome} vs ${rawAway}`,
           feedSourceTag: 'OPENLIGADB + DIXON-COLES ENGINE'
         });
@@ -5578,6 +5670,129 @@ export async function fetchLiveRealFixtures(customBaseDate = null) {
   }));
 
   console.log(`[RealFixtures] Added ${s365Ingested} worldwide matches via 365Scores & ${openLigaIngested} via OpenLigaDB (Total=${allMatches.length} across ${new Set(allMatches.map(m => m.league.id)).size} leagues).`);
+
+  // 3b. Best-effort ESPN summary enrichment for finished matches missing halftime or corner stats
+  const finishedNeedingSummary = allMatches.filter(m =>
+    m.matchStatus === 'FINISHED' &&
+    (!m.score?.halftime || !m.score?.corners) &&
+    LEAGUE_MAP[m.league?.id]?.espn &&
+    /^\d+$/.test(String(m.id || '').split('-').slice(1).join('-'))
+  ).slice(0, 60);
+
+  if (finishedNeedingSummary.length > 0) {
+    let enrichedCount = 0;
+    await runBatched(finishedNeedingSummary, 6, async (m) => {
+      const slug = LEAGUE_MAP[m.league.id].espn;
+      const eventId = String(m.id).split('-').slice(1).join('-');
+      try {
+        const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/summary?event=${eventId}`, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+            'Accept': 'application/json'
+          },
+          signal: AbortSignal.timeout(5500)
+        });
+        if (!res.ok) return;
+        const summary = await res.json();
+        const boxTeams = summary?.boxscore?.teams || [];
+        const comps = summary?.header?.competitions?.[0]?.competitors || [];
+        const hComp = comps.find(c => c.homeAway === 'home') || comps[0];
+        const aComp = comps.find(c => c.homeAway === 'away') || comps[1];
+        let changed = false;
+
+        if (!m.score?.halftime && hComp?.linescores?.length && aComp?.linescores?.length) {
+          const h1 = Number(hComp.linescores[0]?.displayValue ?? hComp.linescores[0]?.value);
+          const a1 = Number(aComp.linescores[0]?.displayValue ?? aComp.linescores[0]?.value);
+          if (Number.isFinite(h1) && Number.isFinite(a1)) {
+            m.score = { ...(m.score || {}), halftime: { home: h1, away: a1 } };
+            changed = true;
+          }
+        }
+        if (!m.score?.corners && boxTeams.length >= 2) {
+          const readCorners = (bt) => {
+            const st = (bt?.statistics || []).find(s => /corner/i.test(String(s?.name || s?.label || '')));
+            const v = st ? parseInt(st.displayValue, 10) : NaN;
+            return Number.isFinite(v) ? v : null;
+          };
+          const hBt = boxTeams.find(b => b.homeAway === 'home') || boxTeams[0];
+          const aBt = boxTeams.find(b => b.homeAway === 'away') || boxTeams[1];
+          const ch = readCorners(hBt);
+          const ca = readCorners(aBt);
+          if (ch !== null && ca !== null) {
+            m.score = { ...(m.score || {}), corners: { home: ch, away: ca } };
+            changed = true;
+          }
+        }
+        if (changed) {
+          enrichedCount++;
+          if (Array.isArray(m.predictions)) {
+            m.predictions.forEach(p => { p.result = settlePredictionResult(p, m.score, m.home.name, m.away.name); });
+          }
+          if (m.topPick) m.topPick.result = settlePredictionResult(m.topPick, m.score, m.home.name, m.away.name);
+        }
+      } catch (_) {}
+    });
+    if (enrichedCount > 0) console.log(`[RealFixtures] Backfilled real HT/corner stats for ${enrichedCount} finished ESPN matches.`);
+  }
+
+  // 3c. Optional live bookmaker odds overlay via The Odds API (requires ODDS_API_KEY env var)
+  const oddsApiKey = String(process.env.ODDS_API_KEY || '').trim();
+  if (oddsApiKey && allMatches.length > 0) {
+    const oddsApiSportMap = {
+      epl: 'soccer_epl',
+      laliga: 'soccer_spain_la_liga',
+      seriea: 'soccer_italy_serie_a',
+      bundesliga: 'soccer_germany_bundesliga',
+      ligue1: 'soccer_france_ligue_one',
+      ucl: 'soccer_uefa_champs_league',
+      uel: 'soccer_uefa_europa_league',
+      eredivisie: 'soccer_netherlands_eredivisie',
+      primeira: 'soccer_portugal_primeira_liga',
+      championship: 'soccer_efl_champ'
+    };
+    const activeLeagueIds = [...new Set(allMatches.filter(m => m.matchStatus === 'TIMED').map(m => m.league?.id))];
+    let oddsUpdated = 0;
+    await runBatched(activeLeagueIds.filter(lid => oddsApiSportMap[lid]), 3, async (lid) => {
+      try {
+        const sportKey = oddsApiSportMap[lid];
+        const res = await fetch(`https://api.the-odds-api.com/v4/sports/${sportKey}/odds/?apiKey=${encodeURIComponent(oddsApiKey)}&regions=uk,eu&markets=h2h,totals&oddsFormat=decimal`, {
+          signal: AbortSignal.timeout(6500)
+        });
+        if (!res.ok) return;
+        const events = await res.json();
+        if (!Array.isArray(events)) return;
+        for (const ev of events) {
+          const hKey = normalizeTeamName(ev.home_team || '');
+          const aKey = normalizeTeamName(ev.away_team || '');
+          const match = allMatches.find(m => m.league?.id === lid && normalizeTeamName(m.home?.name || '') === hKey && normalizeTeamName(m.away?.name || '') === aKey);
+          if (!match) continue;
+          const bk = (ev.bookmakers || [])[0];
+          const h2hMkt = (bk?.markets || []).find(mk => mk.key === 'h2h');
+          if (!h2hMkt?.outcomes?.length) continue;
+          const hOut = h2hMkt.outcomes.find(o => normalizeTeamName(o.name) === hKey);
+          const aOut = h2hMkt.outcomes.find(o => normalizeTeamName(o.name) === aKey);
+          const dOut = h2hMkt.outcomes.find(o => /draw/i.test(o.name));
+          if (hOut || aOut || dOut) {
+            match.oddsSource = 'LIVE_THE_ODDS_API';
+            match.liveBookmaker = bk.title || 'The Odds API';
+            const applyOdds = (p) => {
+              if (p.market === 'Match Winner') {
+                const live = p.selection.startsWith('1') ? hOut?.price : p.selection.startsWith('2') ? aOut?.price : dOut?.price;
+                if (live && Number(live) > 1) {
+                  p.odds = { hollywoodbets: +(Number(live) * 0.985).toFixed(2), betway: +Number(live).toFixed(2), easybet: +(Number(live) * 0.99).toFixed(2) };
+                  p.isLowOddsTrap = Number(live) < 1.06;
+                }
+              }
+            };
+            (match.predictions || []).forEach(applyOdds);
+            if (match.topPick) applyOdds(match.topPick);
+            oddsUpdated++;
+          }
+        }
+      } catch (_) {}
+    });
+    if (oddsUpdated > 0) console.log(`[RealFixtures] Applied live The Odds API bookmaker quotes to ${oddsUpdated} upcoming matches.`);
+  }
 
   // 4. Fallback Evaluation:
   // If live multi-source ingestion succeeded and produced valid official matches (>= 20)
@@ -5683,6 +5898,11 @@ export function generateAllFixtures(customBaseDate = null) {
       away: item.awayScore !== undefined ? item.awayScore : 0
     } : null;
     const finalScore = score ? `${score.home} - ${score.away}` : null;
+    if (isFinished && score) {
+      verifiedList.forEach(p => {
+        p.result = settlePredictionResult(p, score, home.name, away.name);
+      });
+    }
     const topPickResult = (isFinished && topPick) ? settlePredictionResult(topPick, score, home.name, away.name) : undefined;
 
     return {
@@ -5819,16 +6039,26 @@ function settlePredictionResult(pick, score, homeName = '', awayName = '') {
     const rngMatch = sel.match(/(\d+)-(\d+)/);
     if (rngMatch) return (teamTarget >= Number(rngMatch[1]) && teamTarget <= Number(rngMatch[2])) ? 'WON' : 'LOST';
     if (/4\+/.test(sel)) return teamTarget >= 4 ? 'WON' : 'LOST';
-  } else if (mkt === '1st-Half Totals' || mkt === '2nd-Half Totals') {
+  } else if (mkt === '1st-Half Totals' || mkt === '2nd-Half Totals' || mkt === '1st-Half Double Chance' || mkt === '1st-Half Draw No Bet') {
     // Only settle when actual halftime score is available to prevent one-sided survivorship bias
     if (score.halftime && score.halftime.home !== undefined && score.halftime.away !== undefined) {
       const h1 = Number(score.halftime.home);
       const a1 = Number(score.halftime.away);
-      const targetTot = mkt === '1st-Half Totals' ? (h1 + a1) : (tot - (h1 + a1));
-      const un = sel.match(/Under\s+(\d+\.5)/i);
-      const ov = sel.match(/Over\s+(\d+\.5)/i);
-      if (un) return targetTot < parseFloat(un[1]) ? 'WON' : 'LOST';
-      if (ov) return targetTot > parseFloat(ov[1]) ? 'WON' : 'LOST';
+      if (mkt === '1st-Half Double Chance') {
+        if (sel.includes('1X')) return h1 >= a1 ? 'WON' : 'LOST';
+        if (sel.includes('X2')) return a1 >= h1 ? 'WON' : 'LOST';
+        if (sel.includes('12')) return h1 !== a1 ? 'WON' : 'LOST';
+      } else if (mkt === '1st-Half Draw No Bet') {
+        if (h1 === a1) return 'VOID';
+        if (homeName && sel.includes(homeName)) return h1 > a1 ? 'WON' : 'LOST';
+        if (awayName && sel.includes(awayName)) return a1 > h1 ? 'WON' : 'LOST';
+      } else {
+        const targetTot = mkt === '1st-Half Totals' ? (h1 + a1) : (tot - (h1 + a1));
+        const un = sel.match(/Under\s+(\d+\.5)/i);
+        const ov = sel.match(/Over\s+(\d+\.5)/i);
+        if (un) return targetTot < parseFloat(un[1]) ? 'WON' : 'LOST';
+        if (ov) return targetTot > parseFloat(ov[1]) ? 'WON' : 'LOST';
+      }
     }
     return undefined;
   } else if (/corner/i.test(mkt) && score.corners && score.corners.home !== undefined && score.corners.away !== undefined) {
@@ -6256,6 +6486,11 @@ export function recalculateSingleFixture(fixture, overrides = {}) {
     ? verifiedCandidate
     : (verifiedList[0] || null);
 
+  if (fixture.matchStatus === 'FINISHED' && fixture.score) {
+    verifiedList.forEach(p => {
+      p.result = settlePredictionResult(p, fixture.score, fixture.home.name, fixture.away.name);
+    });
+  }
   fixture.predictions = verifiedList;
   fixture.topPick = topPick ? {
     market: topPick.market,

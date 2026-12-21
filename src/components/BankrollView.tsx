@@ -37,18 +37,26 @@ export const BankrollView: React.FC = () => {
       const pad = (n: number) => String(n).padStart(2, '0');
       const now = new Date();
       const dateStr = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+      const readOdds = (o: any) => {
+        if (typeof o === 'number') return o;
+        if (typeof o === 'object' && o !== null) return Number(o.betway || o.hollywoodbets || o.easybet || 1.01);
+        const parsed = parseFloat(o);
+        return isNaN(parsed) ? 1.01 : parsed;
+      };
       const localRows = (fixtures || [])
-        .filter((m: any) => {
-          if (m.matchStatus === 'FINISHED') return false;
-          const p = (m.predictions && m.predictions[0]) || m.topPick;
-          return p && Number(p.probability) >= 85.0;
+        .map((m: any) => {
+          if (m.matchStatus === 'FINISHED') return null;
+          if (Math.abs(Number(m.home?.xgFor || 0) - Number(m.away?.xgFor || 0)) < 0.001) return null;
+          const pool = Array.isArray(m.predictions) && m.predictions.length ? m.predictions : (m.topPick ? [m.topPick] : []);
+          const p = pool.find((item: any) => Number(item?.probability ?? 0) >= 85.0 && readOdds(item?.odds) >= 1.06);
+          return p ? { m, p } : null;
         })
+        .filter(Boolean)
         .slice(0, 8)
-        .map((m: any, idx: number) => {
-          const p = (m.predictions && m.predictions[0]) || m.topPick;
+        .map(({ m, p }: any, idx: number) => {
           const rawProb = Number(p.probability);
           const cal = calibrateProbability(rawProb, m.league?.id || 'epl');
-          const bestOdds = (p.odds && (p.odds.betway || p.odds.hollywoodbets || p.odds.easybet)) || +(0.95 / (rawProb / 100)).toFixed(2);
+          const bestOdds = readOdds(p.odds);
           const evPct = +(((cal.calibratedProbability / 100) * bestOdds - 1) * 100).toFixed(1);
           return {
             id: `PL-${dateStr}-${String(idx + 1).padStart(3, '0')}`,
@@ -79,25 +87,31 @@ export const BankrollView: React.FC = () => {
     fetchLedger();
   }, [fetchLedger]);
 
+  const activeTopPicks = dailyTop20Picks.filter(p => !p.isFinished);
+
   const computeBankrollAllocations = useCallback(async () => {
     setBankrollLoading(true);
     setBankrollError(null);
-    const activeTopPicks = dailyTop20Picks.filter(p => !p.isFinished);
-    const opportunities = activeTopPicks.length > 0
-      ? activeTopPicks.slice(0, 6).map(p => ({
-          match: p.match,
-          selection: `${p.market}: ${p.selection}`,
-          calibratedProbability: Math.max(85.0, p.calibratedProb || p.probability),
-          odds: p.odds
-        }))
-      : [
-          {
-            match: 'Primary Consensus Benchmark',
-            selection: 'High-Probability Banker Reference',
-            calibratedProbability: 85.0,
-            odds: 1.65
-          }
-        ];
+    const qualifiedActive = dailyTop20Picks.filter(p => !p.isFinished);
+    if (qualifiedActive.length === 0) {
+      setBankrollData({
+        recommendations: [],
+        maxDailyExposure: +(bankroll * 0.15).toFixed(2),
+        fractionalScaleName: modelType === 'quarter' ? 'Quarter-Kelly' : 'Half-Kelly',
+        lossAlert: consecutiveLosses >= 3 ? {
+          message: 'Automatic 50% stake curtailment armed due to consecutive loss streak.'
+        } : null
+      });
+      setBankrollLoading(false);
+      return;
+    }
+
+    const opportunities = qualifiedActive.slice(0, 6).map(p => ({
+      match: p.match,
+      selection: `${p.market}: ${p.selection}`,
+      calibratedProbability: Math.max(85.0, p.calibratedProb || p.probability),
+      odds: p.odds
+    }));
 
     try {
       const res = await fetchJsonSafe<any>('/api/beast/bankroll', {
@@ -244,7 +258,7 @@ export const BankrollView: React.FC = () => {
       <div className="card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface-alt)]">
         <div>
           <div className="fb-label text-[var(--success)] mb-1">
-            {leadRec ? `Lead Pick Allocation — ${leadRec.match}` : 'Lead Banker Recommended Wager'}
+            {leadRec ? `Lead Pick Allocation - ${leadRec.match}` : 'Lead Banker Recommended Wager'}
           </div>
           <div className="fb-figure text-[var(--text)] font-num">
             {bankrollLoading && !leadRec
@@ -275,6 +289,13 @@ export const BankrollView: React.FC = () => {
       </div>
 
       {/* Live Daily Qualified Stake Table / Mobile Cards */}
+      {!bankrollLoading && activeTopPicks.length === 0 && (
+        <div className="card p-4 sm:p-5 border border-[var(--border)] bg-[var(--surface-alt)] text-sm text-[var(--text-muted)]">
+          <strong className="text-[var(--text)]">No active picks pass safety filters today.</strong>{' '}
+          Bankroll Shield only sizes upcoming matches with club-specific goal stats, &ge; 85.0% calibrated confidence, and estimated odds of 1.06 or higher.
+        </div>
+      )}
+
       {recommendations.length > 0 && (
         <div className="card overflow-hidden">
           <div className="p-4 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">

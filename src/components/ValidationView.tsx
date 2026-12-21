@@ -201,7 +201,7 @@ export const ValidationView: React.FC = () => {
             <div className="card p-4 space-y-1">
               <span className="fb-label">Out-of-Sample Accuracy</span>
               <div className="fb-figure text-[var(--success)] font-num">
-                {isLoading ? '—' : `${walkForwardData?.meanOutOfSampleAccuracyPct ?? summaryData?.walkForward?.averageAccuracy ?? 0}%`}
+                {isLoading ? '-' : `${walkForwardData?.meanOutOfSampleAccuracyPct ?? summaryData?.walkForward?.averageAccuracy ?? 0}%`}
               </div>
               <span className="text-xs text-[var(--text-muted)]">
                 {walkForwardData?.foldsEvaluated ?? summaryData?.walkForward?.foldsCount ?? 6} Temporal Folds (Zero Leakage)
@@ -211,7 +211,7 @@ export const ValidationView: React.FC = () => {
             <div className="card p-4 space-y-1">
               <span className="fb-label">Rolling Brier Score</span>
               <div className="fb-figure text-[var(--primary)] font-num">
-                {isLoading ? '—' : (walkForwardData?.meanBrierScore ?? scorecardData?.overallBrierScore ?? summaryData?.walkForward?.meanBrierScore ?? 0)}
+                {isLoading ? '-' : (walkForwardData?.meanBrierScore ?? scorecardData?.overallBrierScore ?? summaryData?.walkForward?.meanBrierScore ?? 0)}
               </div>
               <span className="text-xs text-[var(--text-muted)]">
                 Overfitting Gap: {walkForwardData?.generalizationGapPct ?? 0}%
@@ -221,7 +221,7 @@ export const ValidationView: React.FC = () => {
             <div className="card p-4 space-y-1">
               <span className="fb-label">Reliability Index</span>
               <div className="text-xl font-bold font-num text-[var(--text)] pt-1">
-                {isLoading ? '—' : (scorecardData?.reliabilityIndex || summaryData?.scorecard?.reliabilityIndex || 'VERIFIED')}
+                {isLoading ? '-' : (scorecardData?.reliabilityIndex || summaryData?.scorecard?.reliabilityIndex || 'VERIFIED')}
               </div>
               <span className="text-xs text-[var(--text-muted)]">
                 Lookahead Bias: {walkForwardData?.lookaheadBiasRiskPct ?? 0}%

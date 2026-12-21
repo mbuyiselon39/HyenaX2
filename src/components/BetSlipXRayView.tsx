@@ -39,7 +39,7 @@ export const BetSlipXRayView: React.FC = () => {
           addToast('X-Ray Complete', `Parsed ${localData.legs?.length || 0} legs from pasted text`, 'success');
         } else {
           setAnalysisResult(null);
-          addToast('Could Not Parse Slip', localData?.error || res.data?.error || res.error || 'Paste one match per line (e.g. "Arsenal vs Chelsea — 1X @1.35").', 'warning');
+          addToast('Could Not Parse Slip', localData?.error || res.data?.error || res.error || 'Paste one match per line (e.g. "Arsenal vs Chelsea - 1X @1.35").', 'warning');
         }
       }
     } catch (e: any) {
@@ -86,7 +86,7 @@ export const BetSlipXRayView: React.FC = () => {
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') handleAnalyze();
               }}
-              placeholder={"Arsenal vs Chelsea — 1X @1.35\nLiverpool vs Everton — Over 1.5 @1.22\nReal Madrid vs Sevilla\n1.40"}
+              placeholder={"Arsenal vs Chelsea - 1X @1.35\nLiverpool vs Everton - Over 1.5 @1.22\nReal Madrid vs Sevilla\n1.40"}
               className="fieldbook-input w-full font-mono text-xs resize-y"
             />
 

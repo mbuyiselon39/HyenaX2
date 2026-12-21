@@ -49,6 +49,7 @@ interface AppContextType {
   sendAiMessage: (text: string, model?: string, enableSearch?: boolean, enableMaps?: boolean) => Promise<void>;
   aiChatLoading: boolean;
   refreshFixtures: (force?: boolean) => Promise<void>;
+  ensureMatchDetails: (matchId: string) => Promise<void>;
   dailyTop20Picks: TopBankerPick[];
 }
 
@@ -63,7 +64,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => { selectedMatchIdRef.current = selectedMatchId; }, [selectedMatchId]);
 
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
-  const [activeView, setActiveView] = useState<string>('daily-top15');
+  const [activeView, setActiveView] = useState<string>('landing');
   const [query, setQuery] = useState<string>('');
   const [selectedLeague, setSelectedLeague] = useState<string>('');
   const [bigOnly, setBigOnly] = useState<boolean>(false);
@@ -170,22 +171,72 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, []);
 
+  const detailsCacheRef = useRef<Record<string, any> | null>(null);
+  const hydratedIdsRef = useRef<Set<string>>(new Set());
+
+  const ensureMatchDetails = useCallback(async (matchId: string) => {
+    if (!matchId || hydratedIdsRef.current.has(matchId)) return;
+    // Fast path if the match already has heavy drawer fields embedded
+    const existing = fixtures.find(f => f.id === matchId);
+    if (existing && (existing.engineVerifier || (existing.h2h && existing.playerGranular))) {
+      hydratedIdsRef.current.add(matchId);
+      return;
+    }
+
+    const applyDetail = (detailObj: any) => {
+      if (!detailObj || typeof detailObj !== 'object') return;
+      hydratedIdsRef.current.add(matchId);
+      setFixtures(prev => prev.map(f => (f.id === matchId ? { ...f, ...detailObj } : f)));
+    };
+
+    if (detailsCacheRef.current && detailsCacheRef.current[matchId]) {
+      applyDetail(detailsCacheRef.current[matchId]);
+      return;
+    }
+
+    const res = await fetchJsonSafe<{ match?: any; details?: any }>(`/api/fixtures/${encodeURIComponent(matchId)}`);
+    if (res.ok && res.data?.match) {
+      applyDetail(res.data.match);
+      return;
+    }
+    if (res.ok && res.data?.details) {
+      applyDetail(res.data.details);
+      return;
+    }
+
+    // Static host fallback: fetch fixtures_details.json once and cache in memory
+    if (!detailsCacheRef.current) {
+      const staticDet = await fetchJsonSafe<Record<string, any>>('/data/fixtures_details.json');
+      if (staticDet.ok && staticDet.data && typeof staticDet.data === 'object') {
+        detailsCacheRef.current = staticDet.data;
+      }
+    }
+    if (detailsCacheRef.current && detailsCacheRef.current[matchId]) {
+      applyDetail(detailsCacheRef.current[matchId]);
+    }
+  }, [fixtures]);
+
   const loadFixtures = useCallback(async (force = false) => {
     setIsSyncing(true);
     setLoadError(null);
     try {
       const ts = Date.now();
-      const apiUrl = force ? `/api/fixtures?force=1&t=${ts}` : `/api/fixtures?t=${ts}`;
+      const summaryUrl = force ? `/api/fixtures/summary?force=1&t=${ts}` : `/api/fixtures/summary?t=${ts}`;
       let usedStaticFallback = false;
-      let res = await fetchJsonSafe<{ meta?: any; matches?: Fixture[] }>(apiUrl, { cache: 'no-store' });
+      let res = await fetchJsonSafe<{ meta?: any; matches?: Fixture[] }>(summaryUrl, { cache: 'no-store' });
 
       if (!res.ok || !res.data || !Array.isArray(res.data.matches) || res.data.matches.length === 0) {
-        const staticCandidates = [`/data/fixtures.json?t=${ts}`, `./data/fixtures.json?t=${ts}`];
-        for (const candidate of staticCandidates) {
-          const fallbackRes = await fetchJsonSafe<{ meta?: any; matches?: Fixture[] }>(candidate, { cache: 'no-store' });
+        const candidates = [
+          { url: `/data/fixtures_summary.json?t=${ts}`, isStatic: true },
+          { url: force ? `/api/fixtures?force=1&t=${ts}` : `/api/fixtures?t=${ts}`, isStatic: false },
+          { url: `/data/fixtures.json?t=${ts}`, isStatic: true },
+          { url: `./data/fixtures.json?t=${ts}`, isStatic: true }
+        ];
+        for (const candidate of candidates) {
+          const fallbackRes = await fetchJsonSafe<{ meta?: any; matches?: Fixture[] }>(candidate.url, { cache: 'no-store' });
           if (fallbackRes.ok && fallbackRes.data && Array.isArray(fallbackRes.data.matches) && fallbackRes.data.matches.length > 0) {
             res = fallbackRes;
-            usedStaticFallback = true;
+            usedStaticFallback = candidate.isStatic;
             break;
           }
         }
@@ -193,6 +244,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (res.ok && res.data && Array.isArray(res.data.matches) && res.data.matches.length > 0) {
         const data = res.data;
+        if (force) {
+          detailsCacheRef.current = null;
+          hydratedIdsRef.current.clear();
+        }
         setFixtures(data.matches);
         const baseSource = data.meta?.dataSource || 'OFFICIAL ESPN LIVE INGESTION';
         setDataSource(usedStaticFallback ? `${baseSource} (EDGE CACHE)` : baseSource);
@@ -409,8 +464,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const rawCandidates: Array<{ match: Fixture; pick: TopBankerPick }> = [];
 
     dayMatches.forEach(m => {
+      const homeXg = Number(m.home?.xgFor || 0);
+      const awayXg = Number(m.away?.xgFor || 0);
+      if (Math.abs(homeXg - awayXg) < 0.001) return;
+
       const rawMarkets = Array.isArray(m.predictions) && m.predictions.length ? m.predictions : (m.topPick ? [m.topPick] : []);
-      const allMarkets = rawMarkets.filter((p: any) => Number(p?.probability ?? 0) >= 85.0);
+      const allMarkets = rawMarkets.filter((p: any) => Number(p?.probability ?? 0) >= 85.0 && extractOdds(p?.odds) >= 1.06);
       if (!allMarkets.length) return;
 
       const sorted = allMarkets.slice().sort((a, b) => getMarketVersatilityScore(b) - getMarketVersatilityScore(a));
@@ -421,7 +480,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const beast: any = m.beastMeta || {};
       const ens = beast.ensemble || {};
       const modelAgreement = ens.modelAgreementScore || 88;
-      const calProb = beast.calibratedProbability || prob;
+      const isTopPick = Boolean(m.topPick && m.topPick.market === best.market && String(m.topPick.selection) === String(best.selection));
+      const calProb = (isTopPick && beast.calibratedProbability) ? Number(beast.calibratedProbability) : prob;
+      const computedEvPct = +(((calProb / 100) * oddsVal - 1) * 100).toFixed(1);
       const bankerScore = Math.min(99, Math.round((prob * 0.5) + (modelAgreement * 0.3) + 18));
 
       rawCandidates.push({
@@ -456,7 +517,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           isFinished: m.matchStatus === 'FINISHED',
           finalScore: m.finalScore,
           settledResult: best.result || 'PENDING',
-          evPct: beast.expectedValuePct || +(((calProb / 100) * oddsVal - 1) * 100).toFixed(1),
+          evPct: computedEvPct,
           advancedRiskValidation: m.advancedRiskValidation || null
         }
       });
@@ -532,6 +593,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         sendAiMessage,
         aiChatLoading,
         refreshFixtures: loadFixtures,
+        ensureMatchDetails,
         dailyTop20Picks
       }}
     >

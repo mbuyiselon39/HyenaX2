@@ -15,10 +15,12 @@ import {
   BarChart3,
   Wallet,
   Settings,
-  ChevronRight
+  ChevronRight,
+  Home
 } from 'lucide-react';
 
 const SECONDARY_VIEWS = [
+  { id: 'landing', label: 'Overview & Guide', desc: 'Landing page, how it works & FAQ', Icon: Home },
   { id: 'betslip', label: 'Bet Slip X-Ray', desc: 'De-vig tickets & flag weak legs', Icon: Scan },
   { id: 'validation', label: 'Validation Suite', desc: 'Walk-forward, CLV & 27 feeds', Icon: ShieldCheck },
   { id: 'reality-check', label: 'Reality Check', desc: 'Accumulator vig & ruin simulator', Icon: Sliders },
@@ -69,18 +71,18 @@ export const MobileBottomNav: React.FC = () => {
       {moreOpen && (
         <div
           onClick={() => setMoreOpen(false)}
-          className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-end"
+          className="lg:hidden fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-[2px] flex items-end"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="HyenaX Intelligence Suite Menu"
-            className="w-full max-h-[84dvh] bg-[var(--surface)] border-t border-[var(--border)] rounded-t-2xl shadow-2xl overflow-y-auto overscroll-contain pb-safe main-safe-x animate-in slide-in-from-bottom-sheet"
+            className="w-full max-h-[84dvh] bg-white border-t border-[#E2E8F0] rounded-t-2xl shadow-2xl overflow-y-auto overscroll-contain pb-safe main-safe-x animate-in slide-in-from-bottom-sheet"
           >
             {/* Grab Handle */}
             <div className="flex justify-center pt-2.5 pb-1">
-              <div className="w-10 h-1 rounded-full bg-white/20" />
+              <div className="w-10 h-1 rounded-full bg-[#CBD5E1]" />
             </div>
 
             <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-3">
@@ -108,7 +110,7 @@ export const MobileBottomNav: React.FC = () => {
                   setMoreOpen(false);
                   setAiChatOpen(true);
                 }}
-                className="w-full p-3.5 rounded-[var(--radius-md)] bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-emerald-500/10 border border-amber-500/40 flex items-center justify-between gap-3 text-left cursor-pointer min-h-[56px]"
+                className="w-full p-3.5 rounded-[var(--radius-md)] bg-[#EBF2FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] flex items-center justify-between gap-3 text-left cursor-pointer min-h-[56px] transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-[var(--radius-sm)] bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center shrink-0">
@@ -134,15 +136,15 @@ export const MobileBottomNav: React.FC = () => {
                       onClick={() => handleNavigate(id)}
                       className={`p-3 rounded-[var(--radius-sm)] border flex items-center gap-3 text-left transition-colors cursor-pointer min-h-[54px] ${
                         active
-                          ? 'bg-amber-500/12 border-amber-500/45 text-[var(--primary)]'
-                          : 'bg-[var(--surface-alt)]/80 border-[var(--border)] text-[var(--text)] hover:border-amber-500/35'
+                          ? 'bg-[#EBF2FF] border-[#BFDBFE] text-[#1D63FF]'
+                          : 'bg-[#F5F7FA] border-[#E2E8F0] text-[#0F172A] hover:bg-[#F2EDE4] hover:border-[#D6CCBA]'
                       }`}
                     >
                       <div
                         className={`w-9 h-9 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 border ${
                           active
-                            ? 'bg-amber-500/15 border-amber-500/40 text-[var(--primary)]'
-                            : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-muted)]'
+                            ? 'bg-white border-[#BFDBFE] text-[#1D63FF]'
+                            : 'bg-white border-[#E2E8F0] text-[#475569]'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
@@ -164,7 +166,7 @@ export const MobileBottomNav: React.FC = () => {
       {/* Fixed Thumb-Zone Bottom Navigation Bar (< 1024px) */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border)] bg-[#090d16]/95 backdrop-blur-md pb-safe"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#E2E8F0] bg-white/95 backdrop-blur-md pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.06)]"
       >
         <div className="bottom-nav-inner main-safe-x grid grid-cols-5 h-[56px] max-w-2xl mx-auto">
           {primaryTabs.map(({ id, label, Icon, count }) => {

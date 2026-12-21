@@ -63,6 +63,7 @@ export const Header: React.FC = () => {
   ], [accumulatorLegs.length]);
 
   const secondaryItems: NavItem[] = useMemo(() => [
+    { id: 'landing', label: 'Overview & Guide', desc: 'Landing page, how it works & FAQ' },
     { id: 'validation', label: 'Validation Suite', desc: 'Walk-forward, CLV & 27 data sources' },
     { id: 'reality-check', label: 'Reality Check', desc: 'Probability calibration & ruin simulator' },
     { id: 'discovery', label: 'Discovery', desc: 'Lineups, conflicts & steam alerts' },
@@ -83,16 +84,19 @@ export const Header: React.FC = () => {
   const activeSecondaryLabel = secondaryItems.find(i => i.id === activeView)?.label;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[#090d16]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="header-bar-inner main-safe-x mx-auto max-w-[1280px] h-[54px] lg:h-[60px] flex items-center justify-between gap-2 sm:gap-4">
 
         {/* Brand Zone */}
         <button
-          onClick={() => navigateTo('daily-top15')}
-          className="flex items-center gap-2 sm:gap-2.5 shrink-0 cursor-pointer whitespace-nowrap min-h-[44px]"
-          title="HyenaX · The Ndlela Millionaires GoldPack"
+          onClick={() => {
+            navigateTo('landing');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="flex items-center gap-2 sm:gap-2.5 shrink-0 cursor-pointer whitespace-nowrap min-h-[44px] group"
+          title="Back to HyenaX Home"
         >
-          <div className="w-8 h-8 rounded-[var(--radius-sm)] overflow-hidden border border-amber-500/40 bg-[#0e1320] flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(245,158,11,0.18)]">
+          <div className="w-8 h-8 rounded-[var(--radius-sm)] overflow-hidden border border-[#BFDBFE] bg-[#EBF2FF] flex items-center justify-center shrink-0 shadow-[0_2px_10px_rgba(29,99,255,0.14)] transition-transform group-hover:scale-[1.03]">
             <img
               src={hyenaxGoldLogo}
               alt="HyenaX"
@@ -123,8 +127,8 @@ export const Header: React.FC = () => {
                 onClick={() => navigateTo(item.id)}
                 className={`px-3 py-1.5 rounded-[var(--radius-sm)] text-[14px] font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-amber-500/12 text-[var(--primary)] border border-amber-500/35'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-alt)]/70 border border-transparent'
+                    ? 'bg-[#EBF2FF] text-[#1D63FF] border border-[#BFDBFE]'
+                    : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F2EDE4] border border-transparent'
                 }`}
               >
                 <span>{item.label}</span>
@@ -145,22 +149,22 @@ export const Header: React.FC = () => {
               aria-haspopup="menu"
               className={`px-3 py-1.5 rounded-[var(--radius-sm)] text-[14px] font-semibold transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
                 isSecondaryActive || navDropdownOpen
-                  ? 'bg-amber-500/12 text-[var(--primary)] border border-amber-500/35'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-alt)]/70 border border-transparent'
+                  ? 'bg-[#EBF2FF] text-[#1D63FF] border border-[#BFDBFE]'
+                  : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F2EDE4] border border-transparent'
               }`}
             >
               <span>{isSecondaryActive ? activeSecondaryLabel : 'More'}</span>
               <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-150 ${navDropdownOpen ? 'rotate-180 text-[var(--primary)]' : 'text-[var(--text-muted)]'}`}
+                className={`w-3.5 h-3.5 transition-transform duration-150 ${navDropdownOpen ? 'rotate-180 text-[#1D63FF]' : 'text-[#64748B]'}`}
               />
             </button>
 
             {navDropdownOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-2 w-72 border border-[var(--border)] bg-[#0e1320]/95 backdrop-blur-md p-2 z-50 rounded-[var(--radius-md)] space-y-1 shadow-[0_14px_38px_rgba(0,0,0,0.65)]"
+                className="absolute right-0 mt-2 w-72 border border-[#E2E8F0] bg-white p-2 z-50 rounded-[var(--radius-md)] space-y-1 shadow-[0_14px_38px_rgba(15,23,42,0.12)]"
               >
-                <div className="px-2.5 py-1 text-xs font-semibold text-[var(--text-muted)]">
+                <div className="px-2.5 py-1.5 text-[11px] uppercase tracking-wider font-bold text-[#64748B] border-b border-[#F1F5F9] mb-1">
                   Intelligence &amp; Risk Suite
                 </div>
                 {secondaryItems.map(item => {
@@ -172,14 +176,14 @@ export const Header: React.FC = () => {
                       onClick={() => navigateTo(item.id)}
                       className={`w-full px-3 py-2 rounded-[var(--radius-sm)] text-left transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                         active
-                          ? 'bg-[var(--surface-alt)] text-[var(--primary)] font-semibold'
-                          : 'text-[var(--text)] hover:bg-[var(--surface-alt)]/70'
+                          ? 'bg-[#EBF2FF] text-[#1D63FF] font-semibold'
+                          : 'text-[#0F172A] hover:bg-[#F2EDE4]'
                       }`}
                     >
                       <div className="min-w-0">
                         <div className="text-[13px] font-semibold truncate">{item.label}</div>
                         {item.desc && (
-                          <div className="text-xs text-[var(--text-muted)] truncate">{item.desc}</div>
+                          <div className="text-xs text-[#64748B] truncate">{item.desc}</div>
                         )}
                       </div>
                       {active && <Check className="w-4 h-4 text-[var(--primary)] shrink-0" />}
@@ -200,19 +204,19 @@ export const Header: React.FC = () => {
             title={query ? `Filtering: "${query}"` : 'Search teams & competitions'}
             className={`relative min-w-[42px] min-h-[42px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-2 rounded-[var(--radius-sm)] border transition-colors cursor-pointer shrink-0 ${
               searchOpen || query
-                ? 'border-[var(--primary)] bg-[var(--surface-alt)] text-[var(--primary)]'
-                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-alt)]'
+                ? 'border-[#1D63FF] bg-[#EBF2FF] text-[#1D63FF]'
+                : 'border-[#E2E8F0] bg-white text-[#475569] hover:text-[#0F172A] hover:bg-[#F2EDE4]'
             }`}
           >
             <Search className="w-4 h-4" />
           </button>
 
           <div
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] shrink-0"
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-sm)] border border-[#D6CCBA] bg-[#F2EDE4] shrink-0"
             title={`${utcClock} · ${dataSource}`}
           >
-            <Clock className="w-3.5 h-3.5 text-[var(--primary)]" />
-            <span className="text-xs font-semibold text-[var(--text)] font-num whitespace-nowrap">
+            <Clock className="w-3.5 h-3.5 text-[#1D63FF]" />
+            <span className="text-xs font-semibold text-[#0F172A] font-num whitespace-nowrap">
               {sastClock}
             </span>
           </div>
@@ -220,18 +224,18 @@ export const Header: React.FC = () => {
           <button
             onClick={() => refreshFixtures(true)}
             disabled={isSyncing}
-            className="min-w-[42px] min-h-[42px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--surface-alt)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+            className="min-w-[42px] min-h-[42px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-2 rounded-[var(--radius-sm)] border border-[#E2E8F0] bg-white text-[#475569] hover:text-[#1D63FF] hover:bg-[#F2EDE4] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
             title={`Force sync live fixture feed (${dataSource})`}
             aria-label="Synchronize live fixtures"
           >
-            <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin text-[var(--primary)]' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin text-[#1D63FF]' : ''}`} />
           </button>
 
           <button
             onClick={() => setAiChatOpen(true)}
             aria-label="Open AI Oracle"
             title="Open the Quantitative AI Oracle"
-            className="sm:hidden min-w-[42px] min-h-[42px] flex items-center justify-center p-2 rounded-[var(--radius-sm)] bg-gradient-to-br from-amber-500 to-yellow-500 text-[var(--on-primary)] shadow-[0_3px_12px_rgba(245,158,11,0.35)] cursor-pointer shrink-0"
+            className="sm:hidden min-w-[42px] min-h-[42px] flex items-center justify-center p-2 rounded-[var(--radius-sm)] bg-[#1D63FF] hover:bg-[#154ED6] text-white shadow-[0_3px_12px_rgba(29,99,255,0.28)] cursor-pointer shrink-0"
           >
             <Bot className="w-4 h-4" />
           </button>
@@ -258,7 +262,7 @@ export const Header: React.FC = () => {
 
       {/* Expandable Search Drawer Strip */}
       {searchOpen && (
-        <div className="border-t border-[var(--border)] bg-[var(--surface-alt)]">
+        <div className="border-t border-[#D6CCBA] bg-[#F2EDE4]/80">
           <div className="mx-auto max-w-[1280px] px-3 sm:px-6 py-2.5 flex items-center gap-2">
             <div className="relative flex-1 min-w-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
@@ -307,8 +311,8 @@ export const Header: React.FC = () => {
                     onClick={() => navigateTo(item.id)}
                     className={`text-left px-3 py-2.5 min-h-[44px] rounded-[var(--radius-sm)] text-sm font-semibold flex items-center justify-between gap-2 cursor-pointer border ${
                       active
-                        ? 'bg-[var(--surface-alt)] text-[var(--primary)] border-[var(--primary)]'
-                        : 'text-[var(--text)] bg-[var(--surface)] hover:bg-[var(--surface-alt)] border-[var(--border)]'
+                        ? 'bg-[#EBF2FF] text-[#1D63FF] border-[#BFDBFE]'
+                        : 'text-[#0F172A] bg-white hover:bg-[#F2EDE4] border-[#E2E8F0]'
                     }`}
                   >
                     <span className="truncate">{item.label}</span>

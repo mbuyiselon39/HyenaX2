@@ -55,7 +55,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 1 — ORIGINAL MODEL OUTPUT (Treated as Base Model Signal, preserved exactly)
+  // LAYER 1 - ORIGINAL MODEL OUTPUT (Treated as Base Model Signal, preserved exactly)
   // --------------------------------------------------------------------------
   const layer1 = {
     fixture: `${home.name} vs ${away.name}`,
@@ -70,7 +70,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 2 — DATA QUALITY CHECK
+  // LAYER 2 - DATA QUALITY CHECK
   // --------------------------------------------------------------------------
   const predictionsList = Array.isArray(fixture.predictions) ? fixture.predictions : [];
   const dataChecklist = {
@@ -110,7 +110,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 3 — RECENT FORM (Weighted up to 10 matches)
+  // LAYER 3 - RECENT FORM (Weighted up to 10 matches)
   // --------------------------------------------------------------------------
   const homeFormList = Array.isArray(home.form) ? home.form : ['W', 'D', 'W', 'W', 'D'];
   const awayFormList = Array.isArray(away.form) ? away.form : ['D', 'L', 'W', 'D', 'L'];
@@ -148,7 +148,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 4 — HOME/AWAY SPECIALIST CHECK
+  // LAYER 4 - HOME/AWAY SPECIALIST CHECK
   // --------------------------------------------------------------------------
   const homeXg = Number(home.xgFor || 1.65);
   const awayXg = Number(away.xgFor || 1.15);
@@ -170,7 +170,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 5 — H2H RELEVANCE CHECK (Decay for squad/tactical shifts)
+  // LAYER 5 - H2H RELEVANCE CHECK (Decay for squad/tactical shifts)
   // --------------------------------------------------------------------------
   const h2h = fixture.h2h || {};
   const h2hMeetings = Array.isArray(h2h.last8Meetings) ? h2h.last8Meetings : [];
@@ -193,7 +193,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 6 — UNDERLYING PERFORMANCE (Detecting deceptive scorelines)
+  // LAYER 6 - UNDERLYING PERFORMANCE (Detecting deceptive scorelines)
   // --------------------------------------------------------------------------
   const homeNetXg = +(homeXg - homeXga).toFixed(2);
   const awayNetXg = +(awayXg - awayXga).toFixed(2);
@@ -211,7 +211,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 7 — SITUATIONAL CONTEXT (Congestion, Derby, European Hangovers)
+  // LAYER 7 - SITUATIONAL CONTEXT (Congestion, Derby, European Hangovers)
   // --------------------------------------------------------------------------
   const isDerby = Boolean(
     fixture.beastMeta?.derbyInfo?.isDerby ||
@@ -249,7 +249,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 8 — GOALS VALIDATION & 0-0 STALEMATE DUE DILIGENCE GUARD
+  // LAYER 8 - GOALS VALIDATION & 0-0 STALEMATE DUE DILIGENCE GUARD
   // --------------------------------------------------------------------------
   const leagueId = fixture.league?.id || 'default';
   const marketCov = getLeagueMarketCoverage(leagueId);
@@ -313,7 +313,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 9 — CORNERS VALIDATION (FULL-MATCH & 1ST-HALF CORNER SUITE, STRICTLY LEAGUE-GATED)
+  // LAYER 9 - CORNERS VALIDATION (FULL-MATCH & 1ST-HALF CORNER SUITE, STRICTLY LEAGUE-GATED)
   // --------------------------------------------------------------------------
   const cornersSupported = marketCov.hasCorners && isCornerMarketAvailable(leagueId);
   let cornerAssessment = cornersSupported ? 'NO BET' : 'NOT OFFERED (Sportsbook has no corner coverage in league)';
@@ -376,7 +376,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 10 — BOOKINGS / CARDS VALIDATION (UNDERS ONLY, LEAGUE-GATED)
+  // LAYER 10 - BOOKINGS / CARDS VALIDATION (UNDERS ONLY, LEAGUE-GATED)
   // --------------------------------------------------------------------------
   let cardAssessment = marketCov.hasBookings ? 'NO BET' : 'NOT OFFERED (No Card Market in League)';
   const referee = fixture.refereeReport;
@@ -399,7 +399,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 11 — RESULT, HALF & FIRST 10/15 MIN RESULT VALIDATION
+  // LAYER 11 - RESULT, HALF & FIRST 10/15 MIN RESULT VALIDATION
   // --------------------------------------------------------------------------
   let dnbChoice = 'NO BET';
   let dcChoice = 'NO BET';
@@ -449,7 +449,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 12 — CONTRADICTION ENGINE (MANDATORY ACTIVE SEARCH AGAINST PREDICTION)
+  // LAYER 12 - CONTRADICTION ENGINE (MANDATORY ACTIVE SEARCH AGAINST PREDICTION)
   // --------------------------------------------------------------------------
   const contradictionEvidence = [];
 
@@ -492,7 +492,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 13 — MULTI-MODEL CONSENSUS (36 HUMAN + SYSTEMS + AI MODELS)
+  // LAYER 13 - MULTI-MODEL CONSENSUS (36 HUMAN + SYSTEMS + AI MODELS)
   // --------------------------------------------------------------------------
   const ensemble = fixture.beastMeta?.ensemble || {};
   const modelAgreement = ensemble.modelAgreementScore || 86;
@@ -513,7 +513,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 14 — MARKET CORRELATION CHECK (STRICTLY TIER-GATED BY LEAGUE COVERAGE)
+  // LAYER 14 - MARKET CORRELATION CHECK (STRICTLY TIER-GATED BY LEAGUE COVERAGE)
   // --------------------------------------------------------------------------
   const layer14 = {
     leagueCoverageTier: marketCov.tier,
@@ -563,7 +563,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 15 — RISK-ADJUSTED MARKET COMPARISON
+  // LAYER 15 - RISK-ADJUSTED MARKET COMPARISON
   // --------------------------------------------------------------------------
   // Prefer Double Chance or high-density Under/Over goals when straight 1X2 faces moderate contradiction
   let recommendedMarket = layer1.originalMarket;
@@ -599,7 +599,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 16 — CONFIDENCE ENGINE (Separate Model Probability vs Analytical Confidence)
+  // LAYER 16 - CONFIDENCE ENGINE (Separate Model Probability vs Analytical Confidence)
   // --------------------------------------------------------------------------
   let analyticalConfidence = 'HIGH';
   if (layer1.originalProbability < 85.0 || dataQualityGrade === 'LOW' || dataQualityGrade === 'INSUFFICIENT' || contradictionLevel === 'SEVERE') {
@@ -621,7 +621,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 17 — FINAL DECISION GATE
+  // LAYER 17 - FINAL DECISION GATE
   // --------------------------------------------------------------------------
   let finalVerdict = '🟢 CONFIRMED';
   let verdictCode = 'CONFIRMED';
@@ -654,7 +654,7 @@ export function auditFixturePrediction(fixture) {
   };
 
   // --------------------------------------------------------------------------
-  // LAYER 18 — BEST BET SELECTION
+  // LAYER 18 - BEST BET SELECTION
   // --------------------------------------------------------------------------
   let bestBetResult = null;
   if (verdictCode === 'NO_BET') {

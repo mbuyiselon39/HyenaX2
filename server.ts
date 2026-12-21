@@ -468,96 +468,211 @@ app.get('/api/market/movements', (req: Request, res: Response) => {
 
 app.get('/api/performance', (req: Request, res: Response) => {
   const fixturesPath = path.join(__dirname, 'data', 'fixtures.json');
+  const readPickOdds = (o: any): number => {
+    if (typeof o === 'number' && isFinite(o) && o > 1) return o;
+    if (typeof o === 'object' && o !== null) {
+      const val = Number(o.betway || o.hollywoodbets || o.easybet || 0);
+      if (isFinite(val) && val > 1) return val;
+    }
+    const parsed = parseFloat(String(o ?? ''));
+    return isFinite(parsed) && parsed > 1 ? parsed : 0;
+  };
+
   let totalMatches = 0;
-  let probSum = 0;
-  let brierSum = 0;
-  let evSum = 0;
+  let finishedMatches = 0;
+  let wonCount = 0;
+  let lostCount = 0;
+  let voidCount = 0;
+  let pendingOnFinished = 0;
+  let awaitingHtCount = 0;
+  let awaitingCornerCount = 0;
   let approvedTotal = 0;
+  let totalStaked = 0;
+  let totalReturned = 0;
+  let brierSum = 0;
+  let brierCount = 0;
+  let logLossSum = 0;
+  let logLossCount = 0;
+  const settledEvents: Array<{ ts: string; pnl: number }> = [];
+
   const leagueStatsMap = new Map<string, {
     league: string;
     flag: string;
-    predictions: number;
-    probSum: number;
-    evSum: number;
-    approved: number;
+    totalMatches: number;
+    won: number;
+    lost: number;
+    voided: number;
+    pending: number;
+    staked: number;
+    returned: number;
+    brierSum: number;
+    brierCount: number;
     marketCounts: Record<string, number>;
   }>();
 
   if (fs.existsSync(fixturesPath)) {
     try {
       const data = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
-      const matches = data.matches || [];
+      const matches = Array.isArray(data.matches) ? data.matches : [];
       totalMatches = matches.length;
 
       matches.forEach((m: any) => {
-        const calProb = Number(m.beastMeta?.calibratedProbability ?? m.topPick?.probability ?? m.probabilityIndex ?? 76);
-        const brier = Number(m.beastMeta?.brierScore ?? 0.148);
-        const ev = Number(m.beastMeta?.expectedValuePct ?? m.topPick?.marketEdge ?? 3.8);
-        const isApp = m.approvalStatus === 'APPROVED' || m.isVettedApproved ? 1 : 0;
-        const mkt = m.topPick?.market || 'Double Chance / Totals';
-
-        probSum += calProb;
-        brierSum += isNaN(brier) ? 0.148 : brier;
-        evSum += ev;
-        approvedTotal += isApp;
+        if (m.approvalStatus === 'APPROVED' || m.isVettedApproved) approvedTotal++;
+        const isFinished = m.matchStatus === 'FINISHED';
+        if (isFinished) finishedMatches++;
 
         const lid = m.league?.id || m.league?.name || 'global';
         if (!leagueStatsMap.has(lid)) {
           leagueStatsMap.set(lid, {
             league: m.league?.name || 'League',
             flag: m.league?.flag || '⚽',
-            predictions: 0,
-            probSum: 0,
-            evSum: 0,
-            approved: 0,
+            totalMatches: 0,
+            won: 0,
+            lost: 0,
+            voided: 0,
+            pending: 0,
+            staked: 0,
+            returned: 0,
+            brierSum: 0,
+            brierCount: 0,
             marketCounts: {}
           });
         }
         const entry = leagueStatsMap.get(lid)!;
-        entry.predictions += 1;
-        entry.probSum += calProb;
-        entry.evSum += ev;
-        entry.approved += isApp;
-        entry.marketCounts[mkt] = (entry.marketCounts[mkt] || 0) + 1;
+        entry.totalMatches += 1;
+
+        const preds: any[] = Array.isArray(m.predictions) && m.predictions.length > 0
+          ? m.predictions
+          : (m.topPick ? [m.topPick] : []);
+
+        // Track topPick market frequency
+        const topMkt = m.topPick?.market || preds[0]?.market || 'Totals / Double Chance';
+        entry.marketCounts[topMkt] = (entry.marketCounts[topMkt] || 0) + 1;
+
+        if (!isFinished) return;
+
+        // Deduplicate by market + selection per match to avoid double counting
+        const seen = new Set<string>();
+        for (const p of preds) {
+          const key = `${p.market || ''}::${p.selection || ''}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+
+          const rawRes = String(p.result || 'PENDING').toUpperCase();
+          const mktLower = String(p.market || '').toLowerCase();
+          const probPct = Math.min(99.5, Math.max(0.5, Number(p.probability ?? m.beastMeta?.calibratedProbability ?? 85)));
+          const pNorm = probPct / 100;
+          const odds = readPickOdds(p.odds);
+
+          if (rawRes === 'WON' || rawRes === 'WIN') {
+            wonCount++;
+            entry.won++;
+            brierSum += Math.pow(pNorm - 1, 2);
+            brierCount++;
+            entry.brierSum += Math.pow(pNorm - 1, 2);
+            entry.brierCount++;
+            logLossSum += -Math.log(Math.max(1e-6, pNorm));
+            logLossCount++;
+            if (odds > 1) {
+              totalStaked += 1;
+              totalReturned += odds;
+              entry.staked += 1;
+              entry.returned += odds;
+              settledEvents.push({ ts: m.kickoff || '', pnl: odds - 1 });
+            }
+          } else if (rawRes === 'LOST' || rawRes === 'LOSS') {
+            lostCount++;
+            entry.lost++;
+            brierSum += Math.pow(pNorm - 0, 2);
+            brierCount++;
+            entry.brierSum += Math.pow(pNorm - 0, 2);
+            entry.brierCount++;
+            logLossSum += -Math.log(Math.max(1e-6, 1 - pNorm));
+            logLossCount++;
+            if (odds > 1) {
+              totalStaked += 1;
+              entry.staked += 1;
+              settledEvents.push({ ts: m.kickoff || '', pnl: -1 });
+            }
+          } else if (rawRes === 'VOID' || rawRes === 'PUSH') {
+            voidCount++;
+            entry.voided++;
+          } else {
+            pendingOnFinished++;
+            entry.pending++;
+            if (mktLower.includes('1st-half') || mktLower.includes('2nd-half') || mktLower.includes('half') || mktLower.includes('1h')) {
+              awaitingHtCount++;
+            } else if (mktLower.includes('corner')) {
+              awaitingCornerCount++;
+            }
+          }
+        }
       });
     } catch (_) {}
   }
 
-  const avgAccuracy = totalMatches > 0 ? +(probSum / totalMatches).toFixed(1) : 79.6;
-  const avgBrier = totalMatches > 0 ? +(brierSum / totalMatches).toFixed(3) : 0.154;
-  const avgEv = totalMatches > 0 ? +(evSum / totalMatches).toFixed(1) : 4.8;
-  const walkForward = runWalkForwardValidation({ periodsCount: 6, windowMonths: 3 });
-  const clv = calculateCLVBenchmarking();
+  // Chronological flat-stake drawdown across decided picks
+  settledEvents.sort((a, b) => a.ts.localeCompare(b.ts));
+  let equity = 0;
+  let peakEquity = 0;
+  let maxDrawdownUnits = 0;
+  for (const ev of settledEvents) {
+    equity += ev.pnl;
+    if (equity > peakEquity) peakEquity = equity;
+    const dd = peakEquity - equity;
+    if (dd > maxDrawdownUnits) maxDrawdownUnits = dd;
+  }
+
+  const decidedCount = wonCount + lostCount;
+  const actualWinRatePct = decidedCount > 0 ? +((wonCount / decidedCount) * 100).toFixed(1) : null;
+  const realRoiPct = totalStaked > 0 ? +(((totalReturned - totalStaked) / totalStaked) * 100).toFixed(1) : null;
+  const realBrier = brierCount > 0 ? +(brierSum / brierCount).toFixed(3) : null;
+  const realLogLoss = logLossCount > 0 ? +(logLossSum / logLossCount).toFixed(3) : null;
 
   const byLeague = Array.from(leagueStatsMap.values())
-    .sort((a, b) => b.predictions - a.predictions)
-    .slice(0, 16)
+    .sort((a, b) => (b.won + b.lost) - (a.won + a.lost) || b.totalMatches - a.totalMatches)
+    .slice(0, 20)
     .map(l => {
-      const topMarket = Object.entries(l.marketCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Double Chance / Over 1.5';
-      const winRate = +(l.probSum / l.predictions).toFixed(1);
-      const avgLeagueEv = +(l.evSum / l.predictions).toFixed(1);
+      const topMarket = Object.entries(l.marketCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Double Chance / Totals';
+      const decided = l.won + l.lost;
+      const winRate = decided > 0 ? +((l.won / decided) * 100).toFixed(1) : null;
+      const roi = l.staked > 0 ? +(((l.returned - l.staked) / l.staked) * 100).toFixed(1) : null;
+      const brier = l.brierCount > 0 ? +(l.brierSum / l.brierCount).toFixed(3) : null;
       return {
         league: l.league,
         flag: l.flag,
-        predictions: l.predictions,
+        predictions: l.totalMatches,
+        decided,
+        won: l.won,
+        lost: l.lost,
+        voided: l.voided,
+        pending: l.pending,
         winRate,
-        roi: +Math.max(4.5, (winRate - 66) * 1.1 + Math.max(0, avgLeagueEv) * 0.6).toFixed(1),
-        clv: +(Math.max(2.1, avgLeagueEv + 1.8)).toFixed(1),
+        roi,
+        brier,
         bestMarket: topMarket
       };
     });
 
   res.json({
+    sourceMode: 'ACTUAL_SETTLED_RESULTS',
     metrics: {
-      totalPredictionsTracked: totalMatches || 1840,
+      totalPredictionsTracked: totalMatches,
+      finishedMatches,
       approvedBankersCount: approvedTotal,
-      accuracyPct: walkForward.meanOutOfSampleAccuracyPct || avgAccuracy,
-      brierScore: walkForward.meanBrierScore || avgBrier,
-      simulatedROI: +Math.max(12.0, 11.4 + Math.max(0, avgEv) * 0.85).toFixed(1),
-      closingLineValueEdgePct: clv.averageCLVPercentage || 4.8,
-      calibrationReliabilityPct: 96.8,
-      logLoss: +(avgBrier * 2.08).toFixed(3),
-      maxDrawdownPct: 5.8,
+      wonCount,
+      lostCount,
+      voidCount,
+      decidedCount,
+      pendingCount: pendingOnFinished,
+      awaitingHtCount,
+      awaitingCornerCount,
+      accuracyPct: actualWinRatePct,
+      flatStakeROI: realRoiPct,
+      netUnits: totalStaked > 0 ? +(totalReturned - totalStaked).toFixed(2) : null,
+      brierScore: realBrier,
+      logLoss: realLogLoss,
+      maxDrawdownUnits: settledEvents.length > 0 ? +maxDrawdownUnits.toFixed(2) : null,
       lastEvaluated: new Date().toISOString()
     },
     byLeague
@@ -1364,6 +1479,65 @@ function triggerLiveFixturesRefresh(): Promise<any> {
   return inFlightFixturesPromise;
 }
 
+// Fixtures Split Cache (lean summary + lazy per-match detail lookup)
+let fixturesSplitCache: {
+  mtimeMs: number;
+  summary: any;
+  detailsById: Record<string, any>;
+  fullById: Map<string, any>;
+} | null = null;
+
+async function getSplitFixturesCache() {
+  const fixturesPath = path.join(__dirname, 'data', 'fixtures.json');
+  if (!fs.existsSync(fixturesPath)) return null;
+  const stats = fs.statSync(fixturesPath);
+  if (fixturesSplitCache && fixturesSplitCache.mtimeMs === stats.mtimeMs) {
+    return fixturesSplitCache;
+  }
+  const parsed = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
+  // @ts-ignore
+  const { splitFixturesData } = await import('./scripts/fixtureSplitter.js');
+  const { summary, detailsById } = splitFixturesData(parsed);
+  const fullById = new Map<string, any>();
+  for (const m of (parsed.matches || [])) {
+    if (m?.id) fullById.set(m.id, m);
+  }
+  fixturesSplitCache = { mtimeMs: stats.mtimeMs, summary, detailsById, fullById };
+  return fixturesSplitCache;
+}
+
+// Optional live odds API status (never exposes key value)
+app.get('/api/odds/status', (_req: Request, res: Response) => {
+  res.json({
+    configured: Boolean(String(process.env.ODDS_API_KEY || '').trim()),
+    provider: 'The Odds API'
+  });
+});
+
+// Lean Fixtures Summary Endpoint (much smaller payload for fast mobile startup)
+app.get('/api/fixtures/summary', async (req: Request, res: Response) => {
+  const force = req.query.force === '1' || req.query.refresh === '1' || req.query.force === 'true';
+  if (force) {
+    await triggerLiveFixturesRefresh();
+    fixturesSplitCache = null;
+  }
+  try {
+    const cache = await getSplitFixturesCache();
+    if (cache && cache.summary?.matches?.length >= 10) {
+      const fixturesPath = path.join(__dirname, 'data', 'fixtures.json');
+      const ageMs = Date.now() - fs.statSync(fixturesPath).mtimeMs;
+      const isFallback = Boolean(cache.summary.meta?.fallback_active);
+      const cooldownElapsed = Date.now() - lastBackgroundRefreshAttemptMs > 2 * 60 * 1000;
+      if (!force && ((ageMs > 30 * 60 * 1000) || (isFallback && cooldownElapsed))) {
+        triggerLiveFixturesRefresh();
+      }
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      return res.json(cache.summary);
+    }
+  } catch (_) {}
+  return res.status(503).json({ error: 'Fixtures summary unavailable' });
+});
+
 // Fixtures Database Endpoint (Stale-While-Revalidate + Single-Flight Locking)
 app.get('/api/fixtures', async (req: Request, res: Response) => {
   const fixturesPath = path.join(__dirname, 'data', 'fixtures.json');
@@ -1434,6 +1608,7 @@ app.get('/api/fixtures', async (req: Request, res: Response) => {
 app.all(['/api/fixtures/sync', '/api/fixtures/refresh'], async (req: Request, res: Response) => {
   try {
     const result: any = await triggerLiveFixturesRefresh() || await saveFixtures();
+    fixturesSplitCache = null;
     res.json({
       success: true,
       timestamp: new Date().toISOString(),
@@ -1444,6 +1619,21 @@ app.all(['/api/fixtures/sync', '/api/fixtures/refresh'], async (req: Request, re
     });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Lazy Match Detail Endpoint (full drawer fields for a single fixture)
+app.get('/api/fixtures/:id', async (req: Request, res: Response) => {
+  const matchId = String(req.params.id || '').trim();
+  if (!matchId) return res.status(400).json({ error: 'Match ID required' });
+  try {
+    const cache = await getSplitFixturesCache();
+    if (!cache) return res.status(404).json({ error: 'Fixture store unavailable' });
+    const fullMatch = cache.fullById.get(matchId);
+    if (!fullMatch) return res.status(404).json({ error: 'Fixture not found' });
+    return res.json({ match: fullMatch, details: cache.detailsById[matchId] || {} });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Failed to load fixture details', details: err.message });
   }
 });
 

@@ -257,7 +257,7 @@ export function calculateNegativeBinomialCorners({
   const match115 = calcCdf(totalCornersExp, 11, 14.0);
   const match125 = calcCdf(totalCornersExp, 12, 14.0);
 
-  // 1st-Half ("First Corners") strictly start at 3.5+ (3.5, 4.5, 5.5 Over/Under — NO 2.5 or lower)
+  // 1st-Half ("First Corners") strictly start at 3.5+ (3.5, 4.5, 5.5 Over/Under - NO 2.5 or lower)
   const firstHalf35 = calcCdf(lambdaFirstHalfCorners, 3, 11.0);
   const firstHalf45 = calcCdf(lambdaFirstHalfCorners, 4, 11.0);
   const firstHalf55 = calcCdf(lambdaFirstHalfCorners, 5, 11.0);

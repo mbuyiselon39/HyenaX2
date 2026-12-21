@@ -825,7 +825,7 @@ export class BetSlipXRayEngine {
   parseBetSlip(inputString, bookmakerHint = 'auto') {
     const clean = String(inputString || '').trim();
     if (!clean) {
-      return { error: 'Please paste your match selections (e.g. "Arsenal vs Chelsea — 1X @1.35").' };
+      return { error: 'Please paste your match selections (e.g. "Arsenal vs Chelsea - 1X @1.35").' };
     }
     return this.parseGenericBetSlipText(clean, bookmakerHint);
   }
@@ -877,7 +877,7 @@ export class BetSlipXRayEngine {
 
       const home = splitMatch[0].replace(/^[\d.)\-•\s]+/, '').trim();
       const rest = splitMatch.slice(1).join(' vs ').trim();
-      const parts = rest.split(/\s*[—–\-|:,]\s*|\s+@/);
+      const parts = rest.split(/\s*[\u2014–\-|:,]\s*|\s+@/);
       const away = (parts[0] || '').replace(/\s+\d+\.\d+\s*$/, '').trim();
       if (!home || !away) continue;
 
@@ -921,7 +921,7 @@ export class BetSlipXRayEngine {
 
     if (parsed.length === 0) {
       return {
-        error: 'No match lines found. Paste one match per line, e.g. "Arsenal vs Chelsea — 1X @1.35" (booking codes are not supported).'
+        error: 'No match lines found. Paste one match per line, e.g. "Arsenal vs Chelsea - 1X @1.35" (booking codes are not supported).'
       };
     }
 
@@ -956,6 +956,15 @@ export function runBacktestSimulation({
   let peakBankroll = 10000;
   let currentBankroll = 10000;
 
+  // Deterministic seeded PRNG (Mulberry32) so backtests are reproducible across runs
+  let rngState = (sampleCount * 2654435761 + Math.round(minProbability * 100) + Math.round(minTrustScore * 13) + Math.round(minExpectedValue * 10)) >>> 0;
+  const nextRand = () => {
+    rngState = (rngState + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
   for (let i = 1; i <= sampleCount; i++) {
     // Generate realistic historical fixture result
     const simulatedProb = Math.min(92, Math.max(52, 60 + Math.floor(Math.sin(i * 0.3) * 25 + (i % 15))));
@@ -971,7 +980,7 @@ export function runBacktestSimulation({
     if (trust < minTrustScore) continue;
 
     // Simulate outcome based on true calibrated probability
-    const isWin = (Math.random() * 100) <= cal.calibratedProbability;
+    const isWin = (nextRand() * 100) <= cal.calibratedProbability;
     totalStaked += flatStake;
 
     if (isWin) {
@@ -1714,7 +1723,7 @@ export function calculateExpandedMarkets({
     leagueId
   }) : null;
 
-  // 2. Bookings & Cards (Yellow=1pt, Red=2pt — UNDERS ONLY + Most Bookings / First Booked)
+  // 2. Bookings & Cards (Yellow=1pt, Red=2pt - UNDERS ONLY + Most Bookings / First Booked)
   const ratingFriction = Math.abs(homeRating - awayRating);
   const aggressionIndex = (25 - Math.min(20, ppdaHome)) + (25 - Math.min(20, ppdaAway));
   const cardExpectation = +(3.1 + (aggressionIndex * 0.045) + (ratingFriction < 5 ? 0.5 : 0)).toFixed(1);
@@ -2323,8 +2332,8 @@ export function evaluateStrictVettingDirective({
   const safetyTier = numProb >= 88.0 ? 'ULTRA_SUREST_WIN' : (numProb >= 85.0 ? 'HIGH_CERTAINTY_LOCK' : 'SUB_THRESHOLD_REJECTED');
   const safetyBadge = numProb >= 88.0 ? '👑 ULTRA SUREST WIN (88%+)' : (numProb >= 85.0 ? '💎 PRIME LOCK (85%+)' : '⚠️ BELOW 85% GATE');
   const badgeBg = numProb >= 88.0 
-    ? 'bg-gradient-to-r from-amber-500/25 to-yellow-500/20 text-amber-300 border-amber-500/50 shadow-[0_0_12px_rgba(245,158,11,0.3)]'
-    : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+    ? 'bg-[#EBF2FF] text-[#1D63FF] border-[#BFDBFE]'
+    : 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]';
 
   return {
     isFullyQualified: violations.length === 0,
@@ -2992,7 +3001,7 @@ export function runSixPassPredictionVerification({
 
   const passes = [
     { pass: 1, name: 'Charter & Sportsbook Availability', passed: pass1Ok, detail: pass1Ok ? `Verified in league "${leagueId}"` : `Blocked: ${banCheck.reason}` },
-    { pass: 2, name: 'High-Prob (>=85%), Goals & Corner Guard', passed: pass2Ok, detail: pass2Ok ? `Prob=${prob.toFixed(1)}% · P(0-0)=${goalDueDiligence?.pZeroZeroPct ?? '—'}% · P(A>=1)=${goalDueDiligence?.pAwayOver05Pct ?? '—'}%` : 'Blocked: sub-85% prob or goal/under/corner guard' },
+    { pass: 2, name: 'High-Prob (>=85%), Goals & Corner Guard', passed: pass2Ok, detail: pass2Ok ? `Prob=${prob.toFixed(1)}% · P(0-0)=${goalDueDiligence?.pZeroZeroPct ?? '-'}% · P(A>=1)=${goalDueDiligence?.pAwayOver05Pct ?? '-'}%` : 'Blocked: sub-85% prob or goal/under/corner guard' },
     { pass: 3, name: 'Granular Player Metrics & Spine', passed: pass3Ok, detail: pg.summary },
     { pass: 4, name: 'Fundamental & League Coefficient', passed: pass4Ok, detail: fundamentalAudit.signal },
     { pass: 5, name: 'Technical CLV & Fair-Price Check', passed: pass5Ok, detail: `${technicalAudit.signal} (@${oddsNum.toFixed(2)} · Util=${fairUtility.toFixed(3)})` },

@@ -125,7 +125,7 @@ export const AccaStudioView: React.FC = () => {
         return;
       }
     } catch {
-      // User cancelled or share unavailable — fall through to clipboard copy
+      // User cancelled or share unavailable - fall through to clipboard copy
     }
 
     try {
@@ -307,7 +307,7 @@ export const AccaStudioView: React.FC = () => {
                       Weakest Link Optimization Alert
                     </div>
                     <div className="text-[var(--text-muted)] leading-relaxed">
-                      <strong className="text-[var(--text)]">{weakestLegObj.fixture} — {weakestLegObj.selection}</strong> carries the lowest survival expectation ({weakestProb.toFixed(1)}%). Trimming it raises ticket survival from <strong className="text-[var(--text)]">{trueProbPct.toFixed(1)}%</strong> to <strong className="text-[var(--success)]">{Math.min(99, +(trueProbPct / Math.max(0.01, weakestProb / 100)).toFixed(1))}%</strong>.
+                      <strong className="text-[var(--text)]">{weakestLegObj.fixture} - {weakestLegObj.selection}</strong> carries the lowest survival expectation ({weakestProb.toFixed(1)}%). Trimming it raises ticket survival from <strong className="text-[var(--text)]">{trueProbPct.toFixed(1)}%</strong> to <strong className="text-[var(--success)]">{Math.min(99, +(trueProbPct / Math.max(0.01, weakestProb / 100)).toFixed(1))}%</strong>.
                     </div>
                   </div>
                 </div>

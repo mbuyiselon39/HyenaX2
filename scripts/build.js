@@ -77,12 +77,26 @@ if (fs.existsSync(dataSrc)) {
     if (!fs.statSync(s).isFile()) continue;
     if (f === 'fixtures.json') {
       try {
+        const { splitFixturesData } = await import('./fixtureSplitter.js');
         const parsed = JSON.parse(fs.readFileSync(s, 'utf-8'));
-        fs.writeFileSync(d, JSON.stringify(parsed), 'utf-8');
-        const sz = (fs.statSync(d).size / (1024 * 1024)).toFixed(2);
-        console.log(`[Build] Copied & minified: data/${f} (${sz} MB)`);
+        const fullStr = JSON.stringify(parsed);
+        fs.writeFileSync(d, fullStr, 'utf-8');
+        const szFull = (fs.statSync(d).size / (1024 * 1024)).toFixed(2);
+
+        const { summary, detailsById } = splitFixturesData(parsed);
+        const summaryPath = path.join(dataDest, 'fixtures_summary.json');
+        const detailsPath = path.join(dataDest, 'fixtures_details.json');
+        fs.writeFileSync(summaryPath, JSON.stringify(summary), 'utf-8');
+        fs.writeFileSync(detailsPath, JSON.stringify(detailsById), 'utf-8');
+        const szSum = (fs.statSync(summaryPath).size / (1024 * 1024)).toFixed(2);
+        const szDet = (fs.statSync(detailsPath).size / (1024 * 1024)).toFixed(2);
+        const pctSaved = (((1 - (fs.statSync(summaryPath).size / fs.statSync(d).size)) * 100)).toFixed(1);
+        console.log(`[Build] Copied & minified: data/${f} (${szFull} MB)`);
+        console.log(`[Build] Split payload: fixtures_summary.json (${szSum} MB, -${pctSaved}% startup) + fixtures_details.json (${szDet} MB)`);
         continue;
-      } catch (_) {}
+      } catch (err) {
+        console.warn('[Build] Warning: Fixture split failed:', err.message);
+      }
     }
     fs.copyFileSync(s, d);
     console.log(`[Build] Copied file: data/${f}`);
@@ -91,9 +105,10 @@ if (fs.existsSync(dataSrc)) {
 
 // 4. Write Cloudflare Pages / Netlify SPA routing rules & HTTP headers
 const redirectsContent = `# Cloudflare Pages / Netlify SPA Routing
-/api/fixtures      /data/fixtures.json    200
-/api/fixtures/*    /data/fixtures.json    200
-/*                 /index.html            200
+/api/fixtures/summary  /data/fixtures_summary.json  200
+/api/fixtures          /data/fixtures.json          200
+/api/fixtures/*        /data/fixtures.json          200
+/*                     /index.html                  200
 `;
 fs.writeFileSync(path.join(distDir, '_redirects'), redirectsContent, 'utf-8');
 

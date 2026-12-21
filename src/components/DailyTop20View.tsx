@@ -311,7 +311,7 @@ export const DailyTop20View: React.FC = () => {
           </div>
           <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">
             <div className="fb-label">Avg Confidence</div>
-            <div className="fb-figure text-[var(--success)] font-num mt-1">{avgProb > 0 ? `${avgProb}%` : '—'}</div>
+            <div className="fb-figure text-[var(--success)] font-num mt-1">{avgProb > 0 ? `${avgProb}%` : '-'}</div>
             <div className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">Empirically calibrated</div>
           </div>
           <div className="p-3 sm:p-4 rounded-[var(--radius-sm)] bg-[var(--surface-alt)]">

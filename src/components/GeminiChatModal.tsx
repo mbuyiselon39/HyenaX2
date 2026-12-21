@@ -58,7 +58,7 @@ export const GeminiChatModal: React.FC = () => {
   return (
     <div
       onClick={() => setAiChatOpen(false)}
-      className="fixed inset-0 z-50 overflow-hidden bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-6"
+      className="fixed inset-0 z-50 overflow-hidden bg-[#0F172A]/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -69,7 +69,7 @@ export const GeminiChatModal: React.FC = () => {
       >
         {/* Mobile Drag Handle */}
         <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-[var(--surface-alt)] shrink-0">
-          <div className="w-10 h-1 rounded-full bg-white/20" />
+          <div className="w-10 h-1 rounded-full bg-[#CBD5E1]" />
         </div>
 
         {/* Header */}

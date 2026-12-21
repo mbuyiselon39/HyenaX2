@@ -42,7 +42,8 @@ export const MatchDrawer: React.FC = () => {
     drawerOpen,
     setDrawerOpen,
     addAccaLeg,
-    accumulatorLegs
+    accumulatorLegs,
+    ensureMatchDetails
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'predictions' | 'ensemble' | 'layer18' | 'h2h' | 'syndicate' | 'ai'>('predictions');
@@ -65,6 +66,12 @@ export const MatchDrawer: React.FC = () => {
     setAiError('');
     setFetchedEnsemble([]);
   }, [selectedMatchId]);
+
+  useEffect(() => {
+    if (drawerOpen && selectedMatchId) {
+      ensureMatchDetails(selectedMatchId);
+    }
+  }, [drawerOpen, selectedMatchId, ensureMatchDetails]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -201,8 +208,8 @@ export const MatchDrawer: React.FC = () => {
         const goalDdStr = (m.situationalFactors as any)?.goalDueDiligence ? ` · Goal Guard: ${(m.situationalFactors as any).goalDueDiligence.verdict} (P(0-0)=${(m.situationalFactors as any).goalDueDiligence.pZeroZeroPct}%)` : '';
         const physStr = physicsSnapshot ? `Atmospheric Density: ${physicsSnapshot.airDensityKgM3} kg/m³ · Drag Delta: ${physicsSnapshot.dragSpeedupPct}% · Altitude Hypoxia Factor: ${physicsSnapshot.altitudeHypoxiaFactor}` : '';
         setAiReport(
-          `[QUANTITATIVE ENGINE BRIEFING — ${m.home.name} vs ${m.away.name}]\n\n` +
-          `• Top Consensus Market (>= 85% Gate): ${top?.selection || 'Protected / No >= 85% Market'} (${top?.market || 'Vetted'}) at ${top?.probability ?? '—'}% calibrated probability (@${topOdds.toFixed(2)}).\n` +
+          `[QUANTITATIVE ENGINE BRIEFING - ${m.home.name} vs ${m.away.name}]\n\n` +
+          `• Top Consensus Market (>= 85% Gate): ${top?.selection || 'Protected / No >= 85% Market'} (${top?.market || 'Vetted'}) at ${top?.probability ?? '-'}% calibrated probability (@${topOdds.toFixed(2)}).\n` +
           `• ${models.length || ens.totalModelsActive || 36}-Model Human+Systems+AI Agreement: ${ens.modelAgreementScore ?? 88}% across 27 Feeds (incl. 5DollarFootballAPI & OpenLigaDB) | Bayesian Elo: ${bayesian.posteriorElo ?? m.home.rating}${goalDdStr}.\n` +
           (verifier.sixPassAudit ? `• 6-Pass Verification Audit: ${verifier.sixPassAudit.passedCount}/${verifier.sixPassAudit.passesCompleted} Passes Cleared (Stability ${verifier.sixPassAudit.stabilityScore}%).\n` : '') +
           (m.playerGranular?.summary ? `• Granular Player Metrics: ${m.playerGranular.summary}.\n` : '') +
@@ -226,7 +233,7 @@ export const MatchDrawer: React.FC = () => {
   return (
     <div
       onClick={() => setDrawerOpen(false)}
-      className="fixed inset-0 z-50 overflow-hidden bg-black/55 backdrop-blur-[2px] flex items-end sm:items-stretch justify-end"
+      className="fixed inset-0 z-50 overflow-hidden bg-[#0F172A]/40 backdrop-blur-[2px] flex items-end sm:items-stretch justify-end"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -237,7 +244,7 @@ export const MatchDrawer: React.FC = () => {
       >
         {/* Mobile Drag Handle */}
         <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-[var(--surface)] shrink-0">
-          <div className="w-10 h-1 rounded-full bg-white/20" />
+          <div className="w-10 h-1 rounded-full bg-[#CBD5E1]" />
         </div>
 
         {/* Drawer Header */}
@@ -337,12 +344,12 @@ export const MatchDrawer: React.FC = () => {
             const verdict = !hasLive
               ? null
               : parsedLive < 1.06
-                ? { text: 'Low pay — skip dead odds', tone: 'text-[var(--warning)]' }
+                ? { text: 'Low pay - skip dead odds', tone: 'text-[var(--warning)]' }
                 : (liveEv !== null && liveEv >= 1.5)
                   ? { text: `Good value (+${liveEv}% edge)`, tone: 'text-[var(--success)]' }
                   : (liveEv !== null && liveEv >= -2.0)
                     ? { text: `Fair / thin edge (${liveEv}%)`, tone: 'text-[var(--text)]' }
-                    : { text: `Underpaid — skip (${liveEv}%)`, tone: 'text-[var(--danger)]' };
+                    : { text: `Underpaid - skip (${liveEv}%)`, tone: 'text-[var(--danger)]' };
 
             return (
               <div className="p-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] space-y-2 text-xs">
@@ -383,8 +390,8 @@ export const MatchDrawer: React.FC = () => {
           })()}
 
           {Math.abs(Number(m.home?.xgFor || 0) - Number(m.away?.xgFor || 0)) < 0.001 && (
-            <div className="px-3 py-2 rounded-[var(--radius-sm)] border border-amber-500/40 bg-amber-950/40 text-xs text-amber-100 leading-relaxed">
-              <strong className="font-semibold">Limited club-level data:</strong> This competition currently lacks separate attacking/defensive xG per club, so model probabilities carry wider uncertainty and extra blowout risk. No prediction is guaranteed.
+            <div className="px-3 py-2 rounded-[var(--radius-sm)] border border-[#D6CCBA] bg-[#F2EDE4] text-xs text-[#0F172A] leading-relaxed">
+              <strong className="font-semibold text-[#92400E]">Limited club-level data:</strong> This competition currently lacks separate attacking/defensive xG per club, so model probabilities carry wider uncertainty and extra blowout risk. No prediction is guaranteed.
             </div>
           )}
         </div>
@@ -584,7 +591,7 @@ export const MatchDrawer: React.FC = () => {
                     <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] sm:col-span-2 space-y-1">
                       <span className="text-[var(--text-muted)] block">0-0 Stalemate &amp; Team Goal-Over Due Diligence Guard:</span>
                       <strong className={`block ${(m.situationalFactors as any).goalDueDiligence.deadlockRisk ? 'text-[var(--warning)]' : 'text-[var(--success)]'}`}>
-                        {(m.situationalFactors as any).goalDueDiligence.verdict} · P(0-0)={(m.situationalFactors as any).goalDueDiligence.pZeroZeroPct}% · P(Away O0.5)={(m.situationalFactors as any).goalDueDiligence.pAwayOver05Pct ?? '—'}%
+                        {(m.situationalFactors as any).goalDueDiligence.verdict} · P(0-0)={(m.situationalFactors as any).goalDueDiligence.pZeroZeroPct}% · P(Away O0.5)={(m.situationalFactors as any).goalDueDiligence.pAwayOver05Pct ?? '-'}%
                       </strong>
                       <div className="text-xs text-[var(--text-muted)]">{(m.situationalFactors as any).goalDueDiligence.verdictReason}</div>
                     </div>
@@ -793,7 +800,7 @@ export const MatchDrawer: React.FC = () => {
                   </div>
                   <div>
                     <div className="text-[var(--text-muted)]">Modal Score</div>
-                    <div className="font-bold text-sm text-[var(--text)]">{syndicate.mostFrequentScore || '—'}</div>
+                    <div className="font-bold text-sm text-[var(--text)]">{syndicate.mostFrequentScore || '-'}</div>
                   </div>
                 </div>
               )}
@@ -804,7 +811,7 @@ export const MatchDrawer: React.FC = () => {
                     <div key={i} className="p-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] flex items-center justify-between text-xs">
                       <div>
                         <div className="font-bold text-sm text-[var(--text)]">{syn.sourceName || syn.name}</div>
-                        <div className="text-xs text-[var(--text-muted)]">Score Projection: {syn.predictedScore || '—'}</div>
+                        <div className="text-xs text-[var(--text-muted)]">Score Projection: {syn.predictedScore || '-'}</div>
                       </div>
                       <div className="text-right font-num">
                         <div className="font-bold text-[var(--primary)]">Pick: {syn.pick}</div>
