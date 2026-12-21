@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../context/AppContext.tsx';
 import { fetchJsonSafe } from '../utils/safeFetch.ts';
+import { computeFixtureLeanSummary } from '../utils/fixtureLean.ts';
 // @ts-ignore
 import { runConsolidatedEnsemble } from '../advancedMLSuite.js';
 // @ts-ignore
@@ -147,11 +148,20 @@ export const MatchDrawer: React.FC = () => {
     return calculateEntropyAndSkellam({ lambdaHome: xgH, lambdaAway: xgA });
   }, [selectedMatch]);
 
+  const leanSummary = useMemo(() => {
+    if (!selectedMatch) return null;
+    const hasBanker = (selectedMatch.topPick && Number(selectedMatch.topPick.probability) >= 85.0)
+      || (selectedMatch.predictions || []).some((p: any) => Number(p?.probability ?? 0) >= 85.0);
+    return hasBanker ? null : computeFixtureLeanSummary(selectedMatch);
+  }, [selectedMatch]);
+
   if (!drawerOpen || !selectedMatch) return null;
 
   const m = selectedMatch;
   const highProbPreds = (m.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 85.0);
   const top = (m.topPick && Number(m.topPick.probability) >= 85.0) ? m.topPick : highProbPreds[0];
+  const allLeans = leanSummary ? [leanSummary.topLean, ...leanSummary.alternatives] : [];
+  const activeProbPct = top ? (Number(top.probability) || 85.0) : (leanSummary?.topLean.probability || 0);
   const bMeta: any = m.beastMeta || {};
   const ens = bMeta.ensemble || {};
   const models = (ens.breakdown && ens.breakdown.length > 0) ? ens.breakdown : fetchedEnsemble;
@@ -327,17 +337,79 @@ export const MatchDrawer: React.FC = () => {
                 <span>{isAccaAdded ? 'In Acca' : 'Add to Acca'}</span>
               </button>
             </div>
-          ) : (
-            <div className="p-3 sm:p-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-muted)]">
-              <span className="font-bold text-[var(--text)] block">Protected Fixture · &ge; 85.0% Non-Guessing Gate</span>
-              No sportsbook market in this fixture cleared the 85.0% 6-pass consensus and player micro-metric threshold.
-            </div>
-          )}
+          ) : leanSummary ? (
+            <div className="p-3 sm:p-3.5 rounded-[var(--radius-sm)] border border-[#D6CCBA] bg-[#F2EDE4] space-y-2.5">
+              <div className="flex flex-col min-[420px]:flex-row min-[420px]:items-start justify-between gap-2.5">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-white border border-[#D6CCBA] text-[#475569]">
+                      {leanSummary.topLean.tierLabel}
+                    </span>
+                    <span className="text-[11px] font-num text-[#64748B]">
+                      Score lean: <strong className="text-[#0F172A]">{leanSummary.mostLikelyScore}</strong>
+                      {' '}(xG {leanSummary.expectedGoals.home}-{leanSummary.expectedGoals.away})
+                    </span>
+                  </div>
+                  <div className="font-bold text-sm text-[#0F172A] truncate">
+                    {leanSummary.topLean.selection} ({leanSummary.topLean.market})
+                  </div>
+                  <div className="text-xs font-num font-bold flex items-center gap-2 flex-wrap">
+                    <span className={leanSummary.topLean.tier === 'STRONG_LEAN' ? 'text-[#1D63FF]' : 'text-[#475569]'}>
+                      {leanSummary.topLean.probability}% True Estimate
+                    </span>
+                    <span className="text-[#64748B]">· Fair @{leanSummary.topLean.fairOdds.toFixed(2)}</span>
+                    <span className="text-[#64748B]">· Est. @{leanSummary.topLean.estimatedOdds.toFixed(2)}</span>
+                    {leanSummary.topLean.lowPay && (
+                      <span className="text-[#B45309] font-semibold">(Low Pay)</span>
+                    )}
+                  </div>
+                </div>
 
-          {top && (() => {
+                <button
+                  onClick={() => {
+                    const already = accumulatorLegs.some(
+                      l => l.matchId === m.id && l.selection === leanSummary.topLean.selection
+                    );
+                    if (!already) {
+                      addAccaLeg({
+                        id: `lean-${m.id}-${leanSummary.topLean.selection.replace(/\s+/g, '_')}`,
+                        matchId: m.id,
+                        fixture: `${m.home.name} vs ${m.away.name}`,
+                        league: m.league.name,
+                        selection: `${leanSummary.topLean.selection} (Lean)`,
+                        market: leanSummary.topLean.market,
+                        probability: leanSummary.topLean.probability,
+                        odds: leanSummary.topLean.estimatedOdds
+                      });
+                    }
+                  }}
+                  title="Optional: add this sub-85% lean to Acca Studio with extra risk"
+                  className={`min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-[var(--radius-sm)] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 border ${
+                    accumulatorLegs.some(l => l.matchId === m.id && l.selection.startsWith(leanSummary.topLean.selection))
+                      ? 'bg-white text-[#047857] border-[#A7F3D0]'
+                      : 'bg-white hover:bg-[#EBF2FF] text-[#1D63FF] border-[#BFDBFE]'
+                  }`}
+                >
+                  {accumulatorLegs.some(l => l.matchId === m.id && l.selection.startsWith(leanSummary.topLean.selection))
+                    ? <CheckCircle2 className="w-4 h-4" />
+                    : <PlusCircle className="w-4 h-4" />}
+                  <span>
+                    {accumulatorLegs.some(l => l.matchId === m.id && l.selection.startsWith(leanSummary.topLean.selection))
+                      ? 'In Acca'
+                      : 'Add Caution Lean'}
+                  </span>
+                </button>
+              </div>
+              <div className="text-[11px] leading-relaxed text-[#475569] pt-1.5 border-t border-[#D6CCBA]">
+                <strong className="text-[#0F172A]">Why below 85% Banker gate:</strong> {leanSummary.whyNot85}
+              </div>
+            </div>
+          ) : null}
+
+          {(top || leanSummary) && (() => {
             const parsedLive = parseFloat(liveBookieOdds);
             const hasLive = Number.isFinite(parsedLive) && parsedLive > 1.0;
-            const probPct = Number(top.probability) || 85.0;
+            const probPct = activeProbPct;
             const fairOdds = +(100 / Math.max(1, probPct)).toFixed(2);
             const liveEv = hasLive ? +(((probPct / 100) * parsedLive - 1) * 100).toFixed(1) : null;
             const liveImp = hasLive ? +((100 / parsedLive)).toFixed(1) : null;
@@ -399,7 +471,7 @@ export const MatchDrawer: React.FC = () => {
         {/* Drawer Tabs */}
         <div className="flex items-center gap-2 px-4 sm:px-5 py-2.5 border-b border-[var(--border)] overflow-x-auto no-scrollbar bg-[var(--surface)] shrink-0">
           {[
-            { id: 'predictions', label: `Verified Picks >= 85% (${highProbPreds.length})` },
+            { id: 'predictions', label: highProbPreds.length > 0 ? `Verified Picks >= 85% (${highProbPreds.length})` : `Best Leans < 85% (${allLeans.length})` },
             { id: 'ensemble', label: `${models.length || ens.totalModelsActive || 36}-Model Consensus` },
             { id: 'layer18', label: '6-Pass, Players & Physics' },
             { id: 'h2h', label: 'H2H & Form' },
@@ -683,32 +755,108 @@ export const MatchDrawer: React.FC = () => {
 
           {activeTab === 'predictions' && (
             <div className="space-y-3">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {[
-                  { id: 'ALL', label: `All (${highProbPreds.length})` },
-                  { id: 'CORE', label: '1X2, DC, Margins & Clean Sheet' },
-                  { id: 'GOALS_COMBOS', label: 'Totals (1.5+), Team Goals, BTTS & Combos' },
-                  { id: 'HALVES_TIMING', label: 'Halves, 1H DC, HT/FT & First 10m/15m' },
-                  { id: 'BOOKINGS_SCORERS', label: 'Shots, Bookings (Unders) & Scorers' },
-                  ...(cornerProj ? [{ id: 'CORNERS' as const, label: 'Corners (Match · 1H · Ranges)' }] : [])
-                ].map(sf => (
-                  <button
-                    key={sf.id}
-                    onClick={() => setMarketSubFilter(sf.id as any)}
-                    className={`chip px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                      marketSubFilter === sf.id ? 'active' : ''
-                    }`}
-                  >
-                    {sf.label}
-                  </button>
-                ))}
-              </div>
+              {highProbPreds.length > 0 && (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {[
+                    { id: 'ALL', label: `All (${highProbPreds.length})` },
+                    { id: 'CORE', label: '1X2, DC, Margins & Clean Sheet' },
+                    { id: 'GOALS_COMBOS', label: 'Totals (1.5+), Team Goals, BTTS & Combos' },
+                    { id: 'HALVES_TIMING', label: 'Halves, 1H DC, HT/FT & First 10m/15m' },
+                    { id: 'BOOKINGS_SCORERS', label: 'Shots, Bookings (Unders) & Scorers' },
+                    ...(cornerProj ? [{ id: 'CORNERS' as const, label: 'Corners (Match · 1H · Ranges)' }] : [])
+                  ].map(sf => (
+                    <button
+                      key={sf.id}
+                      onClick={() => setMarketSubFilter(sf.id as any)}
+                      className={`chip px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                        marketSubFilter === sf.id ? 'active' : ''
+                      }`}
+                    >
+                      {sf.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className="space-y-2">
                 {highProbPreds.length === 0 ? (
-                  <div className="p-6 text-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-sm text-[var(--text-muted)]">
-                    No approved sportsbook markets cleared the strict &ge; 85.0% 6-Pass &amp; 36-Model Verification Gate for this fixture.
-                  </div>
+                  leanSummary ? (
+                    <>
+                      <div className="p-3 rounded-[var(--radius-sm)] border border-[#D6CCBA] bg-[#F2EDE4] text-xs text-[#0F172A] leading-relaxed">
+                        <strong className="font-semibold">Sub-85% Leans (Watchlist Only):</strong>{' '}
+                        {leanSummary.whyNot85} Below are the strongest legal markets ranked by real team stats, Poisson goals, and syndicate consensus. They are kept separate from Verified 85%+ Bankers.
+                      </div>
+                      {allLeans.map((lean, idx) => {
+                        const isLeanAdded = accumulatorLegs.some(
+                          l => l.matchId === m.id && l.selection.startsWith(lean.selection)
+                        );
+                        return (
+                          <div
+                            key={`${lean.market}-${lean.selection}-${idx}`}
+                            className={`p-3 rounded-[var(--radius-sm)] border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ${
+                              idx === 0
+                                ? 'border-[#BFDBFE] bg-[#EBF2FF]/60'
+                                : 'border-[#E2E8F0] bg-[#F5F7FA]'
+                            }`}
+                          >
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-[11px] text-[#1D63FF] font-semibold">{lean.market}</span>
+                                <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white border border-[#D6CCBA] text-[#475569]">
+                                  {idx === 0 ? 'Top Lean' : lean.tierLabel}
+                                </span>
+                                {lean.lowPay && (
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309]">
+                                    Low Pay
+                                  </span>
+                                )}
+                              </div>
+                              <div className="font-bold text-sm text-[#0F172A]">{lean.selection}</div>
+                              <div className="text-[11px] text-[#475569]">{lean.reason}</div>
+                            </div>
+                            <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                              <div className="text-left sm:text-right font-num">
+                                <div className={`text-sm font-bold ${lean.tier === 'STRONG_LEAN' ? 'text-[#1D63FF]' : 'text-[#0F172A]'}`}>
+                                  {lean.probability.toFixed(1)}%
+                                </div>
+                                <div className="text-[11px] text-[#64748B] font-semibold">
+                                  Fair @{lean.fairOdds.toFixed(2)} · Est. @{lean.estimatedOdds.toFixed(2)}
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => {
+                                  if (!isLeanAdded) {
+                                    addAccaLeg({
+                                      id: `lean-${m.id}-${lean.selection.replace(/\s+/g, '_')}`,
+                                      matchId: m.id,
+                                      fixture: `${m.home.name} vs ${m.away.name}`,
+                                      league: m.league.name,
+                                      selection: `${lean.selection} (Lean)`,
+                                      market: lean.market,
+                                      probability: lean.probability,
+                                      odds: lean.estimatedOdds
+                                    });
+                                  }
+                                }}
+                                className={`min-h-[38px] px-2.5 py-1.5 rounded-[var(--radius-sm)] border text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
+                                  isLeanAdded
+                                    ? 'bg-white text-[#047857] border-[#A7F3D0]'
+                                    : 'bg-white hover:bg-[#F2EDE4] text-[#1D63FF] border-[#BFDBFE]'
+                                }`}
+                              >
+                                {isLeanAdded ? <CheckCircle2 className="w-3.5 h-3.5" /> : <PlusCircle className="w-3.5 h-3.5" />}
+                                <span>{isLeanAdded ? 'Added' : 'Add Lean'}</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </>
+                  ) : (
+                    <div className="p-6 text-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-sm text-[var(--text-muted)]">
+                      No prediction data is available for this fixture yet.
+                    </div>
+                  )
                 ) : (
                   highProbPreds
                     .filter(pred => {

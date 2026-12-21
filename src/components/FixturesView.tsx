@@ -13,6 +13,7 @@ import {
   ChevronsUp
 } from 'lucide-react';
 import { Fixture } from '../types.ts';
+import { computeFixtureLeanSummary } from '../utils/fixtureLean.ts';
 
 const TeamMiniLogo: React.FC<{ logo?: string; name: string }> = ({ logo, name }) => {
   const [failed, setFailed] = useState(false);
@@ -59,6 +60,7 @@ export const FixturesView: React.FC = () => {
 
   const [openLeagues, setOpenLeagues] = useState<Record<string, boolean>>({});
   const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'live' | 'finished'>('all');
+  const [tierFilter, setTierFilter] = useState<'all' | 'bankers' | 'leans'>('all');
   const [marketFilter, setMarketFilter] = useState<string>('all');
 
   const isLeagueOpen = (lid: string) => {
@@ -79,6 +81,7 @@ export const FixturesView: React.FC = () => {
     setBigOnly(false);
     setApprovedOnly(false);
     setStatusFilter('all');
+    setTierFilter('all');
     setMarketFilter('all');
     setSelectedDate('all');
   };
@@ -110,7 +113,11 @@ export const FixturesView: React.FC = () => {
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [fixtures]);
 
-  const { filteredGroups, statusCounts } = useMemo(() => {
+  const hasBankerPick = (m: Fixture) =>
+    (m.topPick && Number(m.topPick.probability) >= 85.0)
+    || (m.predictions || []).some((p: any) => Number(p?.probability ?? 0) >= 85.0);
+
+  const { filteredGroups, statusCounts, tierCounts } = useMemo(() => {
     const q = query.trim().toLowerCase();
     const sel = selectedLeague;
 
@@ -126,14 +133,26 @@ export const FixturesView: React.FC = () => {
       return dateMatch && bigMatch && appMatch && leagueMatch && queryMatch && marketMatch;
     });
 
-    const counts = { all: baseList.length, upcoming: 0, live: 0, finished: 0 };
+    const tCounts = { all: baseList.length, bankers: 0, leans: 0 };
     for (const m of baseList) {
+      if (hasBankerPick(m)) tCounts.bankers++;
+      else tCounts.leans++;
+    }
+
+    const tierList = baseList.filter(m => {
+      if (tierFilter === 'bankers') return hasBankerPick(m);
+      if (tierFilter === 'leans') return !hasBankerPick(m);
+      return true;
+    });
+
+    const counts = { all: tierList.length, upcoming: 0, live: 0, finished: 0 };
+    for (const m of tierList) {
       if (m.matchStatus === 'FINISHED') counts.finished++;
       else if (m.matchStatus === 'IN_PLAY') counts.live++;
       else counts.upcoming++;
     }
 
-    const list = baseList.filter(m => {
+    const list = tierList.filter(m => {
       if (statusFilter === 'finished') return m.matchStatus === 'FINISHED';
       if (statusFilter === 'live') return m.matchStatus === 'IN_PLAY';
       if (statusFilter === 'upcoming') return m.matchStatus !== 'FINISHED' && m.matchStatus !== 'IN_PLAY';
@@ -150,8 +169,8 @@ export const FixturesView: React.FC = () => {
       }
     });
 
-    return { filteredGroups: Array.from(groupsMap.values()), statusCounts: counts };
-  }, [fixtures, selectedDate, query, selectedLeague, bigOnly, approvedOnly, statusFilter, marketFilter]);
+    return { filteredGroups: Array.from(groupsMap.values()), statusCounts: counts, tierCounts: tCounts };
+  }, [fixtures, selectedDate, query, selectedLeague, bigOnly, approvedOnly, statusFilter, tierFilter, marketFilter]);
 
   const expandAllLeagues = () => {
     const next: Record<string, boolean> = {};
@@ -315,30 +334,58 @@ export const FixturesView: React.FC = () => {
             </div>
           </div>
 
-          {/* Match Status Filter Chips */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1 border-t border-[var(--border)]/60">
-            {[
-              { id: 'all', label: 'All', count: statusCounts.all },
-              { id: 'upcoming', label: 'Upcoming', count: statusCounts.upcoming },
-              { id: 'live', label: 'Live', count: statusCounts.live },
-              { id: 'finished', label: 'Finished', count: statusCounts.finished }
-            ].map(chip => {
-              const active = statusFilter === chip.id;
-              return (
-                <button
-                  key={chip.id}
-                  onClick={() => setStatusFilter(chip.id as any)}
-                  className={`chip shrink-0 min-h-[36px] sm:min-h-0 px-3 py-1.5 text-xs font-semibold cursor-pointer flex items-center gap-1.5 ${
-                    active ? 'active' : ''
-                  }`}
-                >
-                  <span>{chip.label}</span>
-                  <span className={`font-num text-[11px] ${active ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'}`}>
-                    {chip.count}
-                  </span>
-                </button>
-              );
-            })}
+          {/* Match Status & Prediction Tier Filter Chips */}
+          <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-[var(--border)]/60">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              {[
+                { id: 'all', label: 'All', count: statusCounts.all },
+                { id: 'upcoming', label: 'Upcoming', count: statusCounts.upcoming },
+                { id: 'live', label: 'Live', count: statusCounts.live },
+                { id: 'finished', label: 'Finished', count: statusCounts.finished }
+              ].map(chip => {
+                const active = statusFilter === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    onClick={() => setStatusFilter(chip.id as any)}
+                    className={`chip shrink-0 min-h-[36px] sm:min-h-0 px-3 py-1.5 text-xs font-semibold cursor-pointer flex items-center gap-1.5 ${
+                      active ? 'active' : ''
+                    }`}
+                  >
+                    <span>{chip.label}</span>
+                    <span className={`font-num text-[11px] ${active ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'}`}>
+                      {chip.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {[
+                { id: 'all', label: 'All Tiers', count: tierCounts.all },
+                { id: 'bankers', label: 'Bankers >= 85%', count: tierCounts.bankers },
+                { id: 'leans', label: 'Leans < 85%', count: tierCounts.leans }
+              ].map(tc => {
+                const active = tierFilter === tc.id;
+                return (
+                  <button
+                    key={tc.id}
+                    onClick={() => setTierFilter(tc.id as any)}
+                    className={`shrink-0 min-h-[34px] sm:min-h-0 px-2.5 py-1 rounded-[var(--radius-sm)] border text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-colors ${
+                      active
+                        ? tc.id === 'leans'
+                          ? 'bg-[#F2EDE4] border-[#D6CCBA] text-[#0F172A]'
+                          : 'bg-[#EBF2FF] border-[#BFDBFE] text-[#1D63FF]'
+                        : 'bg-white border-[#E2E8F0] text-[#475569] hover:bg-[#F5F7FA]'
+                    }`}
+                  >
+                    <span>{tc.label}</span>
+                    <span className="font-num text-[11px] opacity-80">{tc.count}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -350,7 +397,7 @@ export const FixturesView: React.FC = () => {
             Showing <strong className="text-[var(--text)]">{totalFilteredCount}</strong> fixtures across{' '}
             <strong className="text-[var(--text)]">{filteredGroups.length}</strong> competitions
           </span>
-          {(query || selectedLeague || bigOnly || approvedOnly || statusFilter !== 'all' || marketFilter !== 'all') && (
+          {(query || selectedLeague || bigOnly || approvedOnly || statusFilter !== 'all' || tierFilter !== 'all' || marketFilter !== 'all') && (
             <button onClick={resetAllFilters} className="text-[var(--primary)] hover:underline cursor-pointer font-semibold min-h-[36px] sm:min-h-0">
               Clear all filters
             </button>
@@ -596,11 +643,42 @@ export const FixturesView: React.FC = () => {
                                 )}
                               </button>
                             </div>
-                          ) : (
-                            <div className="px-2.5 py-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)]/60 text-xs text-[var(--text-muted)] shrink-0">
-                              Protected · No &ge; 85% edge
-                            </div>
-                          )}
+                          ) : (() => {
+                            const lean = computeFixtureLeanSummary(match).topLean;
+                            return (
+                              <div className="flex items-center justify-between md:justify-end gap-2.5 sm:gap-3 pt-2.5 sm:pt-0 border-t border-[var(--border)]/60 sm:border-t-0 shrink-0">
+                                <div className="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-[var(--radius-sm)] border border-[#D6CCBA] bg-[#F2EDE4] text-left sm:text-right min-w-0 flex-1 sm:flex-initial">
+                                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] truncate">
+                                    Best Lean · &lt;85%{lean.lowPay ? ' · Low Pay' : ''}
+                                  </div>
+                                  <div className="font-bold text-xs text-[#0F172A] truncate">
+                                    {lean.selection}
+                                  </div>
+                                </div>
+
+                                <div className="text-right shrink-0">
+                                  <div className={`text-sm font-bold font-num ${lean.tier === 'STRONG_LEAN' ? 'text-[#1D63FF]' : 'text-[#475569]'}`}>
+                                    {lean.probability.toFixed(1)}%
+                                  </div>
+                                  <div className="text-xs font-num text-[#64748B] font-semibold">
+                                    Fair @{lean.fairOdds.toFixed(2)}
+                                  </div>
+                                </div>
+
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedMatchId(match.id);
+                                    setDrawerOpen(true);
+                                  }}
+                                  title="Inspect full lean analysis & alternatives"
+                                  className="min-h-[38px] sm:min-h-0 px-2.5 py-2 rounded-[var(--radius-sm)] border border-[#D6CCBA] bg-white hover:bg-[#F2EDE4] text-xs font-semibold text-[#0F172A] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                                >
+                                  Leans
+                                </button>
+                              </div>
+                            );
+                          })()}
                         </div>
                       );
                     })}
