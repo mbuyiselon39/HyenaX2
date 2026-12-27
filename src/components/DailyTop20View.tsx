@@ -10,6 +10,7 @@ import {
 import { TopBankerPick } from '../types.ts';
 // @ts-ignore
 import { getMarketVersatilityScore, diversifyTopSelections } from '../marketRules.js';
+import { isFlatStatsMatch, isFtVerifiableMarket, getPlayableCandidatesAtGate } from '../utils/fixtureLean.ts';
 
 const TeamMiniLogo: React.FC<{ logo?: string; name: string }> = ({ logo, name }) => {
   const [failed, setFailed] = useState(false);
@@ -52,11 +53,12 @@ export const DailyTop20View: React.FC = () => {
   const [marketFilter, setMarketFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('versatile');
   const [minOdds, setMinOdds] = useState<number>(1.06);
+  const [probGate, setProbGate] = useState<number>(85.0);
   const [realStatsOnly, setRealStatsOnly] = useState<boolean>(true);
   const [showSettled, setShowSettled] = useState<boolean>(false);
 
   const marketOptions = [
-    { id: 'all', label: 'All High-Probability Markets (>= 85%)' },
+    { id: 'all', label: probGate >= 85 ? 'All High-Probability Markets (>= 85%)' : `All Playable Markets (>= ${probGate}%)` },
     { id: 'FT_VERIFIABLE', label: 'FT-Verifiable Only (No HT/Corners)' },
     { id: 'WINNERS_DC', label: '1X2 / Double Chance / DNB' },
     { id: 'HANDICAP_MARGINS', label: 'Winning Margins & Correct Score' },
@@ -91,12 +93,13 @@ export const DailyTop20View: React.FC = () => {
     const candidates: TopBankerPick[] = [];
 
     pool.forEach(m => {
-      const isFlatStats = Math.abs(Number(m.home?.xgFor || 0) - Number(m.away?.xgFor || 0)) < 0.001;
+      const isFlatStats = isFlatStatsMatch(m);
       if (realStatsOnly && isFlatStats) return;
-      const rawMarkets: any[] = Array.isArray(m.predictions) && m.predictions.length ? m.predictions : (m.topPick ? [m.topPick] : []);
-      // Enforce strict High-Probability-Only rule (>= 85.0%) plus user's minimum payable odds filter
+      const rawMarkets: any[] = probGate < 85
+        ? getPlayableCandidatesAtGate(m, probGate, minOdds)
+        : (Array.isArray(m.predictions) && m.predictions.length ? m.predictions : (m.topPick ? [m.topPick] : []));
       let eligible = rawMarkets.filter(p => {
-        if (Number(p?.probability ?? 0) < 85.0) return false;
+        if (Number(p?.probability ?? 0) < probGate) return false;
         if (minOdds > 0 && extractOdds(p?.odds) < minOdds) return false;
         return true;
       });
@@ -192,10 +195,10 @@ export const DailyTop20View: React.FC = () => {
         modelAgreement,
         modelsActive: ens.totalModelsActive || 36,
         trustScore: beast.trustScore || 92,
-        safetyTier: prob >= 88 ? 'ULTRA_BANKER' : 'VETTED_BANKER',
-        safetyBadge: prob >= 88 ? 'Ultra Banker Lock' : 'Vetted High-Prob',
-        badgeBg: prob >= 88 ? 'badge-primary' : 'badge-paid',
-        whySafe: `${m.home.name} vs ${m.away.name}: ${ens.totalModelsActive || 36}-Model Consensus at ${modelAgreement}% (6-Pass Audited) with ${best.market} (${best.selection}).`,
+        safetyTier: prob >= 88 ? 'ULTRA_BANKER' : prob >= 85 ? 'VETTED_BANKER' : 'PLAYABLE_LEAN',
+        safetyBadge: prob >= 88 ? 'Ultra Banker Lock' : prob >= 85 ? 'Vetted High-Prob' : '78%+ Playable',
+        badgeBg: prob >= 88 ? 'badge-primary' : prob >= 85 ? 'badge-paid' : 'bg-[#F2EDE4] text-[#0F172A] border border-[#D6CCBA]',
+        whySafe: `${m.home.name} vs ${m.away.name}: ${prob >= 85 ? `${ens.totalModelsActive || 36}-Model Consensus at ${modelAgreement}% (6-Pass Audited)` : `Calibrated ${prob.toFixed(1)}% playable lean (better odds, higher variance than 85%+ Bankers)`} with ${best.market} (${best.selection}).`,
         isFinished: m.matchStatus === 'FINISHED',
         finalScore: m.finalScore,
         settledResult: best.result || 'PENDING',
@@ -236,7 +239,7 @@ export const DailyTop20View: React.FC = () => {
       rank: idx + 1,
       rankLabel: idx === 0 ? '#1 Top Surest Win' : idx === 1 ? '#2 Prime Lock' : idx === 2 ? '#3 Prime Lock' : `#${idx + 1} High-Prob Lock`
     }));
-  }, [fixtures, selectedDate, marketFilter, sortBy, query, minOdds, realStatsOnly]);
+  }, [fixtures, selectedDate, marketFilter, sortBy, query, minOdds, realStatsOnly, probGate]);
 
   const activePicks = useMemo(() => filteredPicks.filter(p => !p.isFinished), [filteredPicks]);
   const settledPicks = useMemo(() => filteredPicks.filter(p => p.isFinished), [filteredPicks]);
@@ -409,6 +412,16 @@ export const DailyTop20View: React.FC = () => {
           </select>
 
           <select
+            value={probGate}
+            onChange={(e) => setProbGate(Number(e.target.value))}
+            className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
+            aria-label="Filter by probability gate"
+          >
+            <option value={85}>Gate: 85%+ Strict</option>
+            <option value={78}>Gate: 78%+ Playable</option>
+          </select>
+
+          <select
             value={minOdds}
             onChange={(e) => setMinOdds(Number(e.target.value))}
             className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
@@ -417,7 +430,8 @@ export const DailyTop20View: React.FC = () => {
             <option value={1.06}>Min Odds: 1.06+ (Skip Dead)</option>
             <option value={1.08}>Min Odds: 1.08+ (Payable)</option>
             <option value={1.10}>Min Odds: 1.10+ (Higher Pay)</option>
-            <option value={0}>All Odds (Incl. 1.01–1.05)</option>
+            <option value={1.15}>Min Odds: 1.15+ (Strong Pay)</option>
+            <option value={0}>All Odds (Incl. 1.01-1.05)</option>
           </select>
 
           <select
@@ -545,7 +559,14 @@ export const DailyTop20View: React.FC = () => {
                           {pick.probability.toFixed(1)}%
                         </span>
                         <div className="flex items-center gap-1 mt-0.5 flex-wrap justify-end">
-                          <span className="badge badge-paid">{pick.safetyBadge}</span>
+                          <span className={pick.probability >= 85 ? 'badge badge-paid' : 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#F2EDE4] text-[#0F172A] border border-[#D6CCBA]'}>
+                            {pick.safetyBadge}
+                          </span>
+                          {!isFtVerifiableMarket(pick.market, pick.selection) && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F5F7FA] text-[#475569] border border-[#D8DFE8]" title="Half-time, corner, shot, or card market - settle manually from match stats">
+                              HT / Corner
+                            </span>
+                          )}
                           {Math.abs(Number(pick.home?.xgFor || 0) - Number(pick.away?.xgFor || 0)) < 0.001 && (
                             <span className="badge badge-due" title="Teams share league-average goal defaults due to limited club-level stats">
                               Limited stats

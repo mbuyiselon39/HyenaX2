@@ -55,6 +55,7 @@ export const Header: React.FC = () => {
   }, [searchOpen]);
 
   const primaryItems: NavItem[] = useMemo(() => [
+    { id: 'daily-10', label: 'Daily 10' },
     { id: 'daily-top15', label: 'Top 20 Bankers' },
     { id: 'fixtures', label: 'Fixtures' },
     { id: 'beastboard', label: 'Beast Board' },

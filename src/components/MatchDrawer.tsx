@@ -183,11 +183,16 @@ export const MatchDrawer: React.FC = () => {
   const topOdds = top ? (typeof top.odds === 'object' ? Number(top.odds.betway || top.odds.hollywoodbets || top.odds.easybet || 1.35) : Number(top.odds || 1.35)) : 1.35;
   const isAccaAdded = !!(top && accumulatorLegs.some(l => l.matchId === m.id && l.selection === top.selection));
 
-  const fetchAiReport = async () => {
-    if (aiReport || aiLoading) return;
+  const fetchAiReport = async (force = false) => {
+    if ((!force && aiReport) || aiLoading) return;
     setAiLoading(true);
     setAiError('');
+    if (force) {
+      setAiReport('');
+      setAiSources([]);
+    }
     try {
+      const isFlat = Math.abs(Number(m.home?.xgFor || 0) - Number(m.away?.xgFor || 0)) < 0.001;
       const res = await fetchJsonSafe<any>('/api/ai/analyze-match', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -195,9 +200,12 @@ export const MatchDrawer: React.FC = () => {
           home: m.home.name,
           away: m.away.name,
           league: m.league.name,
-          probability: top?.probability || 85,
-          market: top?.market || 'Double Chance',
-          odds: topOdds,
+          probability: activeProbPct || top?.probability || 80,
+          market: top?.market || leanSummary?.topLean.market || 'Double Chance',
+          selection: top?.selection || leanSummary?.topLean.selection || '',
+          odds: top ? topOdds : (leanSummary?.topLean.estimatedOdds || 1.25),
+          deepResearch: true,
+          isLimitedStats: isFlat,
           layer18: layer18Payload
         })
       });
@@ -462,8 +470,20 @@ export const MatchDrawer: React.FC = () => {
           })()}
 
           {Math.abs(Number(m.home?.xgFor || 0) - Number(m.away?.xgFor || 0)) < 0.001 && (
-            <div className="px-3 py-2 rounded-[var(--radius-sm)] border border-[#D6CCBA] bg-[#F2EDE4] text-xs text-[#0F172A] leading-relaxed">
-              <strong className="font-semibold text-[#92400E]">Limited club-level data:</strong> This competition currently lacks separate attacking/defensive xG per club, so model probabilities carry wider uncertainty and extra blowout risk. No prediction is guaranteed.
+            <div className="px-3 py-2.5 rounded-[var(--radius-sm)] border border-[#D6CCBA] bg-[#F2EDE4] text-xs text-[#0F172A] leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span>
+                <strong className="font-semibold text-[#92400E]">Limited club-level data:</strong> This league shares flat league-average xG defaults locally. Run live web research before staking.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('ai');
+                  fetchAiReport(true);
+                }}
+                className="px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-[#1D63FF] hover:bg-[#154ED6] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Deep Research
+              </button>
             </div>
           )}
         </div>
@@ -978,22 +998,30 @@ export const MatchDrawer: React.FC = () => {
 
           {activeTab === 'ai' && (
             <div className="p-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-xs space-y-3 leading-relaxed">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-[var(--primary)] font-bold text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[#1D63FF] font-bold text-sm">
                   <Bot className="w-4 h-4" />
-                  <span>Quantitative Scouting Report</span>
+                  <span>Deep Research (Google · SofaScore · Flashscore)</span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => fetchAiReport(true)}
+                  disabled={aiLoading}
+                  className="btn-secondary text-[11px] py-1 px-2.5 disabled:opacity-50"
+                >
+                  {aiLoading ? 'Searching...' : 'Refresh Research'}
+                </button>
               </div>
 
               {aiLoading ? (
                 <div className="py-8 text-center text-sm text-[var(--text-muted)]">
-                  Synthesizing Dixon-Coles goal matrices and tactical telemetry...
+                  Running live Google Search across SofaScore, Flashscore, FBref, WhoScored, Transfermarkt &amp; ESPN...
                 </div>
               ) : aiError ? (
                 <div className="p-3 rounded-[var(--radius-sm)] border border-[var(--danger)] text-sm text-[var(--danger)] space-y-2">
                   <div>{aiError}</div>
-                  <button onClick={fetchAiReport} className="btn-secondary">
-                    Retry Report
+                  <button onClick={() => fetchAiReport(true)} className="btn-secondary">
+                    Retry Deep Research
                   </button>
                 </div>
               ) : (
@@ -1002,19 +1030,28 @@ export const MatchDrawer: React.FC = () => {
                     {aiReport}
                   </div>
                   {aiSources.length > 0 && (
-                    <div className="pt-2 border-t border-[var(--border)] flex flex-wrap gap-2">
-                      {aiSources.slice(0, 4).map((s, i) => (
-                        <a
-                          key={i}
-                          href={s.uri}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="badge badge-primary hover:underline"
-                        >
-                          <ExternalLink className="w-3 h-3" />
-                          <span className="truncate max-w-[180px]">{s.title}</span>
-                        </a>
-                      ))}
+                    <div className="pt-2.5 border-t border-[var(--border)] space-y-1.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                        Cited Web Sources ({aiSources.length})
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {aiSources.slice(0, 8).map((s, i) => {
+                          let host = '';
+                          try { host = new URL(s.uri).hostname.replace(/^www\./, ''); } catch {}
+                          return (
+                            <a
+                              key={i}
+                              href={s.uri}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="badge badge-primary hover:underline"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span className="truncate max-w-[200px]">{host || s.title}</span>
+                            </a>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
                 </div>

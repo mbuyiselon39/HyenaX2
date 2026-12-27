@@ -9,6 +9,7 @@ import { ToastContainer } from './components/ToastContainer.tsx';
 import { MobileBottomNav } from './components/MobileBottomNav.tsx';
 
 // Lazy-load secondary views & heavy overlays so initial mobile bundle stays lean
+const DailyConvictionView = lazy(() => import('./components/DailyConvictionView.tsx').then(m => ({ default: m.DailyConvictionView })));
 const FixturesView = lazy(() => import('./components/FixturesView.tsx').then(m => ({ default: m.FixturesView })));
 const BeastBoardView = lazy(() => import('./components/BeastBoardView.tsx').then(m => ({ default: m.BeastBoardView })));
 const AccaStudioView = lazy(() => import('./components/AccaStudioView.tsx').then(m => ({ default: m.AccaStudioView })));
@@ -128,6 +129,7 @@ export const AppContent: React.FC = () => {
       <main className="flex-1 w-full max-w-[1280px] mx-auto px-[max(0.75rem,env(safe-area-inset-left))] sm:px-6 py-4 sm:py-6 pb-8 sm:pb-12 main-safe-x">
         <Suspense fallback={<ViewFallback />}>
           {activeView === 'daily-top15' && <DailyTop20View />}
+          {activeView === 'daily-10' && <DailyConvictionView />}
           {activeView === 'fixtures' && <FixturesView />}
           {activeView === 'beastboard' && <BeastBoardView />}
           {activeView === 'accumulator' && <AccaStudioView />}

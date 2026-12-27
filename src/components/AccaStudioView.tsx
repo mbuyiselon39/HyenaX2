@@ -9,8 +9,10 @@ import {
   Layers,
   Calculator,
   Share2,
-  Check
+  Check,
+  BookmarkPlus
 } from 'lucide-react';
+import { PersonalBetLog, BetLogEntry, loadBetLog, saveBetLog } from './PersonalBetLog.tsx';
 
 export const AccaStudioView: React.FC = () => {
   const {
@@ -23,9 +25,18 @@ export const AccaStudioView: React.FC = () => {
 
   const [stakeZAR, setStakeZAR] = useState<number>(100);
   const [liveAccaOdds, setLiveAccaOdds] = useState<string>('');
+  const [logBookmaker, setLogBookmaker] = useState<string>('Hollywoodbets');
+  const [betLogEntries, setBetLogEntries] = useState<BetLogEntry[]>(() => loadBetLog());
   const [activePreset, setActivePreset] = useState<'full' | 'best3' | 'best5'>('full');
   const [optimizedResult, setOptimizedResult] = useState<any>(null);
   const [copiedSlip, setCopiedSlip] = useState<boolean>(false);
+
+  const handleUpdateBetLog = (next: BetLogEntry[]) => {
+    setBetLogEntries(next);
+    saveBetLog(next);
+  };
+
+  const hasSub85Legs = accumulatorLegs.some(l => Number(l.probability ?? 0) < 85.0);
 
   useEffect(() => {
     setOptimizedResult(null);
@@ -164,7 +175,7 @@ export const AccaStudioView: React.FC = () => {
               Accumulator Studio &amp; Optimizer
             </h1>
             <p className="text-[13.5px] sm:text-[15px] text-[var(--text-muted)] max-w-2xl">
-              Calculates calibrated compound survival probabilities across your high-probability selections (&ge; 85.0% threshold) and isolates the weakest link before staking.
+              Calculates calibrated compound survival probabilities across your selections, isolates the weakest link before staking, and lets you log real wins and losses below.
             </p>
           </div>
 
@@ -218,6 +229,15 @@ export const AccaStudioView: React.FC = () => {
                 ))}
               </div>
             </div>
+
+            {hasSub85Legs && (
+              <div className="p-3 rounded-[var(--radius-sm)] border border-[#D6CCBA] bg-[#F2EDE4] flex items-start gap-2.5 text-xs text-[#0F172A]">
+                <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                <div>
+                  <strong className="font-semibold">Heads up - contains sub-85% Lean/78%+ legs:</strong> Lower-probability picks pay better odds individually, but multiply your failure risk faster inside multi-leg accumulators. Consider playing them as singles or small doubles.
+                </div>
+              </div>
+            )}
 
             <div className="space-y-3">
               {legs.map((leg, index) => {
@@ -454,6 +474,59 @@ export const AccaStudioView: React.FC = () => {
                 </div>
               </div>
 
+              {/* Bookmaker + Log Slip to Personal Win/Loss Log */}
+              <div className="pt-2 border-t border-[var(--border)] space-y-2">
+                <div className="flex items-center gap-2">
+                  <select
+                    value={logBookmaker}
+                    onChange={(e) => setLogBookmaker(e.target.value)}
+                    aria-label="Bookmaker for logged slip"
+                    className="fieldbook-input py-1.5 text-xs font-semibold flex-1"
+                  >
+                    <option>Hollywoodbets</option>
+                    <option>Betway</option>
+                    <option>EasyBet</option>
+                    <option>Other</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const sourceLegs: any[] = (optimizedResult && Array.isArray(optimizedResult.legs) && optimizedResult.legs.length > 0)
+                        ? optimizedResult.legs
+                        : legs;
+                      if (!sourceLegs.length) return;
+                      const parsedLive = parseFloat(liveAccaOdds);
+                      const effOdds = (Number.isFinite(parsedLive) && parsedLive > 1.0) ? parsedLive : compoundOdds;
+                      const entry: BetLogEntry = {
+                        id: `slip-${Date.now()}`,
+                        createdAt: new Date().toISOString(),
+                        bookmaker: logBookmaker,
+                        stakeZAR,
+                        combinedOdds: +effOdds.toFixed(2),
+                        status: 'PENDING',
+                        legs: sourceLegs.map((l: any, i: number) => ({
+                          id: `leg-${Date.now()}-${i}`,
+                          matchId: l.matchId,
+                          fixture: l.fixture || l.match || 'Match',
+                          league: l.league,
+                          market: l.market || 'Market',
+                          selection: l.selection || 'Pick',
+                          odds: Number(l.odds || 1.25),
+                          probability: Number(l.calibratedProbability ?? l.probability ?? 0),
+                          result: 'PENDING'
+                        }))
+                      };
+                      handleUpdateBetLog([entry, ...betLogEntries]);
+                      addToast('Slip Logged', `Saved ${sourceLegs.length}-leg ticket (R${stakeZAR} @ ${effOdds.toFixed(2)}) to your Bet Log.`, 'success');
+                    }}
+                    className="btn-secondary text-xs py-2 px-3 shrink-0 border-[#BFDBFE] text-[#1D63FF] bg-[#EBF2FF] hover:bg-[#DBEAFE]"
+                  >
+                    <BookmarkPlus className="w-4 h-4" />
+                    <span>Log Slip</span>
+                  </button>
+                </div>
+              </div>
+
               {/* WhatsApp Copy / Share Slip */}
               <button
                 onClick={handleCopyWhatsAppSlip}
@@ -472,6 +545,9 @@ export const AccaStudioView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Always-accessible Personal Win/Loss Bet Log */}
+      <PersonalBetLog entries={betLogEntries} onChange={handleUpdateBetLog} />
     </div>
   );
 };

@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Zap
 } from 'lucide-react';
+import { isFlatStatsMatch, isFtVerifiableMarket, getPlayableCandidatesAtGate } from '../utils/fixtureLean.ts';
 
 const TeamMiniLogo: React.FC<{ logo?: string; name: string }> = ({ logo, name }) => {
   const [failed, setFailed] = useState(false);
@@ -40,22 +41,28 @@ export const BeastBoardView: React.FC = () => {
   const [filterType, setFilterType] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('beastScore');
   const [minOdds, setMinOdds] = useState<number>(1.06);
+  const [probGate, setProbGate] = useState<number>(85.0);
   const [realStatsOnly, setRealStatsOnly] = useState<boolean>(true);
   const [showSettled, setShowSettled] = useState<boolean>(false);
 
   const candidates = useMemo(() => {
     const readOdds = (o: any) => (o ? (typeof o === 'object' ? Number(o.betway || o.hollywoodbets || o.easybet || 1.01) : Number(o)) : 1.01);
     return fixtures.map(f => {
-      if (realStatsOnly && Math.abs(Number(f.home?.xgFor || 0) - Number(f.away?.xgFor || 0)) < 0.001) return null;
-      const highProbList = (f.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 85.0);
-      const oddsPool = minOdds > 0 ? highProbList.filter((p: any) => readOdds(p.odds) >= minOdds) : highProbList;
-      const top = (f.topPick && Number(f.topPick.probability) >= 85.0 && (minOdds <= 0 || readOdds(f.topPick.odds) >= minOdds))
-        ? f.topPick
-        : oddsPool[0];
+      const flatStats = isFlatStatsMatch(f);
+      if (realStatsOnly && flatStats) return null;
+      const top = probGate < 85
+        ? getPlayableCandidatesAtGate(f, probGate, minOdds)[0]
+        : (() => {
+            const highProbList = (f.predictions || []).filter((p: any) => Number(p?.probability ?? 0) >= 85.0);
+            const oddsPool = minOdds > 0 ? highProbList.filter((p: any) => readOdds(p.odds) >= minOdds) : highProbList;
+            return (f.topPick && Number(f.topPick.probability) >= 85.0 && (minOdds <= 0 || readOdds(f.topPick.odds) >= minOdds))
+              ? f.topPick
+              : oddsPool[0];
+          })();
       if (!top) return null;
 
-      const pRaw = Number(top.probability) || 85.0;
-      if (pRaw < 85.0) return null;
+      const pRaw = Number(top.probability) || probGate;
+      if (pRaw < probGate) return null;
       const bMeta: any = f.beastMeta || {};
       const isMatchTopPick = Boolean(
         f.topPick &&
@@ -64,8 +71,8 @@ export const BeastBoardView: React.FC = () => {
       );
       const odds = readOdds(top.odds);
       const calProb = isMatchTopPick
-        ? Math.max(85.0, Number(bMeta.calibratedProbability || pRaw))
-        : Math.max(85.0, pRaw);
+        ? Math.max(probGate, Number(bMeta.calibratedProbability || pRaw))
+        : Math.max(probGate, pRaw);
       const fairOdds = +(100 / calProb).toFixed(2);
       const evPct = +(((calProb / 100) * odds - 1) * 100).toFixed(1);
       const trustScore = (isMatchTopPick && bMeta.trustScore)
@@ -95,12 +102,14 @@ export const BeastBoardView: React.FC = () => {
         beastScore,
         isFinished: f.matchStatus === 'FINISHED',
         finalScore: f.finalScore,
+        isFlatStats: flatStats,
+        isFtVerifiable: isFtVerifiableMarket(top.market, top.selection),
         settledResult: String((top as any).result || 'PENDING').toUpperCase(),
         rationale: f.rationale || `Dixon-Coles bivariate goal distribution projects a ${calProb}% true win probability.`,
         mindChanger: `A key striker scratch, heavy lineup rotation, or drift beyond ${(fairOdds * 1.02).toFixed(2)} triggers model recalibration.`
       };
     }).filter(Boolean) as any[];
-  }, [fixtures, minOdds, realStatsOnly]);
+  }, [fixtures, minOdds, realStatsOnly, probGate]);
 
   const { activePicks, settledPicks } = useMemo(() => {
     let list = [...candidates];
@@ -162,6 +171,16 @@ export const BeastBoardView: React.FC = () => {
           </select>
 
           <select
+            value={probGate}
+            onChange={(e) => setProbGate(Number(e.target.value))}
+            className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
+            aria-label="Filter by probability gate"
+          >
+            <option value={85}>Gate: 85%+ Strict</option>
+            <option value={78}>Gate: 78%+ Playable</option>
+          </select>
+
+          <select
             value={minOdds}
             onChange={(e) => setMinOdds(Number(e.target.value))}
             className="fieldbook-input w-full sm:w-auto min-w-0 text-xs font-semibold"
@@ -170,6 +189,7 @@ export const BeastBoardView: React.FC = () => {
             <option value={1.06}>Min Odds: 1.06+</option>
             <option value={1.08}>Min Odds: 1.08+</option>
             <option value={1.10}>Min Odds: 1.10+</option>
+            <option value={1.15}>Min Odds: 1.15+</option>
             <option value={0}>All Odds</option>
           </select>
 
@@ -283,8 +303,23 @@ export const BeastBoardView: React.FC = () => {
                           vs {pick.away.name}
                         </span>
                       </div>
-                      <div className="text-xs text-[var(--text-muted)] font-num pt-0.5">
-                        {pick.matchDate ? `${pick.matchDate} · ` : ''}{pick.kickoff}
+                      <div className="text-xs text-[var(--text-muted)] font-num pt-0.5 flex items-center gap-1.5 flex-wrap">
+                        <span>{pick.matchDate ? `${pick.matchDate} · ` : ''}{pick.kickoff}</span>
+                        {pick.calibratedProb < 85 && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#F2EDE4] text-[#0F172A] border border-[#D6CCBA]">
+                            78%+ Playable
+                          </span>
+                        )}
+                        {pick.isFlatStats && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
+                            Limited stats
+                          </span>
+                        )}
+                        {!pick.isFtVerifiable && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F5F7FA] text-[#475569] border border-[#D8DFE8]">
+                            HT / Corner
+                          </span>
+                        )}
                       </div>
                     </div>
 

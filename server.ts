@@ -1402,45 +1402,56 @@ app.post('/api/ai/analyze-match', async (req: Request, res: Response) => {
 
   try {
     const ai = createGeminiClient(apiKey);
+    const isDeepResearch = Boolean(b.deepResearch);
+    const isLimitedStats = Boolean(b.isLimitedStats);
     const prompt = `
-Match: ${home} vs ${away} (${league})
-Predicted Market: ${market}
-Platform Consensus Probability: ${prob}% (Fair Odds: ${(100 / Math.max(1, Number(prob))).toFixed(2)}, Retail Odds: ${odds})
-Layer 18 Strategic Rotation Penalty: Home = ${((layer18.homePenalty || 0) * 100).toFixed(1)}%, Away = ${((layer18.awayPenalty || 0) * 100).toFixed(1)}%
-Layer 18 Tactical Tag: ${layer18.tacticalTag || 'None'}
-Disqualification Status: ${layer18.isDisqualified ? 'DISQUALIFIED (Rotation Risk)' : 'APPROVED FOR BANKER SELECTION'}
+Conduct ${isDeepResearch ? 'DEEP LIVE WEB RESEARCH' : 'quantitative scouting analysis'} using Google Search for this football match.
+Specifically check reputable football data sources including SofaScore, Flashscore, FBref, WhoScored, Transfermarkt, ESPN, and recent team news articles.
 
-Provide an elite, professional quantitative scouting breakdown:
-1. Tactical Asymmetry, Granular Player Metrics & Congestion Impact
-2. Expected Goals (xG), Dixon-Coles Distribution & 6-Pass Risk Verification
-3. Sharp Market Microstructure & Fundamental/Technical Integrity
-4. Final Beast Mode Verdict (Include risk disclaimer & confidence rating)
-Keep the tone sharp, quantitative, and concise without fluff.
+Match: ${home} vs ${away} (${league})
+Proposed Market: ${market} ${b.selection ? `(${b.selection})` : ''}
+Model Probability: ${prob}% (Fair Odds: ${(100 / Math.max(1, Number(prob))).toFixed(2)}, Est. Retail Odds: ${odds})
+Data Quality Flag: ${isLimitedStats ? 'WARNING - This league currently has flat/limited club-level xG stats locally; live web research is critical!' : 'Club-level stats present locally.'}
+Layer 18 Rotation Penalty: Home = ${((layer18.homePenalty || 0) * 100).toFixed(1)}%, Away = ${((layer18.awayPenalty || 0) * 100).toFixed(1)}%
+Layer 18 Tactical Tag: ${layer18.tacticalTag || 'None'}
+
+Return a sharp, structured report with these exact sections:
+1. **LIVE RESEARCH SNAPSHOT** (Real recent 5-match form, goals scored/conceded, home/away splits, and league position from SofaScore / Flashscore / ESPN / FBref)
+2. **INJURIES, SUSPENSIONS & LINEUP RISKS** (Key missing players, rotation threats, manager quotes - clearly state if unconfirmed)
+3. **xG, TACTICS & HEAD-TO-HEAD** (Real attacking/defensive xG trends if available online, H2H score patterns, style clash, weather/pitch)
+4. **LIVE ODDS & VALUE CHECK** (Compare typical bookmaker price vs Fair Odds ${(100 / Math.max(1, Number(prob))).toFixed(2)}; flag if dead/low-paying like under 1.08)
+5. **FINAL VERDICT** (State clearly one of: BACKABLE, CAUTION, or SKIP - explain the main risk that could break this pick in 1-2 sentences, and whether probability should be adjusted UP, HOLD, or DOWN)
+
+Be strictly honest: never fabricate stats you did not find via Google Search. If data for a club/league is scarce, say so clearly.
     `.trim();
 
     const aiResponse = await ai.models.generateContent({
       model: 'gemini-4-hydrogen',
       contents: prompt,
       config: {
-        systemInstruction: 'You are the HyenaX Senior Quantitative Sports Analyst. Verify current form, domestic standings, cross-league coefficients, granular player telemetry, and real market odds across all 27 global data sources (including 5DollarFootballAPI and OpenLigaDB openligadb.de) via Google Search before issuing a verdict. Restrict recommendations strictly to high-probability (>= 85.0%) selections passed through 36-Model consensus, 6-pass verification, and granular player micro-metrics from the 35 Approved Sportsbook Markets (NEVER recommend low or medium probability markets; in Senegal Ligue 1, Angola Girabola, Cameroon Elite One, and Ghana Premier League ONLY recommend Outright Winner [1 or 2] and Double Chance [1X or X2]; no individual team corner Overs/Unders, no 2nd-half corners—only full-match and 1st-half corners on supported leagues, and NEVER corners in Scottish Premiership, English League One, English League Two, Women’s FA Cup – England, Barclays WSL, Liga F, LigaPro Ecuador, Botola Pro, Germany 3. Liga, Hungary OTP Bank Liga, Indian Super League, Liga Portugal 2, or Trendyol 1. Lig; no low-probability Team Over 0.5 goals; match goal overs >= 1.5+; Bookings Unders Only). Keep reports concise, mathematically rigorous, and free of fluff.',
+        systemInstruction: 'You are the HyenaX Senior Quantitative Football Researcher. Always use Google Search to cross-check live form, standings, injuries, suspensions, confirmed/projected lineups, xG, H2H, and odds across SofaScore, Flashscore, FBref, WhoScored, Transfermarkt, and ESPN before answering. Be 100% honest about missing data, never invent stats, and flag low-paying dead odds (like Under 4.5 at ~1.02) or risky blowout spots clearly. Respect Winner & Double-Chance-Only leagues (Senegal Ligue 1, Angola Girabola, Cameroon Elite One, Ghana Premier League).',
         tools: [{ googleSearch: {} }]
       }
     });
 
     const groundingChunks = (aiResponse.candidates?.[0] as any)?.groundingMetadata?.groundingChunks || [];
+    const seen = new Set<string>();
     const searchSources: any[] = [];
     groundingChunks.forEach((chunk: any) => {
-      if (chunk.web && chunk.web.uri && /^https?:\/\//i.test(chunk.web.uri)) {
+      const uri = chunk?.web?.uri;
+      if (uri && /^https?:\/\//i.test(uri) && !seen.has(uri)) {
+        seen.add(uri);
         searchSources.push({
-          title: chunk.web.title || chunk.web.uri,
-          uri: chunk.web.uri
+          title: chunk.web.title || uri,
+          uri
         });
       }
     });
 
     return res.json({
       status: 'success',
-      source: 'gemini-4-hydrogen',
+      source: 'gemini-4-hydrogen-google-search',
+      deepResearch: isDeepResearch,
       match: `${home} vs ${away}`,
       analysis: aiResponse.text || '',
       sources: searchSources

@@ -13,7 +13,7 @@ import {
   ChevronsUp
 } from 'lucide-react';
 import { Fixture } from '../types.ts';
-import { computeFixtureLeanSummary } from '../utils/fixtureLean.ts';
+import { computeFixtureLeanSummary, isFlatStatsMatch, isFtVerifiableMarket } from '../utils/fixtureLean.ts';
 
 const TeamMiniLogo: React.FC<{ logo?: string; name: string }> = ({ logo, name }) => {
   const [failed, setFailed] = useState(false);
@@ -62,6 +62,7 @@ export const FixturesView: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'live' | 'finished'>('all');
   const [tierFilter, setTierFilter] = useState<'all' | 'bankers' | 'leans'>('all');
   const [marketFilter, setMarketFilter] = useState<string>('all');
+  const [realStatsOnly, setRealStatsOnly] = useState<boolean>(false);
 
   const isLeagueOpen = (lid: string) => {
     if (query.trim().length > 0 && openLeagues[lid] === undefined) return true;
@@ -83,6 +84,7 @@ export const FixturesView: React.FC = () => {
     setStatusFilter('all');
     setTierFilter('all');
     setMarketFilter('all');
+    setRealStatsOnly(false);
     setSelectedDate('all');
   };
 
@@ -129,8 +131,9 @@ export const FixturesView: React.FC = () => {
       const leagueMatch = !sel || m.league.id === sel;
       const queryMatch = !q || m.home.name.toLowerCase().includes(q) || m.away.name.toLowerCase().includes(q) || m.league.name.toLowerCase().includes(q);
       const marketMatch = marketFilter === 'all' || (m.predictions || []).some((p: any) => Number(p?.probability ?? 0) >= 85.0 && matchesMarketFilter(p, marketFilter));
+      const realMatch = !realStatsOnly || !isFlatStatsMatch(m);
 
-      return dateMatch && bigMatch && appMatch && leagueMatch && queryMatch && marketMatch;
+      return dateMatch && bigMatch && appMatch && leagueMatch && queryMatch && marketMatch && realMatch;
     });
 
     const tCounts = { all: baseList.length, bankers: 0, leans: 0 };
@@ -170,7 +173,7 @@ export const FixturesView: React.FC = () => {
     });
 
     return { filteredGroups: Array.from(groupsMap.values()), statusCounts: counts, tierCounts: tCounts };
-  }, [fixtures, selectedDate, query, selectedLeague, bigOnly, approvedOnly, statusFilter, tierFilter, marketFilter]);
+  }, [fixtures, selectedDate, query, selectedLeague, bigOnly, approvedOnly, statusFilter, tierFilter, marketFilter, realStatsOnly]);
 
   const expandAllLeagues = () => {
     const next: Record<string, boolean> = {};
@@ -330,6 +333,18 @@ export const FixturesView: React.FC = () => {
               >
                 <CheckCircle className="w-3.5 h-3.5 text-[var(--success)]" />
                 <span>Vetted</span>
+              </button>
+
+              <button
+                onClick={() => setRealStatsOnly(!realStatsOnly)}
+                className={`min-h-[42px] sm:min-h-0 px-3 py-2 rounded-[var(--radius-sm)] border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                  realStatsOnly
+                    ? 'border-[#1D63FF] bg-[#EBF2FF] text-[#1D63FF]'
+                    : 'border-[#E2E8F0] bg-white text-[#475569] hover:text-[#0F172A]'
+                }`}
+                title="Hide games using flat league-average goal defaults"
+              >
+                <span>{realStatsOnly ? 'Real Stats Only' : 'All Stats'}</span>
               </button>
             </div>
           </div>
@@ -595,8 +610,18 @@ export const FixturesView: React.FC = () => {
                           {top ? (
                             <div className="flex items-center justify-between md:justify-end gap-2.5 sm:gap-3 pt-2.5 sm:pt-0 border-t border-[var(--border)]/60 sm:border-t-0 shrink-0">
                               <div className="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-alt)] text-left sm:text-right min-w-0 flex-1 sm:flex-initial">
-                                <div className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
-                                  {top.market}
+                                <div className="text-[11px] font-semibold text-[var(--text-muted)] truncate flex items-center sm:justify-end gap-1.5 flex-wrap">
+                                  <span>{top.market}</span>
+                                  {isFlatStatsMatch(match) && (
+                                    <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
+                                      Limited stats
+                                    </span>
+                                  )}
+                                  {!isFtVerifiableMarket(top.market, top.selection) && (
+                                    <span className="px-1 py-0.5 rounded text-[9px] font-semibold bg-white text-[#475569] border border-[#D8DFE8]">
+                                      HT/Corner
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="font-bold text-xs text-[var(--primary)] truncate">
                                   {top.selection}

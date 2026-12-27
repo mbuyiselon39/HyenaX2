@@ -288,3 +288,153 @@ export function computeFixtureLeanSummary(match: Fixture): FixtureLeanSummary {
     isWinnerDcOnly
   };
 }
+
+/** True when a fixture shares identical flat league-average xG defaults for home and away. */
+export function isFlatStatsMatch(match: Fixture): boolean {
+  const hXg = Number(match.home?.xgFor || 0);
+  const aXg = Number(match.away?.xgFor || 0);
+  if (hXg <= 0 || aXg <= 0) return true;
+  return Math.abs(hXg - aXg) < 0.001;
+}
+
+/** True when a market can be settled automatically from the full-time final score alone. */
+export function isFtVerifiableMarket(market?: string, selection?: string): boolean {
+  const m = String(market || '').trim().toLowerCase();
+  const s = String(selection || '').trim().toLowerCase();
+  if (/corner|shot|card|booking|scorer|half|1h|2h|ht\/ft|first\s*10|first\s*15|interval|highest\s*scoring|qualify|penalty|extra\s*time|matchflow/i.test(`${m} ${s}`)) {
+    return false;
+  }
+  return /^(match winner|full time|match result|double chance|draw no bet|totals|goals over\/under|home team total goals|away team total goals|both teams to score|clean sheet|win to nil|odd\/even goals|btts|correct score)/i.test(m)
+    || /\b(1x|x2|dnb|over\s+\d+\.5|under\s+\d+\.5|btts|home win|away win|draw)\b/i.test(s);
+}
+
+/**
+ * Evaluates a single betting leg against a finished full-time score.
+ * Returns null if the market cannot be reliably settled from full-time goals alone (e.g. HT/Corners/Shots).
+ */
+export function evaluateLegAgainstScore(
+  selection: string,
+  market: string,
+  homeName: string,
+  awayName: string,
+  homeGoals: number,
+  awayGoals: number
+): 'WON' | 'LOST' | 'VOID' | null {
+  if (!isFtVerifiableMarket(market, selection)) return null;
+  const s = String(selection || '').replace(/\s*\(lean\)\s*/gi, '').trim().toLowerCase();
+  const m = String(market || '').trim().toLowerCase();
+  const h = String(homeName || '').trim().toLowerCase();
+  const a = String(awayName || '').trim().toLowerCase();
+  const total = homeGoals + awayGoals;
+
+  // Double Chance
+  if (s.startsWith('1x') || s.includes('home or draw') || (h && s.includes(`${h} or draw`))) {
+    return homeGoals >= awayGoals ? 'WON' : 'LOST';
+  }
+  if (s.startsWith('x2') || s.includes('away or draw') || (a && s.includes(`${a} or draw`))) {
+    return awayGoals >= homeGoals ? 'WON' : 'LOST';
+  }
+  if (s.startsWith('12') || s.includes('home or away')) {
+    return homeGoals !== awayGoals ? 'WON' : 'LOST';
+  }
+
+  // Draw No Bet
+  if (m.includes('draw no bet') || s.includes('(dnb)') || s.endsWith(' dnb')) {
+    if (homeGoals === awayGoals) return 'VOID';
+    const isHome = s.includes('home') || (h && s.includes(h));
+    const isAway = s.includes('away') || (a && s.includes(a));
+    if (isHome && !isAway) return homeGoals > awayGoals ? 'WON' : 'LOST';
+    if (isAway && !isHome) return awayGoals > homeGoals ? 'WON' : 'LOST';
+    return null;
+  }
+
+  // Totals (Match Over/Under Goals)
+  const ouMatch = s.match(/\b(over|under)\s+(\d+(?:\.\d+)?)\b/);
+  if (ouMatch && !m.includes('team total') && !m.includes('home team') && !m.includes('away team')) {
+    const dir = ouMatch[1];
+    const line = parseFloat(ouMatch[2]);
+    if (dir === 'over') return total > line ? 'WON' : 'LOST';
+    if (dir === 'under') return total < line ? 'WON' : 'LOST';
+  }
+
+  // Both Teams to Score
+  if (m.includes('both teams') || m.includes('btts') || s.includes('btts')) {
+    const bothScored = homeGoals >= 1 && awayGoals >= 1;
+    if (s.includes('yes') || s === 'gg') return bothScored ? 'WON' : 'LOST';
+    if (s.includes('no') || s === 'ng') return !bothScored ? 'WON' : 'LOST';
+  }
+
+  // Match Winner / 1X2
+  if (m.includes('winner') || m.includes('1x2') || m.includes('match result')) {
+    if (s === 'draw' || s === 'x') return homeGoals === awayGoals ? 'WON' : 'LOST';
+    const isHome = s === '1' || s.startsWith('home') || (h && s.includes(h));
+    const isAway = s === '2' || s.startsWith('away') || (a && s.includes(a));
+    if (isHome && !isAway) return homeGoals > awayGoals ? 'WON' : 'LOST';
+    if (isAway && !isHome) return awayGoals > homeGoals ? 'WON' : 'LOST';
+  }
+
+  return null;
+}
+
+/**
+ * Returns playable calibrated picks meeting `minProb` (e.g. 78.0%) and `minOdds` (e.g. 1.08+),
+ * excluding dead-odds Under 4.5 and respecting Winner & Double-Chance-Only leagues.
+ */
+export function getPlayableCandidatesAtGate(
+  match: Fixture,
+  minProb: number = 78.0,
+  minOdds: number = 1.08
+): Array<{
+  market: string;
+  marketCategory: string;
+  selection: string;
+  probability: number;
+  odds: number;
+  isSub85: boolean;
+}> {
+  const readOdds = (o: any) => {
+    if (typeof o === 'number') return o;
+    if (typeof o === 'object' && o !== null) return Number(o.betway || o.hollywoodbets || o.easybet || 1.25);
+    const parsed = parseFloat(o);
+    return isNaN(parsed) ? 1.25 : parsed;
+  };
+
+  // Start with verified >= 85% picks from the fixture
+  const verified = (match.predictions || [])
+    .filter((p: any) => {
+      const pr = Number(p?.probability ?? 0);
+      const od = readOdds(p?.odds);
+      if (pr < minProb) return false;
+      if (minOdds > 0 && od < minOdds) return false;
+      if (/under\s*4\.5/i.test(String(p?.selection || ''))) return false;
+      return true;
+    })
+    .map((p: any) => ({
+      market: String(p.market || 'Match Winner'),
+      marketCategory: String(p.marketCategory || 'WINNERS_DC'),
+      selection: String(p.selection || ''),
+      probability: Number(p.probability),
+      odds: readOdds(p.odds),
+      isSub85: false
+    }));
+
+  if (minProb >= 85.0) return verified;
+
+  // Include honest, calibrated 78.0% - 84.9% playable picks from the lean engine
+  const summary = computeFixtureLeanSummary(match);
+  const leanPool = [summary.topLean, ...summary.alternatives]
+    .filter(l => l.probability >= minProb && (minOdds <= 0 || l.estimatedOdds >= minOdds))
+    .map(l => ({
+      market: l.market,
+      marketCategory: l.marketCategory,
+      selection: l.selection,
+      probability: l.probability,
+      odds: l.estimatedOdds,
+      isSub85: true
+    }));
+
+  return [...verified, ...leanPool].sort((a, b) => {
+    if (b.probability !== a.probability) return b.probability - a.probability;
+    return b.odds - a.odds;
+  });
+}

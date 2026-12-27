@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 const SECONDARY_VIEWS = [
+  { id: 'daily-10', label: 'Daily 10 Conviction', desc: 'Strictest 10-leg 7-signal shortlist', Icon: ShieldCheck },
   { id: 'landing', label: 'Overview & Guide', desc: 'Landing page, how it works & FAQ', Icon: Home },
   { id: 'betslip', label: 'Bet Slip X-Ray', desc: 'De-vig tickets & flag weak legs', Icon: Scan },
   { id: 'validation', label: 'Validation Suite', desc: 'Walk-forward, CLV & 27 feeds', Icon: ShieldCheck },
